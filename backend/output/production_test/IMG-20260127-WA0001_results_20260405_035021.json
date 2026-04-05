@@ -1,0 +1,73 @@
+{
+  "image": "C:\\Users\\Abhinav Saini\\OneDrive\\Desktop\\13.12.2025\\QuickShare_2604041130\\IMG-20260127-WA0001.jpg",
+  "timestamp": "20260405_035021",
+  "m2_vehicle_classification": {
+    "vehicle_type": "Car",
+    "confidence": 0.8262687921524048,
+    "inference_time": 1.10312,
+    "top5": [
+      [
+        "Car",
+        0.8262687921524048
+      ],
+      [
+        "Motorcycle",
+        0.09963598847389221
+      ],
+      [
+        "Truck",
+        0.04764336347579956
+      ],
+      [
+        "Van",
+        0.012311791069805622
+      ],
+      [
+        "Bicycle",
+        0.005858614109456539
+      ]
+    ]
+  },
+  "m4_damage_detection": {
+    "damages": [
+      {
+        "type": "scratch",
+        "confidence": 0.5460180640220642,
+        "bbox": [
+          0.0,
+          0.0,
+          583.1400146484375,
+          805.98291015625
+        ]
+      },
+      {
+        "type": "scratch",
+        "confidence": 0.27453842759132385,
+        "bbox": [
+          604.7984619140625,
+          25.780792236328125,
+          946.2890625,
+          547.1407470703125
+        ]
+      }
+    ],
+    "total_damages": 2,
+    "damage_counts": {
+      "scratch": 2
+    },
+    "severity": "minor",
+    "severity_score": 0.2,
+    "inference_time": 0.875478
+  },
+  "m5_cost_estimation": {
+    "vehicle_type": "Car",
+    "vehicle_multiplier": 1.0,
+    "cost_breakdown": {
+      "scratch": {
+        "count": 2,
+        "cost": 6000.0
+      }
+    },
+    "total_cost": 6000.0
+  }
+}

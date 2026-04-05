@@ -1,0 +1,339 @@
+{
+  "pipeline_version": "1.0.0",
+  "modules_executed": [
+    "M0",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M7"
+  ],
+  "modules_skipped": [],
+  "modules_failed": [],
+  "errors": [],
+  "quality_gate": {
+    "passed": true,
+    "blur_score": 318.86451491953534,
+    "exposure_score": 108.74810833333333,
+    "glare_score": 0.08012847216454276,
+    "vehicle_present": true,
+    "failure_reasons": [],
+    "detailed_analysis": {
+      "glare_details": {
+        "combined_glare_score": 0.08012847216454276,
+        "reflection_analysis": {
+          "reflection_ratio": 0.008636458333333333,
+          "num_large_reflections": 0,
+          "total_reflection_regions": 497,
+          "large_reflections": [],
+          "brightness": 108.74810833333333,
+          "dynamic_v_threshold": 200
+        },
+        "gradient_analysis": {
+          "avg_gradient_in_bright_areas": 43.371335742143614,
+          "glare_score": 0.1873664929113569,
+          "bright_pixel_ratio": 0.013969791666666667
+        },
+        "has_texture_in_bright": true,
+        "pass_reason": "low_reflection_ratio",
+        "passed": true
+      },
+      "vehicle_details": {
+        "mean_brightness": 108.74810833333333,
+        "edge_density": 0.033928125,
+        "brightness_ok": true,
+        "edge_density_ok": true
+      }
+    },
+    "faces_detected": 0,
+    "plates_detected": 0,
+    "faces_blurred": 0,
+    "plates_blurred": 0,
+    "faces_skipped": 0,
+    "plates_skipped": 0,
+    "damage_regions": 2,
+    "faces_boxes": [],
+    "plates_boxes": [],
+    "damage_boxes": [
+      [
+        0,
+        0,
+        583,
+        805
+      ],
+      [
+        604,
+        25,
+        342,
+        522
+      ]
+    ],
+    "pii_found": false,
+    "ocr_validated": true,
+    "damage_aware": true,
+    "status": "passed",
+    "redacted_image_b64": "<base64_data>",
+    "inference_time_ms": 10710
+  },
+  "vehicle_id": {
+    "vehicle_type": "CAR",
+    "confidence": 0.620317280292511,
+    "raw_class": "Car",
+    "display_name": "Car",
+    "status": "success",
+    "inference_time_ms": 3597
+  },
+  "parts": [
+    {
+      "name": "trunk",
+      "bounding_box": [
+        2.630157470703125,
+        89.49685668945312,
+        656.0491333007812,
+        599.0518798828125
+      ],
+      "confidence": 0.6669,
+      "mask_path": null
+    },
+    {
+      "name": "trunk",
+      "bounding_box": [
+        593.36181640625,
+        39.09126281738281,
+        1596.09033203125,
+        804.7036743164062
+      ],
+      "confidence": 0.5771,
+      "mask_path": null
+    },
+    {
+      "name": "trunk",
+      "bounding_box": [
+        2.536163330078125,
+        284.499755859375,
+        666.2936401367188,
+        725.92724609375
+      ],
+      "confidence": 0.4029,
+      "mask_path": null
+    },
+    {
+      "name": "trunk",
+      "bounding_box": [
+        607.58154296875,
+        20.574417114257812,
+        1598.80029296875,
+        544.1700439453125
+      ],
+      "confidence": 0.3506,
+      "mask_path": null
+    },
+    {
+      "name": "trunk",
+      "bounding_box": [
+        326.9026184082031,
+        195.62448120117188,
+        1600.0,
+        803.4146728515625
+      ],
+      "confidence": 0.3073,
+      "mask_path": null
+    }
+  ],
+  "damages": [],
+  "severity": {
+    "severity_score": 0.0,
+    "severity_level": "none",
+    "damage_count": 0,
+    "total_area_percentage": 0.0,
+    "critical_parts_affected": [],
+    "high_confidence_damages": 0
+  },
+  "depth_estimation": {
+    "status": "success",
+    "depth_map_path": "C:\\Users\\Abhinav Saini\\OneDrive\\Desktop\\ai car insurance\\AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-\\backend\\storage\\m5_outputs\\depthmaps\\4eb8dabc_depth_vis.png",
+    "depth_colorized_path": "C:\\Users\\Abhinav Saini\\OneDrive\\Desktop\\ai car insurance\\AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-\\backend\\storage\\m5_outputs\\depthmaps\\4eb8dabc_depth_vis.png",
+    "point_cloud_path": null,
+    "per_damage": [],
+    "total_volume_cm3": 0.0,
+    "max_deformation_depth_mm": 0.0,
+    "num_damages_measured": 0,
+    "depth_method": "depth_anything_v2",
+    "depth_inference_ms": 464,
+    "method": "monocular",
+    "num_views_used": 1,
+    "module_id": "M5",
+    "module_version": "1.0.0",
+    "active_methods": [
+      "depth_anything_v2",
+      "volume_engine"
+    ],
+    "inference_time_ms": 11657
+  },
+  "cost": {
+    "total_cost": 0.0,
+    "parts_cost": 0.0,
+    "labor_cost": 0.0,
+    "vehicle_type": "CAR",
+    "vehicle_multiplier": 1.0,
+    "damage_count": 0,
+    "cost_breakdown": [],
+    "confidence_level": "high",
+    "avg_damage_confidence": 0.0,
+    "currency": "INR",
+    "notes": [
+      "No damages detected",
+      "Severity markup applied: 15.0% for none damage",
+      "Markup accounts for hidden damages and repair complexity"
+    ],
+    "base_total": 0.0,
+    "severity_markup": 0.0,
+    "severity_markup_percent": 15.0,
+    "adjusted_total": 0.0,
+    "severity_level": "none",
+    "severity_score": 0.0,
+    "inference_time_ms": 4,
+    "status": "success"
+  },
+  "report": {
+    "report_json": {
+      "report_type": "AI Insurance Survey Report",
+      "version": "2.0.0",
+      "sections": {
+        "quality_assessment": {
+          "module": "M0",
+          "title": "Image Quality & PII Masking",
+          "passed": true,
+          "blur_score": 318.86451491953534,
+          "exposure_score": 108.74810833333333,
+          "pii_masked": false,
+          "faces_detected": 0,
+          "plates_detected": 0
+        },
+        "vehicle_identification": {
+          "module": "M2",
+          "title": "Vehicle Classification",
+          "vehicle_type": "CAR",
+          "confidence": 0.620317280292511,
+          "raw_class": "Car"
+        },
+        "part_detection": {
+          "module": "M3",
+          "title": "Vehicle Part Segmentation",
+          "parts_detected": 5,
+          "parts": [
+            {
+              "name": "trunk",
+              "confidence": 0.6669,
+              "criticality": "medium"
+            },
+            {
+              "name": "trunk",
+              "confidence": 0.5771,
+              "criticality": "medium"
+            },
+            {
+              "name": "trunk",
+              "confidence": 0.4029,
+              "criticality": "medium"
+            },
+            {
+              "name": "trunk",
+              "confidence": 0.3506,
+              "criticality": "medium"
+            },
+            {
+              "name": "trunk",
+              "confidence": 0.3073,
+              "criticality": "medium"
+            }
+          ]
+        },
+        "damage_assessment": {
+          "module": "M4",
+          "title": "Damage Detection & Analysis",
+          "total_damages": 0,
+          "severity_level": "none",
+          "severity_score": 0.0,
+          "total_area_percentage": 0.0,
+          "high_confidence_damages": 0,
+          "avg_confidence": 0,
+          "critical_parts_affected": [],
+          "damages": []
+        },
+        "volume_quantification": {
+          "module": "M6",
+          "title": "Damage Volume Analysis",
+          "enabled": true,
+          "data": {
+            "status": "success",
+            "depth_map_path": "C:\\Users\\Abhinav Saini\\OneDrive\\Desktop\\ai car insurance\\AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-\\backend\\storage\\m5_outputs\\depthmaps\\4eb8dabc_depth_vis.png",
+            "depth_colorized_path": "C:\\Users\\Abhinav Saini\\OneDrive\\Desktop\\ai car insurance\\AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-\\backend\\storage\\m5_outputs\\depthmaps\\4eb8dabc_depth_vis.png",
+            "point_cloud_path": null,
+            "per_damage": [],
+            "total_volume_cm3": 0.0,
+            "max_deformation_depth_mm": 0.0,
+            "num_damages_measured": 0,
+            "depth_method": "depth_anything_v2",
+            "depth_inference_ms": 464,
+            "method": "monocular",
+            "num_views_used": 1,
+            "module_id": "M5",
+            "module_version": "1.0.0",
+            "active_methods": [
+              "depth_anything_v2",
+              "volume_engine"
+            ],
+            "inference_time_ms": 11657
+          }
+        },
+        "cost_estimation": {
+          "module": "M5",
+          "title": "Repair Cost Estimation",
+          "total_cost": 0.0,
+          "parts_cost": 0.0,
+          "labor_cost": 0.0,
+          "severity_markup": 0.0,
+          "currency": "INR",
+          "confidence_level": "high",
+          "breakdown": []
+        }
+      },
+      "overall_assessment": {
+        "severity_level": "none",
+        "severity_score": 0.0,
+        "damage_count": 0,
+        "estimated_cost": 0.0,
+        "critical_parts": [],
+        "high_confidence_damages": 0,
+        "recommendation": "FAST_TRACK_ELIGIBLE"
+      },
+      "summary": "AI-powered damage assessment identified 0 damage(s) on the CAR, classified as none severity. Detected damages include: . Estimated repair cost is \u20b90 including parts, labor, and severity markup. This assessment requires human surveyor verification before claim processing.",
+      "recommendations": [
+        "Standard claim processing workflow applicable",
+        "Low detection confidence - manual verification strongly recommended",
+        "Obtain repair estimates from authorized service centers before claim approval"
+      ],
+      "metadata": {
+        "report_id": "RPT-20260405-044140",
+        "generated_at": "2026-04-04T23:11:40.822689+00:00",
+        "report_version": "2.0.0",
+        "llm_enabled": true,
+        "generation_time_ms": 8525
+      }
+    },
+    "annotated_image_b64": "<base64_data>",
+    "summary_text": "AI-powered damage assessment identified 0 damage(s) on the CAR, classified as none severity. Detected damages include: . Estimated repair cost is \u20b90 including parts, labor, and severity markup. This assessment requires human surveyor verification before claim processing.",
+    "recommendations": [
+      "Standard claim processing workflow applicable",
+      "Low detection confidence - manual verification strongly recommended",
+      "Obtain repair estimates from authorized service centers before claim approval"
+    ],
+    "report_version": "2.0.0",
+    "generated_at": "2026-04-04T23:11:40.822711+00:00",
+    "inference_time_ms": 8525
+  },
+  "total_time_ms": 37806,
+  "status": "success"
+}

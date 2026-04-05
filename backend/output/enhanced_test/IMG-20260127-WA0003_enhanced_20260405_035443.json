@@ -1,0 +1,109 @@
+{
+  "image": "C:\\Users\\Abhinav Saini\\OneDrive\\Desktop\\13.12.2025\\QuickShare_2604041130\\IMG-20260127-WA0003.jpg",
+  "timestamp": "20260405_035443",
+  "m2_vehicle_classification": {
+    "vehicle_type": "Car",
+    "confidence": 0.8375029563903809,
+    "inference_time": 0.181463,
+    "top5": [
+      [
+        "Car",
+        0.8375029563903809
+      ],
+      [
+        "Truck",
+        0.1413368582725525
+      ],
+      [
+        "Motorcycle",
+        0.013533102348446846
+      ],
+      [
+        "Van",
+        0.005151946563273668
+      ],
+      [
+        "Bus",
+        0.0015208080876618624
+      ]
+    ]
+  },
+  "m4_damage_detection_enhanced": {
+    "damages": [
+      {
+        "damage_type": "scratch",
+        "bounding_box": [
+          337.3,
+          343.4,
+          1104.3,
+          973.0
+        ],
+        "confidence": 0.4703,
+        "area_percentage": 25.15,
+        "bbox_area_pixels": 482882.0,
+        "part": "unknown",
+        "mask_path": null,
+        "model_source": "yolo_enhanced",
+        "severity": "moderate",
+        "severity_score": 0.4449
+      }
+    ],
+    "severity": {
+      "severity_score": 0.4182,
+      "severity_level": "moderate",
+      "damage_count": 1,
+      "total_area_percentage": 25.15,
+      "critical_parts_affected": [],
+      "high_confidence_damages": 0,
+      "avg_confidence": 0.4703
+    },
+    "model_used": "yolo_enhanced",
+    "total_damages": 1,
+    "inference_time_ms": 551,
+    "confidence_threshold": 0.4
+  },
+  "m5_cost_estimation_v3": {
+    "total_cost": 9000.0,
+    "parts_cost": 6000.0,
+    "labor_cost": 3000.0,
+    "vehicle_type": "Car",
+    "vehicle_multiplier": 1.0,
+    "damage_count": 1,
+    "cost_breakdown": [
+      {
+        "damage_type": "scratch",
+        "part": "unknown",
+        "confidence": 0.4703,
+        "area_percentage": 25.15,
+        "base_cost": 5000,
+        "parts_cost": 6000.0,
+        "labor_cost": 3000.0,
+        "total_cost": 9000.0,
+        "multipliers": {
+          "vehicle": 1.0,
+          "size": 2.0,
+          "confidence": 0.6,
+          "part_location": 1.0,
+          "labor": 0.5
+        }
+      }
+    ],
+    "confidence_level": "low",
+    "avg_damage_confidence": 0.4703,
+    "currency": "INR",
+    "notes": [
+      "Costs are estimates based on average Indian market rates (2026)",
+      "Actual costs may vary by location and repair shop",
+      "Labor costs included (typically 20-80% of parts cost)",
+      "Low confidence detections have reduced cost estimates",
+      "Severity markup applied: 15.0% for moderate damage",
+      "Markup accounts for hidden damages and repair complexity"
+    ],
+    "base_total": 9000.0,
+    "severity_markup": 1350.0,
+    "severity_markup_percent": 15.0,
+    "adjusted_total": 10350.0,
+    "severity_level": "moderate",
+    "severity_score": 0.4182
+  }
+}

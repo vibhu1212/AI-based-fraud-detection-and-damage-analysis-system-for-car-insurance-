@@ -1,0 +1,81 @@
+{
+  "m0": {
+    "time_ms": 19627,
+    "faces_detected": 1,
+    "faces_blurred": 0,
+    "plates_detected": 4,
+    "plates_blurred": 3,
+    "damage_regions": 2,
+    "damage_aware": true
+  },
+  "m2": {
+    "time_ms": 263,
+    "vehicle_type": "CAR",
+    "confidence": 0.6093587279319763,
+    "display_name": "Car"
+  },
+  "m4": {
+    "time_ms": 318,
+    "total_damages": 3,
+    "severity_level": "severe",
+    "severity_score": 0.7051,
+    "model_used": "yolo",
+    "damages": [
+      {
+        "damage_type": "scratch",
+        "bounding_box": [
+          3.7,
+          147.8,
+          809.0,
+          1003.8
+        ],
+        "confidence": 0.5402,
+        "area_percentage": 35.9,
+        "part": "unknown",
+        "mask_path": null,
+        "model_source": "yolo",
+        "severity": "moderate",
+        "severity_score": 0.55
+      },
+      {
+        "damage_type": "dent",
+        "bounding_box": [
+          597.7,
+          580.9,
+          1283.6,
+          1200.0
+        ],
+        "confidence": 0.2799,
+        "area_percentage": 22.12,
+        "part": "unknown",
+        "mask_path": null,
+        "model_source": "yolo",
+        "severity": "moderate",
+        "severity_score": 0.5712
+      },
+      {
+        "damage_type": "dent",
+        "bounding_box": [
+          1013.4,
+          46.4,
+          1593.9,
+          981.7
+        ],
+        "confidence": 0.2582,
+        "area_percentage": 28.28,
+        "part": "unknown",
+        "mask_path": null,
+        "model_source": "yolo",
+        "severity": "severe",
+        "severity_score": 0.6328
+      }
+    ]
+  },
+  "summary": {
+    "total_time_ms": 20209,
+    "vehicle_type": "CAR",
+    "total_damages": 3,
+    "severity_level": "severe",
+    "pii_protected": 3
+  }
+}
