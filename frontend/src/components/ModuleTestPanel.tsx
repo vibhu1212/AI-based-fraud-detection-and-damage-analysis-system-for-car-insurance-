@@ -582,6 +582,8 @@ export default function ModuleTestPanel({ module }: Props) {
           )}
         </div>
         <div
+          role="button"
+          tabIndex={0}
           aria-label="Upload images drop zone"
           className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
           onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
