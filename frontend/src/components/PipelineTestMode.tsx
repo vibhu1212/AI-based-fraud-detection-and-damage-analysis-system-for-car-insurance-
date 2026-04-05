@@ -1,16 +1,5 @@
 import { useState, useRef, useCallback } from 'react'
 
-interface ModuleInfo {
-  id: string
-  name: string
-  icon: string
-  description: string
-}
-
-interface Props {
-  modules: ModuleInfo[]
-}
-
 interface PipelineResult {
   status: string
   total_time_ms: number
@@ -80,7 +69,7 @@ interface PipelineResult {
 
 const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/api`
 
-export default function PipelineTestMode({ modules }: Props) {
+export default function PipelineTestMode() {
   const [isRunning, setIsRunning] = useState(false)
   const [result, setResult] = useState<PipelineResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -152,6 +141,8 @@ export default function PipelineTestMode({ modules }: Props) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: imagePreview ? '1fr 1fr' : '1fr', gap: 16, padding: 16 }}>
           <div
+            role="button"
+            tabIndex={0}
             aria-label="Upload image for pipeline"
             className="upload-zone"
             onClick={() => fileInput.current?.click()}

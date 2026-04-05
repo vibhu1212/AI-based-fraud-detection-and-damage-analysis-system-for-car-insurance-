@@ -48,7 +48,7 @@ function App() {
       case 'module':
         return <ModuleTestPanel module={MODULES.find(m => m.id === selectedModule)!} />
       case 'pipeline':
-        return <PipelineTestMode modules={MODULES} />
+        return <PipelineTestMode />
       case 'benchmark':
         return <BenchmarkView />
       default:
@@ -106,6 +106,8 @@ function App() {
         </div>
         {MODULES.map(mod => (
           <div
+            role="button"
+            tabIndex={0}
             key={mod.id}
             className={`sidebar-item ${currentView === 'module' && selectedModule === mod.id ? 'active' : ''}`}
             onClick={() => handleModuleSelect(mod.id)}
