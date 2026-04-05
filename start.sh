@@ -62,6 +62,8 @@ if [ ! -f "${VENV_DIR}/.deps_installed" ]; then
     echo -e "  Installing Python dependencies (this may take a few minutes)..."
     echo ""
     pip install -r "${BACKEND_DIR}/requirements.txt"
+    echo -e "  Installing additional dependencies..."
+    pip install python-jose[cryptography] passlib[bcrypt] python-multipart pydantic[email]
     echo ""
     touch "${VENV_DIR}/.deps_installed"
 else

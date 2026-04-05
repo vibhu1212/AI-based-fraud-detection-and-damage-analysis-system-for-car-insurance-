@@ -63,13 +63,15 @@ REM Install dependencies if needed
 if not exist "%VENV_DIR%\.deps_installed" (
     echo   Installing Python dependencies...
     pip install -r "%BACKEND_DIR%\requirements.txt" --quiet
+    echo   Installing additional dependencies...
+    pip install python-jose[cryptography] passlib[bcrypt] python-multipart pydantic[email] --quiet
     echo. > "%VENV_DIR%\.deps_installed"
 ) else (
     echo   [OK] Python dependencies already installed
 )
 
 REM Ensure base AI models are downloaded
-if not exist "%BACKEND_DIR%\models\yolo11m.pt" (
+if not exist "%BACKEND_DIR%\models\.setup_done" (
     echo   Downloading base AI models ^(this might take a minute^)...
     cd /d "%BACKEND_DIR%"
     python scripts\download_base_models.py
