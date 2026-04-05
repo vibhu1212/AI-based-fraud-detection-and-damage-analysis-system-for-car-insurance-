@@ -1010,7 +1010,63 @@ async def get_surveyor_overview(
     Groups claims by status (approved, rejected, needs_more_info).
     Calculates summary statistics.
     """
-    # Base query - claims reviewed by this surveyor
+    # Helper for filtering
+    def apply_filters(q):
+        if start_date:
+            try:
+                start_dt = datetime.fromisoformat(start_date)
+                q = q.filter(Claim.reviewed_at >= start_dt)
+            except ValueError:
+                pass
+
+        if end_date:
+            try:
+                end_dt = datetime.fromisoformat(end_date)
+                q = q.filter(Claim.reviewed_at <= end_dt)
+            except ValueError:
+                pass
+
+        if status_filter:
+            try:
+                status_enum = ClaimStatus(status_filter.upper())
+                q = q.filter(Claim.status == status_enum)
+            except ValueError:
+                pass
+        return q
+
+    # Base query for stats (lightweight, no eager loading)
+    stats_query = db.query(Claim.status, Claim.submitted_at, Claim.reviewed_at).filter(
+        Claim.reviewed_at.isnot(None)
+    )
+    stats_query = apply_filters(stats_query)
+
+    all_claims_stats = stats_query.all()
+    total = len(all_claims_stats)
+    
+    # Calculate statistics
+    approved_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.APPROVED)
+    rejected_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.REJECTED)
+    needs_info_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.NEEDS_MORE_INFO)
+    
+    approval_rate: float = float((approved_count / total * 100) if total > 0 else 0.0)
+    
+    processing_times = []
+    for c in all_claims_stats:
+        if c.submitted_at and c.reviewed_at:
+            diff = (c.reviewed_at - c.submitted_at).total_seconds() / 3600
+            processing_times.append(diff)
+
+    avg_processing_time: float = float(sum(processing_times) / len(processing_times) if processing_times else 0.0)
+    stats = OverviewStats(
+        total_handled=total,
+        approved_count=approved_count,
+        rejected_count=rejected_count,
+        needs_info_count=needs_info_count,
+        approval_rate=round(approval_rate, 2),
+        avg_processing_time_hours=round(avg_processing_time, 2)
+    )
+
+    # Base query for paginated detailed results with eager loading
     query = db.query(Claim).options(
         joinedload(Claim.customer),
         selectinload(Claim.icve_estimates),
@@ -1018,73 +1074,11 @@ async def get_surveyor_overview(
     ).filter(
         Claim.reviewed_at.isnot(None)
     )
-    
-    # Date range filtering
-    if start_date:
-        try:
-            start_dt = datetime.fromisoformat(start_date)
-            query = query.filter(Claim.reviewed_at >= start_dt)
-        except ValueError:
-            pass
-    
-    if end_date:
-        try:
-            end_dt = datetime.fromisoformat(end_date)
-            query = query.filter(Claim.reviewed_at <= end_dt)
-        except ValueError:
-            pass
-    
-    # Status filtering
-    if status_filter:
-        try:
-            status_enum = ClaimStatus(status_filter.upper())
-            query = query.filter(Claim.status == status_enum)
-        except ValueError:
-            pass
-    
-    # Apply eager loading to avoid N+1 queries during iteration
-    query = query.options(selectinload(Claim.icve_estimates), joinedload(Claim.customer), selectinload(Claim.state_transitions))
+    query = apply_filters(query)
 
-    # Get all claims for statistics
-    all_claims = query.all()
-    total = len(all_claims)
-    
-    # Calculate statistics
-    approved = [c for c in all_claims if c.status == ClaimStatus.APPROVED]
-    rejected = [c for c in all_claims if c.status == ClaimStatus.REJECTED]
-    needs_info = [c for c in all_claims if c.status == ClaimStatus.NEEDS_MORE_INFO]
-    
-    approval_rate: float = float((len(approved) / total * 100) if total > 0 else 0.0)
-    
-    # Calculate average processing time
-    processing_times = []
-    for claim in all_claims:
-        if claim.submitted_at and claim.reviewed_at:
-            diff = (claim.reviewed_at - claim.submitted_at).total_seconds() / 3600
-            processing_times.append(diff)
-    
-    avg_processing_time: float = float(sum(processing_times) / len(processing_times) if processing_times else 0.0)
-    stats = OverviewStats(
-        total_handled=total,
-        approved_count=len(approved),
-        rejected_count=len(rejected),
-        needs_info_count=len(needs_info),
-        approval_rate=round(approval_rate, 2),
-        avg_processing_time_hours=round(avg_processing_time, 2)
-    )
-    
-    # Group claims by status
-    claims_by_status = {
-        "APPROVED": approved,
-        "REJECTED": rejected,
-        "NEEDS_MORE_INFO": needs_info,
-        "IN_REVIEW": [c for c in all_claims if c.status == ClaimStatus.SURVEYOR_REVIEW]
-    }
-    
-    # Pagination on filtered claims
+    # Pagination on detailed claims using SQL
     start = (page - 1) * page_size
-    end = start + page_size
-    paginated_claims = all_claims[start:end]
+    paginated_claims = query.order_by(Claim.reviewed_at.desc()).offset(start).limit(page_size).all()
     
     # Process claims for response
     processed_claims = []
