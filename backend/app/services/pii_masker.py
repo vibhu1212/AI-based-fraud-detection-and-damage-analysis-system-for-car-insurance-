@@ -78,14 +78,15 @@ def _load_face_model():
             model_path = MODELS_DIR / "yolo11n_face.pt"
             
             if not model_path.exists():
-                logger.error(f"Face model not found: {model_path}")
+                logger.info("[M0] Face detection model not found - PII masking will skip face detection")
+                logger.info("[M0] To enable face detection, download model to: models/yolo11n_face.pt")
                 _face_model = False
                 return None
             
             _face_model = YOLO(str(model_path))
             logger.info("✓ Face detection model loaded")
         except Exception as e:
-            logger.error(f"Failed to load face model: {e}")
+            logger.warning(f"Failed to load face model: {e}")
             _face_model = False
     
     return _face_model if _face_model is not False else None
@@ -105,10 +106,11 @@ def _load_plate_model():
                     logger.info(f"✓ Plate detection model loaded: {name}")
                     return _plate_model
             
-            logger.error(f"Plate model not found in {MODELS_DIR}")
+            logger.info("[M0] License plate detection model not found - PII masking will skip plate detection")
+            logger.info("[M0] To enable plate detection, download model to: models/yolo11m_plates.pt")
             _plate_model = False
         except Exception as e:
-            logger.error(f"Failed to load plate model: {e}")
+            logger.warning(f"Failed to load plate model: {e}")
             _plate_model = False
     
     return _plate_model if _plate_model is not False else None
@@ -122,17 +124,17 @@ def _load_damage_model():
             from ultralytics import YOLO
             
             # Try to find trained damage detection model
-            for name in ["yolo11m_damage.pt", "yolo11x_damage.pt", "yolo11n_damage.pt", "best.pt"]:
+            for name in ["yolo11m_damage_reverend.pt", "yolo11m_damage.pt", "yolo11x_damage.pt", "yolo11n_damage.pt"]:
                 model_path = MODELS_DIR / name
                 if model_path.exists():
                     _damage_model = YOLO(str(model_path))
-                    logger.info(f"✓ Damage detection model loaded: {name}")
+                    logger.info(f"✓ Damage detection model loaded for PII masking: {name}")
                     return _damage_model
             
             # Check in runs directory (training output)
             runs_dir = Path(__file__).parent.parent.parent / "runs" / "detect"
             if runs_dir.exists():
-                for run_dir in runs_dir.iterdir():
+                for run_dir in sorted(runs_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
                     if run_dir.is_dir():
                         weights_dir = run_dir / "weights"
                         if weights_dir.exists():
@@ -142,10 +144,11 @@ def _load_damage_model():
                                 logger.info(f"✓ Damage detection model loaded from: {best_path}")
                                 return _damage_model
             
-            logger.warning("Damage model not found, PII masking will work without damage awareness")
+            logger.info("[M0] Damage detection model not found - PII masking will work without damage awareness")
+            logger.info("[M0] This is normal - damage-aware PII masking is optional")
             _damage_model = False
         except Exception as e:
-            logger.warning(f"Failed to load damage model: {e}, PII masking will work without damage awareness")
+            logger.debug(f"Damage model loading skipped: {e}")
             _damage_model = False
     
     return _damage_model if _damage_model is not False else None
