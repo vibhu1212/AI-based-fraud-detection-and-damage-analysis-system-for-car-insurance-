@@ -79,7 +79,7 @@ export default function BenchmarkView() {
       <div className="card">
         <div className="card-header">
           <h3>⚙️ Benchmark Configuration</h3>
-          <button className="btn btn-primary" onClick={runBenchmark} disabled={isRunning}>
+          <button className="btn btn-primary" onClick={runBenchmark} disabled={isRunning} aria-busy={isRunning}>
             {isRunning ? (
               <><span className="loading-spinner" /> Running Benchmark...</>
             ) : (
