@@ -1034,29 +1034,75 @@ async def get_surveyor_overview(
                 pass
         return q
 
-    # Base query for stats (lightweight, no eager loading)
-    stats_query = db.query(Claim.status, Claim.submitted_at, Claim.reviewed_at).filter(
+    # Base query for stats (SQL aggregation to avoid memory bloat)
+    from sqlalchemy import func
+
+    # Query 1: Get counts by status and overall total
+    count_query = db.query(
+        Claim.status,
+        func.count(Claim.id).label('count')
+    ).filter(
         Claim.reviewed_at.isnot(None)
     )
-    stats_query = apply_filters(stats_query)
+    count_query = apply_filters(count_query)
+    status_counts = count_query.group_by(Claim.status).all()
+    
+    approved_count = 0
+    rejected_count = 0
+    needs_info_count = 0
+    total = 0
+    
+    for status, count in status_counts:
+        total += count
+        if status == ClaimStatus.APPROVED:
+            approved_count = count
+        elif status == ClaimStatus.REJECTED:
+            rejected_count = count
+        elif status == ClaimStatus.NEEDS_MORE_INFO:
+            needs_info_count = count
 
-    all_claims_stats = stats_query.all()
-    total = len(all_claims_stats)
-    
-    # Calculate statistics
-    approved_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.APPROVED)
-    rejected_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.REJECTED)
-    needs_info_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.NEEDS_MORE_INFO)
-    
     approval_rate: float = float((approved_count / total * 100) if total > 0 else 0.0)
     
-    processing_times = []
-    for c in all_claims_stats:
-        if c.submitted_at and c.reviewed_at:
-            diff = (c.reviewed_at - c.submitted_at).total_seconds() / 3600
-            processing_times.append(diff)
+    # Query 2: Calculate average processing time directly in SQL to save Python memory bloat.
+    # Since SQLite doesn't have a direct DATEDIFF, we can calculate the difference between epochs in seconds.
+    from sqlalchemy.dialects import sqlite
+    from sqlalchemy.ext.compiler import compiles
+    from sqlalchemy.sql.expression import FunctionElement
 
-    avg_processing_time: float = float(sum(processing_times) / len(processing_times) if processing_times else 0.0)
+    # To be database-agnostic while still executing at DB level, we can use the backend dialect
+    dialect_name = db.get_bind().dialect.name if db.get_bind() else 'sqlite'
+    if dialect_name == 'sqlite':
+        avg_query = db.query(
+            func.avg(
+                (func.julianday(Claim.reviewed_at) - func.julianday(Claim.submitted_at)) * 24.0
+            )
+        ).filter(
+            Claim.reviewed_at.isnot(None),
+            Claim.submitted_at.isnot(None)
+        )
+    elif dialect_name == 'mysql':
+        avg_query = db.query(
+            func.avg(
+                func.unix_timestamp(Claim.reviewed_at) - func.unix_timestamp(Claim.submitted_at)
+            ) / 3600.0
+        ).filter(
+            Claim.reviewed_at.isnot(None),
+            Claim.submitted_at.isnot(None)
+        )
+    else:
+        # Postgres extract epoch
+        avg_query = db.query(
+            func.avg(
+                func.extract('epoch', Claim.reviewed_at) - func.extract('epoch', Claim.submitted_at)
+            ) / 3600.0
+        ).filter(
+            Claim.reviewed_at.isnot(None),
+            Claim.submitted_at.isnot(None)
+        )
+
+    avg_query = apply_filters(avg_query)
+    avg_processing_time = avg_query.scalar() or 0.0
+
     stats = OverviewStats(
         total_handled=total,
         approved_count=approved_count,
