@@ -248,16 +248,19 @@ async def get_surveyor_claim_detail(
     
     # Convert damages to list of dicts with cost estimates
     damages_list = []
+
+    # Fetch policy once to avoid N+1 query inside the damages loop
+    from app.models.policy import Policy
+    policy = db.query(Policy).filter(Policy.id == claim.policy_id).first()
+
     for d in damages:
         # Calculate estimated cost for this damage
         estimated_cost = 0
         try:
             from app.services.cost_estimator_v3 import get_cost_estimator, VehicleInfo
             from app.tasks.icve_calculation_v2 import determine_vehicle_segment, determine_vehicle_type
-            from app.models.policy import Policy
             
             # Get vehicle info from policy
-            policy = db.query(Policy).filter(Policy.id == claim.policy_id).first()
             if policy:
                 segment = determine_vehicle_segment(policy.vehicle_make or "Unknown", policy.vehicle_model or "")
                 vehicle_type = determine_vehicle_type(policy.vehicle_make or "Unknown", policy.vehicle_model or "")
