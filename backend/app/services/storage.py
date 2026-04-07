@@ -21,24 +21,6 @@ class StorageService:
         self.storage_path = Path(settings.STORAGE_PATH).resolve()
         self._ensure_directories()
     
-    def _is_safe_path(self, object_key: str) -> bool:
-        """
-        Validate that the object key does not attempt path traversal.
-        """
-        # Reject absolute paths
-        if object_key.startswith('/') or object_key.startswith('\\') or ':\\' in object_key:
-            return False
-
-        # Reject traversal components
-        if '..' in object_key.split('/'):
-            return False
-
-        try:
-            full_path = (self.storage_path / object_key).resolve()
-            return full_path.is_relative_to(self.storage_path)
-        except Exception:
-            return False
-
     def _ensure_directories(self):
         """Create storage directory structure if it doesn't exist."""
         directories = [
@@ -50,65 +32,6 @@ class StorageService:
         ]
         for directory in directories:
             directory.mkdir(parents=True, exist_ok=True)
-
-    def _get_secure_path(self, object_key: str) -> Optional[Path]:
-        """
-        Securely resolve and validate file paths to prevent Path Traversal.
-
-        Args:
-            object_key: Storage key/path
-
-        Returns:
-            Resolved Path object if secure, None otherwise
-        """
-        try:
-            # Reject absolute path indicators early
-            if object_key.startswith('/') or object_key.startswith('\\') or ':\\' in object_key:
-                return None
-
-            # Resolve both paths to canonical absolute forms
-            resolved_storage = self.storage_path.resolve()
-            resolved_file = (self.storage_path / object_key).resolve()
-
-            # Ensure the resolved file path is within the storage directory
-            if not resolved_file.is_relative_to(resolved_storage):
-                return None
-
-            return resolved_file
-        except Exception:
-            return None
-    
-    def _is_safe_path(self, path_str: str) -> bool:
-        """
-        Validate if the provided path is safe and prevents path traversal.
-
-        Args:
-            path_str: The path string to validate
-
-        Returns:
-            True if path is safe, raises ValueError otherwise
-        """
-        if not path_str:
-            raise ValueError("Path cannot be empty")
-
-        # Reject absolute paths and obvious traversal patterns early
-        if path_str.startswith("/") or path_str.startswith("\\") or ":" in path_str:
-            raise ValueError("Absolute paths are not allowed")
-
-        if ".." in path_str.split("/") or ".." in path_str.split("\\"):
-            raise ValueError("Directory traversal components ('..') are not allowed")
-
-        # Ensure the resolved path is within the storage path
-        try:
-            target_path = (self.storage_path / path_str).resolve()
-            base_path = self.storage_path.resolve()
-
-            if not target_path.is_relative_to(base_path):
-                raise ValueError("Path attempts to access outside of storage directory")
-        except Exception as e:
-            raise ValueError(f"Invalid path structure: {str(e)}")
-
-        return True
 
     def calculate_sha256(self, file: BinaryIO) -> str:
         """
@@ -160,6 +83,16 @@ class StorageService:
         Raises:
             ValueError: If path traversal attempt detected
         """
+        if not object_key:
+            raise ValueError("Path cannot be empty")
+
+        # Reject absolute paths and obvious traversal patterns early
+        if object_key.startswith("/") or object_key.startswith("\\") or ":" in object_key:
+            raise ValueError("Absolute paths are not allowed")
+
+        if ".." in object_key.split("/") or ".." in object_key.split("\\"):
+            raise ValueError("Directory traversal components ('..') are not allowed")
+
         base_path = self.storage_path.resolve()
         # Remove leading slashes to prevent absolute path interpretation
         safe_key = object_key.lstrip('/')
@@ -187,8 +120,7 @@ class StorageService:
         Returns:
             Dictionary with upload metadata
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
+        file_path = self._get_safe_path(object_key)
 
         # Calculate SHA-256 hash
         sha256_hash = self.calculate_sha256(file)
@@ -220,10 +152,8 @@ class StorageService:
         Returns:
             Path object if file exists, None otherwise
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
+        file_path = self._get_safe_path(object_key)
 
-        file_path = self.storage_path / object_key
         if file_path.exists():
             return file_path
         return None
@@ -245,7 +175,7 @@ class StorageService:
         Returns:
             Presigned URL or local path
         """
-        self._is_safe_path(object_key)
+        self._get_safe_path(object_key)
 
         # For demo/local storage, return API endpoint path
         # In production with S3, this would generate actual presigned URL
@@ -261,10 +191,8 @@ class StorageService:
         Returns:
             True if deleted, False if file doesn't exist
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
+        file_path = self._get_safe_path(object_key)
 
-        file_path = self.storage_path / object_key
         if file_path.exists():
             file_path.unlink()
             return True
@@ -280,10 +208,7 @@ class StorageService:
         Returns:
             True if file exists, False otherwise
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
-
-        file_path = self.storage_path / object_key
+        file_path = self._get_safe_path(object_key)
         return file_path.exists()
     
     def store_pdf(self, pdf_bytes: bytes, filename: str) -> str:
@@ -298,15 +223,11 @@ class StorageService:
             URL/path to stored PDF
         """
         object_key = f"reports/{filename}"
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe filename: {filename}")
+        file_path = self._get_safe_path(object_key)
 
         # Create reports directory if it doesn't exist
         reports_dir = self.storage_path / "reports"
         reports_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Generate file path
-        file_path = self.storage_path / object_key
         
         # Write PDF file
         with open(file_path, "wb") as f:
