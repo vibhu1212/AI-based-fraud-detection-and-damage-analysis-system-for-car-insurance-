@@ -505,6 +505,7 @@ export default function ModuleTestPanel({ module }: Props) {
   const [results, setResults] = useState<object[]>([])
   const [error, setError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
   const [online, setOnline] = useState<boolean | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -560,6 +561,12 @@ export default function ModuleTestPanel({ module }: Props) {
     setPreviews([])
     setResults([])
     setError(null)
+  }, [])
+
+  const handleCopy = useCallback((idx: number, data: string) => {
+    navigator.clipboard.writeText(data)
+    setCopiedIndex(idx)
+    setTimeout(() => setCopiedIndex(null), 2000)
   }, [])
 
   return (
@@ -685,9 +692,10 @@ export default function ModuleTestPanel({ module }: Props) {
               </h4>
               <button
                 className="btn btn-secondary"
-                onClick={() => navigator.clipboard.writeText(JSON.stringify(cleanResult, null, 2))}
+                onClick={() => handleCopy(idx, JSON.stringify(cleanResult, null, 2))}
+                aria-live="polite"
               >
-                📋 Copy JSON
+                {copiedIndex === idx ? '✅ Copied!' : '📋 Copy JSON'}
               </button>
             </div>
 
