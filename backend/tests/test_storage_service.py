@@ -21,7 +21,7 @@ def test_safe_path_valid(storage_service, temp_storage_path):
 def test_safe_path_traversal(storage_service):
     with pytest.raises(ValueError) as excinfo:
         storage_service._get_safe_path("../test.jpg")
-    assert "Path traversal detected" in str(excinfo.value)
+    assert "Path traversal attempt detected" in str(excinfo.value)
 
     with pytest.raises(ValueError):
         storage_service._get_safe_path("original/../../test.jpg")

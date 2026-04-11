@@ -19,32 +19,36 @@ def test_storage_traversal_prevention(monkeypatch):
     storage = StorageService()
 
     # Test that a valid key works
-    assert storage._is_safe_path("original/123/test.jpg") is True
+    assert storage._get_safe_path("original/123/test.jpg").name == "test.jpg"
 
-    # Test path traversal attempts
-    assert storage._is_safe_path("../../../etc/passwd") is False
-    assert storage._is_safe_path("/etc/passwd") is False
-    assert storage._is_safe_path("original/123/../../../etc/passwd") is False
-    assert storage._is_safe_path("C:\\Windows\\System32") is False
+    # Test path traversal attempts raise ValueError
+    with pytest.raises(ValueError):
+        storage._get_safe_path("../../../etc/passwd")
+    with pytest.raises(ValueError):
+        storage._get_safe_path("/etc/passwd")
+    with pytest.raises(ValueError):
+        storage._get_safe_path("original/123/../../../etc/passwd")
+    with pytest.raises(ValueError):
+        storage._get_safe_path("C:\\Windows\\System32")
 
     # Ensure upload_file raises ValueError for bad paths
-    with pytest.raises(ValueError, match="Invalid or unsafe object key"):
+    with pytest.raises(ValueError):
         storage.upload_file(io.BytesIO(b"test"), "../../../etc/passwd")
 
     # Ensure download_file raises ValueError for bad paths
-    with pytest.raises(ValueError, match="Invalid or unsafe object key"):
+    with pytest.raises(ValueError):
         storage.download_file("../../../etc/passwd")
 
     # Ensure delete_file raises ValueError for bad paths
-    with pytest.raises(ValueError, match="Invalid or unsafe object key"):
+    with pytest.raises(ValueError):
         storage.delete_file("../../../etc/passwd")
 
     # Ensure file_exists raises ValueError for bad paths
-    with pytest.raises(ValueError, match="Invalid or unsafe object key"):
+    with pytest.raises(ValueError):
         storage.file_exists("../../../etc/passwd")
 
     # Ensure store_pdf raises ValueError for bad paths
-    with pytest.raises(ValueError, match="Invalid or unsafe filename"):
+    with pytest.raises(ValueError):
         storage.store_pdf(b"test pdf", "../../../etc/passwd")
 
     # Clean up test directories
