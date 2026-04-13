@@ -1,0 +1,4 @@
+## 2024-05-15 - Path Traversal in StorageService
+**Vulnerability:** Found a Path Traversal vulnerability in `StorageService`. `upload_file`, `download_file`, `delete_file`, etc., only used `_is_safe_path(object_key)` which didn't prevent traversal effectively (it only returned a boolean) and constructed `file_path` unsafely. Additionally, `upload_file` threw a `NameError` because `file_path` wasn't initialized.
+**Learning:** Checking for safety and resolving the path must be a unified atomic operation. Returning a boolean allows for inconsistencies, like using unsanitized variables later.
+**Prevention:** `_get_safe_path` should be the only way to resolve file paths. It must reject absolute path indicators (`/`, `\`, `:\`) and block `..` components explicitly, then use `Path.resolve()` and `Path.is_relative_to()` to return a canonical path. Operations should utilize this returned `Path` object directly.
