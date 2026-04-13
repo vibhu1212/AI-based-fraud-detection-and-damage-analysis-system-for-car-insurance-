@@ -181,6 +181,7 @@ export default function PipelineTestMode() {
             disabled={isRunning || !image}
             aria-busy={isRunning}
             style={{ fontSize: 16, padding: '12px 24px' }}
+            title={isRunning ? "Pipeline is currently running" : !image ? "Please upload an image first to run the pipeline" : "Run the production pipeline"}
           >
             {isRunning ? (
               <>
