@@ -1,0 +1,4 @@
+## 2026-04-14 - Fix CORS Policy Bypass in FastAPI
+**Vulnerability:** The `CORSMiddleware` in `backend/app/main.py` included `allow_origin_regex=".*"` alongside `allow_credentials=True`. This effectively bypasses the explicit origin whitelist (`allow_origins=settings.CORS_ORIGINS`) and allows any external site to send authenticated cross-origin requests, leading to potential Cross-Site Request Forgery (CSRF) or data exfiltration risks.
+**Learning:** In FastAPI/Starlette, specifying a catch-all regular expression for CORS origin matching overrides the secure whitelist, neutering the security boundary while still allowing credentialed requests.
+**Prevention:** Never use `allow_origin_regex=".*"` or wildcard origins (`*`) with `allow_credentials=True`. Always restrict cross-origin requests strictly to trusted origins listed in `settings.CORS_ORIGINS`.
