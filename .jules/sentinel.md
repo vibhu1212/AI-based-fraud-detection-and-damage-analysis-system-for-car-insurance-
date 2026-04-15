@@ -1,0 +1,4 @@
+## 2024-04-15 - Overly Permissive CORS Configuration
+**Vulnerability:** The `CORSMiddleware` in `backend/app/main.py` was configured with `allow_origin_regex=".*"` alongside `allow_credentials=True`. This completely bypassed the explicit `allow_origins` whitelist configured in `settings.CORS_ORIGINS`.
+**Learning:** Using `allow_origin_regex=".*"` essentially means any origin is allowed. When combined with `allow_credentials=True`, it allows any website to make authenticated cross-origin requests to the API, exposing the application to severe Cross-Site Request Forgery (CSRF) and data leakage risks.
+**Prevention:** Never use wildcard regex like `.*` for CORS origins, especially when credentials are allowed. Always rely on a strict whitelist of trusted origins, managed via configuration settings like `settings.CORS_ORIGINS`.
