@@ -180,6 +180,7 @@ export default function PipelineTestMode() {
             onClick={runPipeline}
             disabled={isRunning || !image}
             aria-busy={isRunning}
+            title={!image ? 'Upload an image first' : isRunning ? 'Pipeline is running' : undefined}
             style={{ fontSize: 16, padding: '12px 24px' }}
           >
             {isRunning ? (
