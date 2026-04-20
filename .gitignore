@@ -12,3 +12,5 @@ backend/datasets/
 backend/runs/
 backend/storage/m5_outputs/
 *.npz
+*.pyc
+__pycache__
