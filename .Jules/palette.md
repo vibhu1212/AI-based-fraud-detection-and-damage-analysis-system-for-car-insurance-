@@ -5,3 +5,7 @@
 ## 2025-04-07 - Add inline visual/audio feedback to copy actions
 **Learning:** Found an interactive button (`Copy JSON` in `ModuleTestPanel.tsx`) that silently performed an action (`navigator.clipboard.writeText`) without providing user feedback or screen reader updates. This leaves users uncertain if the action succeeded.
 **Action:** When implementing copy buttons or similar quick inline actions that do not change page state, provide an inline success state (e.g., swapping "Copy" for "✅ Copied!" for 2 seconds) and include the `aria-live="polite"` attribute so screen readers announce the text change to users seamlessly.
+
+## 2025-05-18 - Missing context for disabled primary buttons
+**Learning:** Primary action buttons that are disabled during async operations or when waiting for user input can leave users wondering why the button is unresponsive.
+**Action:** When disabling primary action buttons in the frontend UI, always provide a native `title` attribute or a tooltip explaining the reason for the disabled state and the action required to re-enable it.
