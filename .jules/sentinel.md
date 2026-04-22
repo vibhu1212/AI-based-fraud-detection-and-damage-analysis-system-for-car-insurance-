@@ -1,0 +1,4 @@
+## 2024-05-18 - Critical CORS Vulnerability Allowed Authenticated Requests from Any Origin
+**Vulnerability:** The FastAPI CORS configuration in `backend/app/main.py` included `allow_origin_regex=".*"` alongside `allow_credentials=True`. This overriding configuration permitted any external origin to bypass the `allow_origins` whitelist and make authenticated requests to the backend.
+**Learning:** Using a wildcard regex for CORS origins when credentials are allowed completely defeats the purpose of the origin whitelist and exposes the application to severe Cross-Site Request Forgery (CSRF) and data leakage risks.
+**Prevention:** Never use `allow_origin_regex=".*"` in conjunction with `allow_credentials=True`. Always strictly rely on a predefined whitelist of allowed origins (`settings.CORS_ORIGINS`) to restrict cross-origin authenticated requests.
