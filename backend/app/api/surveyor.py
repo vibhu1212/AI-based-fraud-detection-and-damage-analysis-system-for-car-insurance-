@@ -1117,10 +1117,14 @@ async def get_surveyor_overview(
         ))
     
     # Group processed claims by status
-    grouped_claims = {}
-    for status_key in claims_by_status.keys():
-        status_claims = [c for c in processed_claims if c.status.value == status_key]
-        grouped_claims[status_key] = status_claims
+    grouped_claims = {status.value: [] for status in ClaimStatus}
+    for c in processed_claims:
+        status_key = c.status.value
+        if status_key in grouped_claims:
+            grouped_claims[status_key].append(c)
+        else:
+            grouped_claims[status_key] = [c]
+
     return OverviewResponse(
         stats=stats,
         claims_by_status=grouped_claims,
