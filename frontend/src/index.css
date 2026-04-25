@@ -321,7 +321,7 @@ body {
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
 }
 
-.btn-primary:disabled {
+.btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
