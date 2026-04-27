@@ -187,8 +187,7 @@ class StorageService:
         Returns:
             Dictionary with upload metadata
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
+        file_path = self._get_safe_path(object_key)
 
         # Calculate SHA-256 hash
         sha256_hash = self.calculate_sha256(file)
@@ -220,10 +219,7 @@ class StorageService:
         Returns:
             Path object if file exists, None otherwise
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
-
-        file_path = self.storage_path / object_key
+        file_path = self._get_safe_path(object_key)
         if file_path.exists():
             return file_path
         return None
@@ -261,10 +257,7 @@ class StorageService:
         Returns:
             True if deleted, False if file doesn't exist
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
-
-        file_path = self.storage_path / object_key
+        file_path = self._get_safe_path(object_key)
         if file_path.exists():
             file_path.unlink()
             return True
@@ -280,11 +273,11 @@ class StorageService:
         Returns:
             True if file exists, False otherwise
         """
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe object key: {object_key}")
-
-        file_path = self.storage_path / object_key
-        return file_path.exists()
+        try:
+            file_path = self._get_safe_path(object_key)
+            return file_path.exists()
+        except ValueError:
+            return False
     
     def store_pdf(self, pdf_bytes: bytes, filename: str) -> str:
         """
@@ -298,15 +291,13 @@ class StorageService:
             URL/path to stored PDF
         """
         object_key = f"reports/{filename}"
-        if not self._is_safe_path(object_key):
-            raise ValueError(f"Invalid or unsafe filename: {filename}")
+
+        # Generate file path securely
+        file_path = self._get_safe_path(object_key)
 
         # Create reports directory if it doesn't exist
         reports_dir = self.storage_path / "reports"
         reports_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Generate file path
-        file_path = self.storage_path / object_key
         
         # Write PDF file
         with open(file_path, "wb") as f:
