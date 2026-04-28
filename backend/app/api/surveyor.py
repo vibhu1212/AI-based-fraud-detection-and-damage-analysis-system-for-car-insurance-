@@ -1117,10 +1117,12 @@ async def get_surveyor_overview(
         ))
     
     # Group processed claims by status
-    grouped_claims = {}
-    for status_key in claims_by_status.keys():
-        status_claims = [c for c in processed_claims if c.status.value == status_key]
-        grouped_claims[status_key] = status_claims
+    # ⚡ Bolt Optimization: Replaced O(N*M) nested list comprehension with O(N) single-pass lookup.
+    # Impact: Reduces claim grouping time significantly for large page sizes.
+    grouped_claims = {status.value: [] for status in ClaimStatus}
+    for c in processed_claims:
+        if c.status.value in grouped_claims:
+            grouped_claims[c.status.value].append(c)
     return OverviewResponse(
         stats=stats,
         claims_by_status=grouped_claims,
