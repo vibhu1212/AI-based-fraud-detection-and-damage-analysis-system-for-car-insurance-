@@ -98,7 +98,7 @@ export default function PipelineTestMode() {
   }, [])
 
   const runPipeline = useCallback(async () => {
-    if (!image) return
+    if (!image || isRunning) return
     
     setIsRunning(true)
     setError(null)
@@ -124,7 +124,7 @@ export default function PipelineTestMode() {
     } finally {
       setIsRunning(false)
     }
-  }, [image])
+  }, [image, isRunning])
 
   return (
     <div className="module-test-panel">
@@ -177,9 +177,16 @@ export default function PipelineTestMode() {
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 12, alignItems: 'center' }}>
           <button
             className="btn btn-primary"
-            onClick={runPipeline}
-            disabled={isRunning || !image}
+            onClick={(e) => {
+              if (isRunning || !image) {
+                e.preventDefault();
+                return;
+              }
+              runPipeline();
+            }}
+            aria-disabled={isRunning || !image}
             aria-busy={isRunning}
+            title={!image ? "Please upload a vehicle image first" : isRunning ? "Running pipeline..." : ""}
             style={{ fontSize: 16, padding: '12px 24px' }}
           >
             {isRunning ? (

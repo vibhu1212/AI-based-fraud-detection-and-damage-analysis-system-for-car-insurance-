@@ -533,7 +533,7 @@ export default function ModuleTestPanel({ module }: Props) {
   }, [handleFiles])
 
   const processModule = useCallback(async () => {
-    if (images.length === 0) return
+    if (images.length === 0 || isProcessing) return
     setIsProcessing(true)
     setResults([])
     setError(null)
@@ -554,7 +554,7 @@ export default function ModuleTestPanel({ module }: Props) {
     } finally {
       setIsProcessing(false)
     }
-  }, [images, module.id])
+  }, [images, module.id, isProcessing])
 
   const clearAll = useCallback(() => {
     setImages([])
@@ -644,9 +644,16 @@ export default function ModuleTestPanel({ module }: Props) {
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <button
           className="btn btn-primary"
-          onClick={processModule}
-          disabled={images.length === 0 || isProcessing}
+          onClick={(e) => {
+            if (images.length === 0 || isProcessing) {
+              e.preventDefault();
+              return;
+            }
+            processModule();
+          }}
+          aria-disabled={images.length === 0 || isProcessing}
           aria-busy={isProcessing}
+          title={images.length === 0 ? "Please upload an image first" : isProcessing ? "Processing..." : ""}
         >
           {isProcessing ? (
             <><span className="loading-spinner" />Processing...</>

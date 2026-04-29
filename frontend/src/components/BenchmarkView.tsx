@@ -28,6 +28,7 @@ export default function BenchmarkView() {
   const [consensusMethod, setConsensusMethod] = useState('ensemble')
 
   const runBenchmark = useCallback(async () => {
+    if (isRunning) return
     setIsRunning(true)
     await new Promise(resolve => setTimeout(resolve, 2500))
 
@@ -45,7 +46,7 @@ export default function BenchmarkView() {
     })))
 
     setIsRunning(false)
-  }, [])
+  }, [isRunning])
 
   const formatValue = (val: number, unit: string) => {
     if (unit === '%') return `${(val * 100).toFixed(1)}%`
@@ -79,7 +80,19 @@ export default function BenchmarkView() {
       <div className="card">
         <div className="card-header">
           <h3>⚙️ Benchmark Configuration</h3>
-          <button className="btn btn-primary" onClick={runBenchmark} disabled={isRunning} aria-busy={isRunning}>
+          <button
+            className="btn btn-primary"
+            onClick={(e) => {
+              if (isRunning) {
+                e.preventDefault()
+                return
+              }
+              runBenchmark()
+            }}
+            aria-disabled={isRunning}
+            aria-busy={isRunning}
+            title={isRunning ? "Benchmark is currently running..." : ""}
+          >
             {isRunning ? (
               <><span className="loading-spinner" /> Running Benchmark...</>
             ) : (
