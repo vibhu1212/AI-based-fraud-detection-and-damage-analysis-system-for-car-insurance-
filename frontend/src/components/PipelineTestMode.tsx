@@ -177,9 +177,10 @@ export default function PipelineTestMode() {
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 12, alignItems: 'center' }}>
           <button
             className="btn btn-primary"
-            onClick={runPipeline}
-            disabled={isRunning || !image}
+            onClick={isRunning || !image ? undefined : runPipeline}
+            aria-disabled={isRunning || !image}
             aria-busy={isRunning}
+            title={!image ? "Please upload an image first" : isRunning ? "Running pipeline..." : "Run pipeline"}
             style={{ fontSize: 16, padding: '12px 24px' }}
           >
             {isRunning ? (
