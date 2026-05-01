@@ -644,8 +644,15 @@ export default function ModuleTestPanel({ module }: Props) {
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <button
           className="btn btn-primary"
-          onClick={processModule}
-          disabled={images.length === 0 || isProcessing}
+          onClick={(e) => {
+            if (images.length === 0 || isProcessing) {
+              e.preventDefault()
+              return
+            }
+            processModule()
+          }}
+          aria-disabled={images.length === 0 || isProcessing}
+          title={isProcessing ? "Processing..." : images.length === 0 ? "Please upload images to run this module" : `Run ${module.id}`}
           aria-busy={isProcessing}
         >
           {isProcessing ? (
