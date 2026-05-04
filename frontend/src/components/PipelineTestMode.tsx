@@ -75,7 +75,7 @@ export default function PipelineTestMode() {
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
@@ -97,6 +97,15 @@ export default function PipelineTestMode() {
     }
     reader.readAsDataURL(file)
   }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file && file.type.startsWith('image/')) {
+      handleImageSelect(file)
+    }
+  }, [handleImageSelect])
 
   const runPipeline = useCallback(async () => {
     if (!image) return
@@ -153,13 +162,16 @@ export default function PipelineTestMode() {
             role="button"
             tabIndex={0}
             aria-label="Upload image for pipeline"
-            className="upload-zone"
+            className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
             onClick={() => fileInput.current?.click()}
             style={{ padding: '40px 20px', cursor: 'pointer', minHeight: 200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
             onKeyDown={(e) => handleKeyDown(e, () => fileInput.current?.click())}
           >
             <div className="upload-icon" style={{ fontSize: 48 }}>📷</div>
-            <h4 style={{ margin: '12px 0 4px' }}>{image ? `✅ ${image.name}` : 'Click to upload'}</h4>
+            <h4 style={{ margin: '12px 0 4px' }}>{image ? `✅ ${image.name}` : 'Drop image here or click to upload'}</h4>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
               Upload a car damage image for analysis
             </p>
@@ -190,7 +202,7 @@ export default function PipelineTestMode() {
             disabled={isRunning || !image}
             aria-busy={isRunning}
             style={{ fontSize: 16, padding: '12px 24px' }}
-            title={!image ? "Please upload a vehicle image to run the pipeline" : isRunning ? "Pipeline is running..." : "Run complete pipeline"}
+            title={!image ? "Please upload a vehicle image first" : isRunning ? "Pipeline is running" : ""}
           >
             {isRunning ? (
               <>
