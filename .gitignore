@@ -82,3 +82,4 @@ data/
 
 # Build artifacts
 *.desktop
+kaggle.json
