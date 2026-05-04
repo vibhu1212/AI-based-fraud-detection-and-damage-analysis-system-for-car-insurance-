@@ -74,4 +74,4 @@ datasets/
 data/
 *.npz
 __pycache__/
-*.py[cod]
+*.pyc
