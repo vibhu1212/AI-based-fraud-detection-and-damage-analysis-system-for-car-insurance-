@@ -75,6 +75,7 @@ export default function PipelineTestMode() {
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
@@ -125,6 +126,14 @@ export default function PipelineTestMode() {
       setIsRunning(false)
     }
   }, [image])
+
+  const handleCopy = useCallback(() => {
+    if (result) {
+      navigator.clipboard.writeText(JSON.stringify(result, null, 2))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }, [result])
 
   return (
     <div className="module-test-panel">
@@ -459,8 +468,19 @@ export default function PipelineTestMode() {
 
           {/* Raw JSON (collapsible) */}
           <details className="card">
-            <summary style={{ padding: 16, cursor: 'pointer', fontWeight: 600 }}>
-              📄 View Raw JSON Response
+            <summary style={{ padding: 16, cursor: 'pointer', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>📄 View Raw JSON Response</span>
+              <button
+                className="btn btn-secondary"
+                onClick={(e) => {
+                  e.preventDefault()
+                  handleCopy()
+                }}
+                aria-live="polite"
+                style={{ padding: '4px 8px', fontSize: 12 }}
+              >
+                {copied ? '✅ Copied!' : '📋 Copy JSON'}
+              </button>
             </summary>
             <div className="json-viewer" style={{ maxHeight: 400, overflow: 'auto', padding: 16, fontSize: 12 }}>
               {JSON.stringify(result, null, 2)}
