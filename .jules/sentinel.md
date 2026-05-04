@@ -1,4 +1,4 @@
-## 2024-05-24 - [Overly Permissive CORS Configuration]
-**Vulnerability:** The FastAPI application used `allow_origin_regex=".*"` in combination with `allow_credentials=True` in `CORSMiddleware`. This effectively overrides any explicit CORS whitelist, permitting cross-origin requests from any domain with credentials (like cookies or Authorization headers).
-**Learning:** Hardcoding wildcard-like patterns for origins while allowing credentials defeats the purpose of CORS protection, making the application vulnerable to Cross-Site Request Forgery (CSRF) and unauthorized data access if the browser passes credentials to an attacker-controlled site.
-**Prevention:** Always rely on explicit, exact-match origin whitelists (e.g., `settings.CORS_ORIGINS`) when `allow_credentials=True` is enabled. Never use `allow_origin_regex=".*"` or `allow_origins=["*"]` alongside credentialed requests.
+## 2026-04-28 - Overly Permissive CORS Configuration
+**Vulnerability:** The FastAPI application used `allow_origin_regex=".*"` along with `allow_credentials=True` in its CORS configuration.
+**Learning:** This overrides explicitly defined CORS whitelists and allows any origin to make authenticated cross-origin requests, potentially exposing user data to malicious sites.
+**Prevention:** Rely on an explicit whitelist of trusted origins in `settings.CORS_ORIGINS` rather than accepting all origins through regex matching.
