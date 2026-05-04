@@ -87,3 +87,8 @@ data/
 # Build artifacts
 *.desktop
 kaggle.json
+.jules/
+.Jules/
+.kiro/
+.Kiro/
+backend/tests/
