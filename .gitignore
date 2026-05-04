@@ -61,6 +61,10 @@ mlruns/
 backend/datasets/
 backend/runs/
 backend/storage/m5_outputs/
+backend/weights/
+backend/models/
+backend/data/
+backend/output/
 datasets/
 data/
 *.npz
