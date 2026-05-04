@@ -75,6 +75,7 @@ export default function PipelineTestMode() {
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
@@ -96,6 +97,15 @@ export default function PipelineTestMode() {
     }
     reader.readAsDataURL(file)
   }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file && file.type.startsWith('image/')) {
+      handleImageSelect(file)
+    }
+  }, [handleImageSelect])
 
   const runPipeline = useCallback(async () => {
     if (!image) return
@@ -126,6 +136,14 @@ export default function PipelineTestMode() {
     }
   }, [image])
 
+  const handleCopy = useCallback(() => {
+    if (result) {
+      navigator.clipboard.writeText(JSON.stringify(result, null, 2))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+  }, [result])
+
   return (
     <div className="module-test-panel">
       <div className="page-header">
@@ -144,13 +162,16 @@ export default function PipelineTestMode() {
             role="button"
             tabIndex={0}
             aria-label="Upload image for pipeline"
-            className="upload-zone"
+            className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
             onClick={() => fileInput.current?.click()}
             style={{ padding: '40px 20px', cursor: 'pointer', minHeight: 200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
             onKeyDown={(e) => handleKeyDown(e, () => fileInput.current?.click())}
           >
             <div className="upload-icon" style={{ fontSize: 48 }}>📷</div>
-            <h4 style={{ margin: '12px 0 4px' }}>{image ? `✅ ${image.name}` : 'Click to upload'}</h4>
+            <h4 style={{ margin: '12px 0 4px' }}>{image ? `✅ ${image.name}` : 'Drop image here or click to upload'}</h4>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
               Upload a car damage image for analysis
             </p>
@@ -180,7 +201,9 @@ export default function PipelineTestMode() {
             onClick={runPipeline}
             disabled={isRunning || !image}
             aria-busy={isRunning}
+            title={isRunning ? 'Pipeline is running...' : !image ? 'Please upload a vehicle image to run the pipeline' : undefined}
             style={{ fontSize: 16, padding: '12px 24px' }}
+            title={!image ? "Upload a vehicle image to run the pipeline" : isRunning ? "Pipeline is running..." : "Run Complete Pipeline"}
           >
             {isRunning ? (
               <>
@@ -458,8 +481,19 @@ export default function PipelineTestMode() {
 
           {/* Raw JSON (collapsible) */}
           <details className="card">
-            <summary style={{ padding: 16, cursor: 'pointer', fontWeight: 600 }}>
-              📄 View Raw JSON Response
+            <summary style={{ padding: 16, cursor: 'pointer', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>📄 View Raw JSON Response</span>
+              <button
+                className="btn btn-secondary"
+                onClick={(e) => {
+                  e.preventDefault()
+                  handleCopy()
+                }}
+                aria-live="polite"
+                style={{ padding: '4px 8px', fontSize: 12 }}
+              >
+                {copied ? '✅ Copied!' : '📋 Copy JSON'}
+              </button>
             </summary>
             <div className="json-viewer" style={{ maxHeight: 400, overflow: 'auto', padding: 16, fontSize: 12 }}>
               {JSON.stringify(result, null, 2)}
