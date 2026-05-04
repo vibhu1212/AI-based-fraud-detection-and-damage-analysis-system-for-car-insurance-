@@ -203,7 +203,7 @@ export default function PipelineTestMode() {
             aria-busy={isRunning}
             title={!image ? "Upload an image to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
             style={{ fontSize: 16, padding: '12px 24px' }}
-            title={!image ? "Upload a vehicle image to run the pipeline" : isRunning ? "Pipeline is running..." : "Run Complete Pipeline"}
+            title={!image ? "Upload an image first to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
           >
             {isRunning ? (
               <>
