@@ -1,4 +1,4 @@
-## 2025-02-17 - Overly Permissive CORS Configuration
-**Vulnerability:** The FastAPI application was configured with `allow_origin_regex=".*"` alongside `allow_credentials=True` in the `CORSMiddleware`. This completely bypassed the explicit `CORS_ORIGINS` whitelist, allowing any domain to make authenticated cross-origin requests.
-**Learning:** Combining a catch-all regex for origins with allowed credentials is a critical security risk that neutralizes CORS protections, exposing the application to Cross-Site Request Forgery (CSRF) and unauthorized cross-origin data access.
-**Prevention:** Never use `allow_origin_regex=".*"` in combination with `allow_credentials=True`. Always rely on a strictly defined `allow_origins` list (e.g., from validated configuration settings) to ensure only trusted origins can interact with the API.
+## 2024-04-18 - Overly Permissive CORS Configuration
+**Vulnerability:** The `CORSMiddleware` in `backend/app/main.py` was configured with `allow_origin_regex=".*"` alongside `allow_credentials=True`.
+**Learning:** This combination allows any origin to make authenticated requests, overriding the explicit `allow_origins` whitelist and creating a critical Cross-Origin Resource Sharing (CORS) vulnerability.
+**Prevention:** Never use `allow_origin_regex=".*"` with `allow_credentials=True`. Always rely on a strict whitelist of allowed origins defined in the configuration.
