@@ -72,5 +72,4 @@ backend/tests/
 datasets/
 data/
 *.npz
-*.pyc
-__pycache__
+__pycache__/
