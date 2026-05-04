@@ -1116,13 +1116,12 @@ async def get_surveyor_overview(
             decision_reason=decision_reason
         ))
     
-    # Group processed claims by status
-    # ⚡ Bolt Optimization: Replaced O(N*M) nested list comprehension with O(N) single-pass lookup.
-    # Impact: Reduces claim grouping time significantly for large page sizes.
-    grouped_claims = {status.value: [] for status in ClaimStatus}
+    # Group processed claims by status using a single pass O(N) loop
+    grouped_claims = {k: [] for k in claims_by_status.keys()}
     for c in processed_claims:
         if c.status.value in grouped_claims:
             grouped_claims[c.status.value].append(c)
+
     return OverviewResponse(
         stats=stats,
         claims_by_status=grouped_claims,
