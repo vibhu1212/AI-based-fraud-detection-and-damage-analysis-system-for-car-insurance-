@@ -58,6 +58,11 @@ outputs/
 checkpoints/
 wandb/
 mlruns/
+.jules/
+.Jules/
+.kiro/
+.Kiro/
+backend/tests/
 backend/datasets/
 backend/runs/
 backend/storage/m5_outputs/
@@ -87,8 +92,3 @@ data/
 # Build artifacts
 *.desktop
 kaggle.json
-.jules/
-.Jules/
-.kiro/
-.Kiro/
-backend/tests/
