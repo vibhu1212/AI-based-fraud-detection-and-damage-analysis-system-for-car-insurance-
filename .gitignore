@@ -1,14 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+*.pyo
 
-# Large model weights and pointclouds
+# Virtual environments
+.venv/
+venv/
+env/
+backend/venv/
+
+# Model weights (download separately)
 *.pt
 *.pth
 *.onnx
+*.tflite
+*.h5
+*.pb
+*.safetensors
 *.ply
 fake_car*.jpg
+
+# Databases
+*.db
+*.db-journal
+*.sqlite3
+*.backup
+
+# Logs
+*.log
+logs/
 backend/test_output.txt
 
-# Extra ignores for datasets/runs
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node.js
+node_modules/
+.next/
+
+# Training artifacts and datasets
+runs/
+outputs/
+checkpoints/
+wandb/
+mlruns/
+.jules/
+.Jules/
+.kiro/
+.Kiro/
+backend/tests/
 backend/datasets/
 backend/runs/
 backend/storage/m5_outputs/
+backend/weights/
+backend/models/
+backend/data/
+backend/output/
+datasets/
+data/
 *.npz
+__pycache__/
+*.py[cod]
