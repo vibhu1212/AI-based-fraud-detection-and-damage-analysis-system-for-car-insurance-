@@ -18,6 +18,9 @@ app = FastAPI(
 )
 
 # Configure CORS
+# Security Concern: Overly permissive CORS configuration
+# Using allow_origin_regex=".*" with allow_credentials=True is insecure as it overrides the whitelist
+# and allows any origin to make authenticated cross-origin requests.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
