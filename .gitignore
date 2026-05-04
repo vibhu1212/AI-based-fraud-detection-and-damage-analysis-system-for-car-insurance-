@@ -73,22 +73,5 @@ backend/output/
 datasets/
 data/
 *.npz
-
-# Environment files
-.env
-.env.local
-.env.production
-.env.bak
-
-# Cache
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.cache/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Build artifacts
-*.desktop
-kaggle.json
+__pycache__/
+*.py[cod]
