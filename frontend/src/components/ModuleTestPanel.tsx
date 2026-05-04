@@ -647,7 +647,7 @@ export default function ModuleTestPanel({ module }: Props) {
           onClick={processModule}
           disabled={images.length === 0 || isProcessing}
           aria-busy={isProcessing}
-          title={images.length === 0 ? "Please upload at least one image to run the module" : isProcessing ? "Module is processing" : ""}
+          title={images.length === 0 ? "Upload at least one image to run the module" : isProcessing ? "Processing..." : `Run ${module.id}`}
         >
           {isProcessing ? (
             <><span className="loading-spinner" />Processing...</>
