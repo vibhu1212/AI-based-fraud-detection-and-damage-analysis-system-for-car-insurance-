@@ -70,6 +70,7 @@ backend/weights/
 backend/models/
 backend/data/
 backend/output/
+backend/tests/
 datasets/
 data/
 *.npz
