@@ -253,34 +253,39 @@ async def get_surveyor_claim_detail(
     from app.models.policy import Policy
     policy = db.query(Policy).filter(Policy.id == claim.policy_id).first()
 
+    # Pre-compute estimator and vehicle info to avoid repeating inside the loop
+    estimator = None
+    vehicle_info = None
+    try:
+        from app.services.cost_estimator_v3 import get_cost_estimator, VehicleInfo
+        from app.tasks.icve_calculation_v2 import determine_vehicle_segment, determine_vehicle_type
+
+        estimator = get_cost_estimator()
+
+        if policy:
+            segment = determine_vehicle_segment(policy.vehicle_make or "Unknown", policy.vehicle_model or "")
+            vehicle_type = determine_vehicle_type(policy.vehicle_make or "Unknown", policy.vehicle_model or "")
+            vehicle_age = float(datetime.now().year - policy.vehicle_year) if policy.vehicle_year else 0.0
+
+            vehicle_info = VehicleInfo(
+                brand=policy.vehicle_make or "Unknown",
+                model=policy.vehicle_model or "Unknown",
+                segment=segment,
+                age_years=vehicle_age,
+                vehicle_type=vehicle_type
+            )
+    except Exception as e:
+        pass
+
     for d in damages:
         # Calculate estimated cost for this damage
         estimated_cost = 0
         try:
-            from app.services.cost_estimator_v3 import get_cost_estimator, VehicleInfo
-            from app.tasks.icve_calculation_v2 import determine_vehicle_segment, determine_vehicle_type
+            # Map damage type to cost database format
+            damage_type_key = d.damage_type.value.lower().replace('_', '-') if d.damage_type else 'other'
+            severity = d.severity.value.lower() if d.severity else 'moderate'
             
-            # Get vehicle info from policy
-            if policy:
-                segment = determine_vehicle_segment(policy.vehicle_make or "Unknown", policy.vehicle_model or "")
-                vehicle_type = determine_vehicle_type(policy.vehicle_make or "Unknown", policy.vehicle_model or "")
-                vehicle_age = float(datetime.now().year - policy.vehicle_year) if policy.vehicle_year else 0.0
-                
-                vehicle_info = VehicleInfo(
-                    brand=policy.vehicle_make or "Unknown",
-                    model=policy.vehicle_model or "Unknown",
-                    segment=segment,
-                    age_years=vehicle_age,
-                    vehicle_type=vehicle_type
-                )
-                
-                # Get cost estimator
-                estimator = get_cost_estimator()
-                
-                # Map damage type to cost database format
-                damage_type_key = d.damage_type.value.lower().replace('_', '-') if d.damage_type else 'other'
-                severity = d.severity.value.lower() if d.severity else 'moderate'
-                
+            if estimator and vehicle_info:
                 # Estimate cost
                 try:
                     estimate = estimator.estimate_damage_cost(
@@ -299,6 +304,14 @@ async def get_surveyor_claim_detail(
                         estimated_cost = 8000
                     else:
                         estimated_cost = 3000
+            else:
+                # Fallback to default estimates if no estimator
+                if severity == 'severe':
+                    estimated_cost = 15000
+                elif severity == 'moderate':
+                    estimated_cost = 8000
+                else:
+                    estimated_cost = 3000
         except Exception as e:
             # Fallback to default estimates
             pass
