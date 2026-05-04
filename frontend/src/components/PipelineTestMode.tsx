@@ -201,7 +201,7 @@ export default function PipelineTestMode() {
             onClick={runPipeline}
             disabled={isRunning || !image}
             aria-busy={isRunning}
-            title={isRunning ? 'Pipeline is running...' : !image ? 'Please upload a vehicle image to run the pipeline' : undefined}
+            title={!image ? "Upload an image to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
             style={{ fontSize: 16, padding: '12px 24px' }}
             title={!image ? "Upload a vehicle image to run the pipeline" : isRunning ? "Pipeline is running..." : "Run Complete Pipeline"}
           >
