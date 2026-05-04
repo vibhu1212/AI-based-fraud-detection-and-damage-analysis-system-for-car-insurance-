@@ -18,10 +18,11 @@ app = FastAPI(
 )
 
 # Configure CORS
+# 🛡️ Security: Relying on explicit whitelist in settings.CORS_ORIGINS
+# using allow_origin_regex=".*" with allow_credentials=True is insecure
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
-    allow_origin_regex=".*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
