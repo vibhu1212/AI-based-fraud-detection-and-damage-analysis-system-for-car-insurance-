@@ -67,28 +67,20 @@ async def get_surveyor_inbox(
     Includes SLA calculation (24 hour standard).
     """
     # Base query - show both DRAFT_READY and SURVEYOR_REVIEW claims
-    query = db.query(Claim).options(
-        joinedload(Claim.customer),
-        selectinload(Claim.icve_estimates)
-    )
+    # Do not apply eager loads here to keep the COUNT query fast
+    query = db.query(Claim)
     if status_filter:
-        query = db.query(Claim).options(
-            joinedload(Claim.customer),
-            selectinload(Claim.icve_estimates)
-        ).filter(Claim.status == status_filter)
+        query = db.query(Claim).filter(Claim.status == status_filter)
     else:
         # Default: show both new claims and claims in review
-        query = db.query(Claim).options(
-            joinedload(Claim.customer),
-            selectinload(Claim.icve_estimates)
-        ).filter(
+        query = db.query(Claim).filter(
             Claim.status.in_([ClaimStatus.DRAFT_READY, ClaimStatus.SURVEYOR_REVIEW])
         )
     
     # Calculate Total
     total = query.count()
     
-    # Apply eager loading to avoid N+1 queries during iteration
+    # Apply eager loading to avoid N+1 queries during iteration, after count
     query = query.options(selectinload(Claim.icve_estimates), joinedload(Claim.customer))
 
     # Risk Score Mapping for SQL sorting
@@ -133,8 +125,7 @@ async def get_surveyor_inbox(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-             # Sort in-memory if needed, though they usually come sorted or we just need the latest
-             latest_icve = sorted(claim.icve_estimates, key=lambda x: x.created_at, reverse=True)[0]
+             latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
              est_amount = float(latest_icve.total_estimate)
         
         processed_claims.append(SurveyorClaimSummary(
@@ -1108,13 +1099,13 @@ async def get_surveyor_overview(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-            latest_icve = sorted(claim.icve_estimates, key=lambda x: x.created_at, reverse=True)[0]
+            latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
             est_amount = float(latest_icve.total_estimate)
         
         # Get decision reason from last transition (optimized with eager loading)
         decision_reason = None
         if claim.state_transitions:
-            last_transition = sorted(claim.state_transitions, key=lambda x: x.created_at, reverse=True)[0]
+            last_transition = max(claim.state_transitions, key=lambda x: x.created_at)
             decision_reason = last_transition.reason
 
         processed_claims.append(OverviewClaimSummary(
@@ -1183,11 +1174,8 @@ async def get_surveyor_reports(
     """
     from app.models.report import ReportDraft
     
-    # Base query - all reports with eager loading
-    query = db.query(ReportDraft).join(Claim, ReportDraft.claim_id == Claim.id).options(
-        contains_eager(ReportDraft.claim).selectinload(Claim.icve_estimates),
-        contains_eager(ReportDraft.claim).joinedload(Claim.customer)
-    )
+    # Base query
+    query = db.query(ReportDraft).join(Claim, ReportDraft.claim_id == Claim.id)
     
     # Date range filtering
     if start_date:
@@ -1215,6 +1203,12 @@ async def get_surveyor_reports(
     # Calculate total
     total = query.count()
     
+    # Apply eager loading to avoid N+1 queries during iteration, after count
+    query = query.options(
+        contains_eager(ReportDraft.claim).selectinload(Claim.icve_estimates),
+        contains_eager(ReportDraft.claim).joinedload(Claim.customer)
+    )
+
     # Pagination
     reports = query.order_by(desc(ReportDraft.created_at)).offset((page - 1) * page_size).limit(page_size).all()
     
@@ -1234,7 +1228,7 @@ async def get_surveyor_reports(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-            latest_icve = sorted(claim.icve_estimates, key=lambda x: x.created_at, reverse=True)[0]
+            latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
             est_amount = float(latest_icve.total_estimate)
         
         # Check if surveyor modified
