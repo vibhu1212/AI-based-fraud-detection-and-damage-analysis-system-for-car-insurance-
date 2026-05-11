@@ -133,8 +133,8 @@ async def get_surveyor_inbox(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-             # Sort in-memory if needed, though they usually come sorted or we just need the latest
-             latest_icve = sorted(claim.icve_estimates, key=lambda x: x.created_at, reverse=True)[0]
+             # Find the latest estimate in O(N) time without sorting
+             latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
              est_amount = float(latest_icve.total_estimate)
         
         processed_claims.append(SurveyorClaimSummary(
@@ -1108,13 +1108,13 @@ async def get_surveyor_overview(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-            latest_icve = sorted(claim.icve_estimates, key=lambda x: x.created_at, reverse=True)[0]
+            latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
             est_amount = float(latest_icve.total_estimate)
         
         # Get decision reason from last transition (optimized with eager loading)
         decision_reason = None
         if claim.state_transitions:
-            last_transition = sorted(claim.state_transitions, key=lambda x: x.created_at, reverse=True)[0]
+            last_transition = max(claim.state_transitions, key=lambda x: x.created_at)
             decision_reason = last_transition.reason
 
         processed_claims.append(OverviewClaimSummary(
@@ -1234,7 +1234,7 @@ async def get_surveyor_reports(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-            latest_icve = sorted(claim.icve_estimates, key=lambda x: x.created_at, reverse=True)[0]
+            latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
             est_amount = float(latest_icve.total_estimate)
         
         # Check if surveyor modified
