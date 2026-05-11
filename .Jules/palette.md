@@ -1,0 +1,3 @@
+## 2024-05-19 - Accessible Tooltips for Disabled Buttons and JSX Build Constraints
+**Learning:** Using the native HTML `disabled` attribute on buttons removes them from the focus order and prevents pointer events, rendering tooltips inaccessible to screen readers and keyboard users. Additionally, in React/JSX, providing duplicate attributes (like multiple `title`s) violates strict JSX standards and fails the TypeScript build (TS17001).
+**Action:** Always use `aria-disabled="true"` combined with manual click-prevention logic instead of the native `disabled` attribute for buttons that need informative tooltips. Ensure all JSX elements have unique attributes to maintain build stability.
