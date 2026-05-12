@@ -73,6 +73,7 @@ export default function PipelineTestMode() {
   const [isRunning, setIsRunning] = useState(false)
   const [result, setResult] = useState<PipelineResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -208,9 +209,7 @@ export default function PipelineTestMode() {
             aria-disabled={isRunning || !image}
             title={!image ? "Upload an image to run the pipeline" : isRunning ? "Running pipeline..." : ""}
             aria-busy={isRunning}
-            title={!image ? "Upload an image to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
             style={{ fontSize: 16, padding: '12px 24px' }}
-            title={!image ? "Upload an image first to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
           >
             {isRunning ? (
               <>
@@ -234,6 +233,22 @@ export default function PipelineTestMode() {
             <h4 style={{ color: 'var(--error)', margin: '0 0 8px' }}>❌ Pipeline Error</h4>
             <p style={{ margin: 0, fontSize: 14 }}>{error}</p>
           </div>
+        </div>
+      )}
+
+
+      {/* Empty States */}
+      {!result && !isRunning && !error && (
+        <div className="card" style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>{image ? '👆' : 'ℹ️'}</div>
+          <h3 style={{ margin: '0 0 8px', color: 'var(--text)' }}>
+            {image ? 'Ready to Process' : 'No Analysis Yet'}
+          </h3>
+          <p style={{ margin: 0, fontSize: 14 }}>
+            {image
+              ? 'Click "Run Complete Pipeline" to analyze this image and generate a report.'
+              : 'Upload an image and run the pipeline to see AI analysis results here.'}
+          </p>
         </div>
       )}
 
