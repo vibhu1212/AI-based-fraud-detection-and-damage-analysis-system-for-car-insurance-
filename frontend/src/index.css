@@ -340,6 +340,14 @@ body {
   color: var(--text-primary);
 }
 
+.btn-secondary:disabled,
+.btn-secondary[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
 .btn-danger {
   background: rgba(239, 68, 68, 0.1);
   color: var(--accent-red);
@@ -348,6 +356,13 @@ body {
 
 .btn-danger:hover {
   background: rgba(239, 68, 68, 0.2);
+}
+
+.btn-danger:disabled,
+.btn-danger[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: rgba(239, 68, 68, 0.05);
 }
 
 /* ============ RESULTS ============ */
