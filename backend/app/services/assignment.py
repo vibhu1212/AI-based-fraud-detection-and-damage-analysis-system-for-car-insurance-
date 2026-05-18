@@ -46,32 +46,56 @@ class SurveyorAssignmentService:
         
         return query.all()
     
-    def get_surveyor_workload(self, surveyor_id: str) -> int:
+    def get_surveyors_workloads(self, surveyor_ids: List[str]) -> dict:
         """
-        Calculate current workload for a surveyor
+        Calculate current workload for multiple surveyors in a single query.
         
         Workload = count of active claims (not APPROVED or REJECTED)
         
         Args:
-            surveyor_id: Surveyor user ID
+            surveyor_ids: List of surveyor user IDs
             
         Returns:
-            Number of active claims assigned to surveyor
+            Dictionary mapping surveyor ID to their active claim count
         """
+        if not surveyor_ids:
+            return {}
+
         active_statuses = [
             ClaimStatus.DRAFT_READY,
             ClaimStatus.SURVEYOR_REVIEW,
             ClaimStatus.NEEDS_MORE_INFO
         ]
         
-        workload = self.db.query(func.count(Claim.id)).filter(
+        # Group by assigned_surveyor_id and count
+        results = self.db.query(
+            Claim.assigned_surveyor_id,
+            func.count(Claim.id)
+        ).filter(
             and_(
-                Claim.assigned_surveyor_id == surveyor_id,
+                Claim.assigned_surveyor_id.in_(surveyor_ids),
                 Claim.status.in_(active_statuses)
             )
-        ).scalar()
+        ).group_by(Claim.assigned_surveyor_id).all()
+
+        # Convert to dictionary mapping
+        workloads = {row[0]: row[1] for row in results if row[0] is not None}
+        return workloads
+
+    def get_surveyor_workload(self, surveyor_id: str) -> int:
+        """
+        Calculate current workload for a surveyor
         
-        return workload or 0
+        Workload = count of active claims (not APPROVED or REJECTED)
+
+        Args:
+            surveyor_id: Surveyor user ID
+
+        Returns:
+            Number of active claims assigned to surveyor
+        """
+        workloads = self.get_surveyors_workloads([surveyor_id])
+        return workloads.get(surveyor_id, 0)
     
     def round_robin_assign(self, senior_only: bool = False) -> Optional[str]:
         """
@@ -88,10 +112,14 @@ class SurveyorAssignmentService:
         if not surveyors:
             return None
         
-        # Calculate workload for each surveyor
+        surveyor_ids = [surveyor.id for surveyor in surveyors]
+
+        # Calculate workload for all surveyors in one go
+        workloads_dict = self.get_surveyors_workloads(surveyor_ids)
+
         surveyor_workloads = [
-            (surveyor.id, self.get_surveyor_workload(surveyor.id))
-            for surveyor in surveyors
+            (sid, workloads_dict.get(sid, 0))
+            for sid in surveyor_ids
         ]
         
         # Sort by workload (ascending) and return surveyor with least workload
