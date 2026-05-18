@@ -3,7 +3,7 @@ PDF Report Generation Service.
 Generates professional PDF reports for approved claims.
 """
 from weasyprint import HTML, CSS
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, Optional
@@ -26,7 +26,11 @@ class PDFGeneratorService:
     def __init__(self):
         # Setup Jinja2 template environment
         template_dir = Path(__file__).parent.parent / "templates"
-        self.env = Environment(loader=FileSystemLoader(str(template_dir)))
+        # 🛡️ Sentinel: explicitly set autoescape to prevent XSS and SSTI
+        self.env = Environment(
+            loader=FileSystemLoader(str(template_dir)),
+            autoescape=select_autoescape(['html', 'xml'])
+        )
         self.storage = StorageService()
     
     def generate_claim_report(
