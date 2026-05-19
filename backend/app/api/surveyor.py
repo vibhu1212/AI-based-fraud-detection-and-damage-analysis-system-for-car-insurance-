@@ -67,21 +67,12 @@ async def get_surveyor_inbox(
     Includes SLA calculation (24 hour standard).
     """
     # Base query - show both DRAFT_READY and SURVEYOR_REVIEW claims
-    query = db.query(Claim).options(
-        joinedload(Claim.customer),
-        selectinload(Claim.icve_estimates)
-    )
+    # Do not apply options yet to keep .count() fast
     if status_filter:
-        query = db.query(Claim).options(
-            joinedload(Claim.customer),
-            selectinload(Claim.icve_estimates)
-        ).filter(Claim.status == status_filter)
+        query = db.query(Claim).filter(Claim.status == status_filter)
     else:
         # Default: show both new claims and claims in review
-        query = db.query(Claim).options(
-            joinedload(Claim.customer),
-            selectinload(Claim.icve_estimates)
-        ).filter(
+        query = db.query(Claim).filter(
             Claim.status.in_([ClaimStatus.DRAFT_READY, ClaimStatus.SURVEYOR_REVIEW])
         )
     
@@ -1183,11 +1174,8 @@ async def get_surveyor_reports(
     """
     from app.models.report import ReportDraft
     
-    # Base query - all reports with eager loading
-    query = db.query(ReportDraft).join(Claim, ReportDraft.claim_id == Claim.id).options(
-        contains_eager(ReportDraft.claim).selectinload(Claim.icve_estimates),
-        contains_eager(ReportDraft.claim).joinedload(Claim.customer)
-    )
+    # Base query - all reports without eager loading options
+    query = db.query(ReportDraft).join(Claim, ReportDraft.claim_id == Claim.id)
     
     # Date range filtering
     if start_date:
@@ -1215,6 +1203,12 @@ async def get_surveyor_reports(
     # Calculate total
     total = query.count()
     
+    # Apply eager loading to avoid N+1 queries during iteration
+    query = query.options(
+        contains_eager(ReportDraft.claim).selectinload(Claim.icve_estimates),
+        contains_eager(ReportDraft.claim).joinedload(Claim.customer)
+    )
+
     # Pagination
     reports = query.order_by(desc(ReportDraft.created_at)).offset((page - 1) * page_size).limit(page_size).all()
     
