@@ -1,3 +1,3 @@
-## 2026-04-24 - Accessible Tooltips on Disabled Buttons
-**Learning:** Native `disabled` attributes prevent elements from capturing pointer events and receiving keyboard focus in most browsers, which prevents standard CSS hover states and tooltips from working correctly.
-**Action:** For actionable elements that need to explain their disabled state, use `aria-disabled="true"` alongside a `title` attribute, manage pointer events/clicks manually in JS, and use CSS selectors like `[aria-disabled="true"]` to style the disabled appearance.
+## 2025-05-19 - "Copied" State UX Feedback
+**Learning:** Adding a temporary "Copied!" text indicator after copying raw JSON drastically improves user confidence in actions. The visual feedback prevents users from repeatedly clicking the copy button out of uncertainty.
+**Action:** Incorporate temporary visual state changes (like 'Copied!' switching back to 'Copy') for all clipboard-related interactions.
