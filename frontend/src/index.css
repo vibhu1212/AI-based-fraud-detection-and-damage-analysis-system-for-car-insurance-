@@ -322,7 +322,12 @@ body {
 }
 
 .btn-primary:disabled,
-.btn-primary[aria-disabled="true"] {
+.btn-primary[aria-disabled="true"],
+.btn-secondary:disabled,
+.btn-secondary[aria-disabled="true"],
+.btn:disabled,
+.btn[aria-disabled="true"] {
+
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;

@@ -75,6 +75,7 @@ export default function PipelineTestMode() {
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -208,9 +209,7 @@ export default function PipelineTestMode() {
             aria-disabled={isRunning || !image}
             title={!image ? "Upload an image to run the pipeline" : isRunning ? "Running pipeline..." : ""}
             aria-busy={isRunning}
-            title={!image ? "Upload an image to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
             style={{ fontSize: 16, padding: '12px 24px' }}
-            title={!image ? "Upload an image first to run the pipeline" : isRunning ? "Pipeline is currently running" : ""}
           >
             {isRunning ? (
               <>
