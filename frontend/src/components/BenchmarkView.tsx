@@ -79,7 +79,19 @@ export default function BenchmarkView() {
       <div className="card">
         <div className="card-header">
           <h3>⚙️ Benchmark Configuration</h3>
-          <button className="btn btn-primary" onClick={runBenchmark} disabled={isRunning} aria-busy={isRunning} title={isRunning ? "Benchmark is currently running" : ""}>
+          <button
+            className="btn btn-primary"
+            onClick={(e) => {
+              if (isRunning) {
+                e.preventDefault();
+                return;
+              }
+              runBenchmark();
+            }}
+            aria-disabled={isRunning}
+            aria-busy={isRunning}
+            title={isRunning ? "Benchmark is currently running" : "Start benchmark comparison"}
+          >
             {isRunning ? (
               <><span className="loading-spinner" /> Running Benchmark...</>
             ) : (
