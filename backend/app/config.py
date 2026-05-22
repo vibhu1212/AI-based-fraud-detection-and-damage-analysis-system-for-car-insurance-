@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/0"
     
     # JWT
-    JWT_SECRET_KEY: str = "insurai-dev-secret-change-in-production"
+    # 🛡️ Sentinel: No hardcoded default to prevent production exposure.
+    # The app will fail fast on startup if this is missing.
+    JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440 # 24 hours for dev
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
