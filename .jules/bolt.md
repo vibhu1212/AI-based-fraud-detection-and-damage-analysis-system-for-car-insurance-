@@ -9,3 +9,7 @@
 ## 2025-05-01 - Avoid Re-instantiating Expensive Objects in Loops
 **Learning:** In endpoints that iterate over lists of models (like processing damage detections), repeatedly computing complex static relational objects (like `VehicleInfo` from a policy) or instantiating factories (`get_cost_estimator()`) inside the loop introduces a massive CPU and memory bottleneck, dropping execution speed by nearly 50x in large arrays.
 **Action:** When iterating through child collections (like damages), always ensure that complex constant objects or estimators reliant on parent data are pre-computed or instantiated *before* entering the loop.
+
+## 2025-05-01 - Avoid Nested Loops for Attribute Correlation
+**Learning:** In module API `backend/app/api/modules.py`, matching items by ID via nested loops inside iterations over damages leads to O(N*M) performance bottlenecks.
+**Action:** Use a pre-built dictionary lookup keyed by the matching attribute (e.g., `damage_index`) outside the loop to achieve O(N) efficiency.
