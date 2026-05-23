@@ -293,14 +293,18 @@ async def list_claims(
     from app.models.enums import UserRole
     
     # Build query based on role
-    query = db.query(Claim).options(selectinload(Claim.icve_estimates))
+    query = db.query(Claim)
     
     if current_user.role == UserRole.CUSTOMER:
         query = query.filter(Claim.customer_id == str(current_user.id))
     
+    # ⚡ Bolt: Calculate count on base query before applying eager loading to avoid unnecessary JOINs/subqueries
     # Get total count
     total = query.count()
     
+    # Re-apply eager loading for actual fetching
+    query = query.options(selectinload(Claim.icve_estimates))
+
     # Apply pagination
     offset = (page - 1) * page_size
     claims = query.order_by(Claim.created_at.desc()).offset(offset).limit(page_size).all()
