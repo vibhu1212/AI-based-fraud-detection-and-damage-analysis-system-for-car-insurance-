@@ -7,6 +7,7 @@ Classification dataset with folder structure (train/Car/, train/Bus/, etc.)
 """
 
 import os
+import subprocess
 import zipfile
 from pathlib import Path
 import shutil
@@ -43,7 +44,7 @@ def download_dataset():
     try:
         # Download competition data
         print("\n⏳ Downloading... (this may take several minutes, ~7.5 GB)")
-        os.system(f'kaggle competitions download -c {competition_name} -p {download_dir}')
+        subprocess.run(["kaggle", "competitions", "download", "-c", competition_name, "-p", str(download_dir)], check=True)
         
         # Unzip train.zip
         train_zip = download_dir / "train.zip"
