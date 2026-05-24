@@ -125,6 +125,7 @@ async def get_surveyor_inbox(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
+             # Find the latest estimate in O(N) time without sorting
              latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
              est_amount = float(latest_icve.total_estimate)
         
