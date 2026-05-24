@@ -22,36 +22,80 @@ DAMAGE_CLASSES = [
     "deformation", "paint_damage", "glass_damage",
 ]
 
-# Mapping from pretrained model class names → (damage_type, part_name)
-# The vineetsarpal/yolov11n-car-damage model has 14 classes that encode both
-# damage type AND part location in the class name.
+# Mapping from model class names → (damage_type, part_name)
+# Covers: 14-class vineetsarpal pretrained model AND the full 42-class
+# merged training dataset (damage_detection/data.yaml).
 MODEL_CLASS_MAPPING = {
-    "Front-windscreen-damage":  ("glass_damage", "windshield"),
-    "Headlight-damage":         ("crack", "front_left_headlight"),
-    "Rear-windscreen-Damage":   ("glass_damage", "rear_window"),
-    "Runningboard-Damage":      ("deformation", "running_board"),
-    "Sidemirror-Damage":        ("crack", "side_mirror"),
-    "Taillight-Damage":         ("crack", "rear_taillight"),
-    "bonnet-dent":              ("dent", "hood"),
-    "boot-dent":                ("dent", "trunk"),
-    "doorouter-dent":           ("dent", "door"),
-    "fender-dent":              ("dent", "fender"),
-    "front-bumper-dent":        ("dent", "front_bumper"),
-    "quaterpanel-dent":         ("dent", "quarter_panel"),
-    "rear-bumper-dent":         ("dent", "rear_bumper"),
-    "roof-dent":                ("dent", "roof"),
-    # Legacy / fallback mappings for generic damage classes
-    "dent":                     ("dent", "unknown"),
-    "scratch":                  ("scratch", "unknown"),
-    "crack":                    ("crack", "unknown"),
-    "broken":                   ("shatter", "unknown"),
-    "shatter":                  ("shatter", "unknown"),
-    "glass_shatter":            ("shatter", "unknown"),
-    "lamp_broken":              ("crack", "unknown"),
-    "tire_flat":                ("deformation", "unknown"),
-    "deformation":              ("deformation", "unknown"),
-    "paint":                    ("paint_damage", "unknown"),
-    "glass":                    ("glass_damage", "unknown"),
+    # ── 14-class pretrained model (vineetsarpal/yolov11n-car-damage) ──
+    "Front-windscreen-damage":  ("glass_damage",  "windshield"),
+    "Headlight-damage":         ("crack",          "front_left_headlight"),
+    "Rear-windscreen-Damage":   ("glass_damage",  "rear_window"),
+    "Runningboard-Damage":      ("deformation",   "running_board"),
+    "Sidemirror-Damage":        ("crack",          "side_mirror"),
+    "Taillight-Damage":         ("crack",          "rear_left_taillight"),
+    "bonnet-dent":              ("dent",           "hood"),
+    "boot-dent":                ("dent",           "trunk"),
+    "doorouter-dent":           ("dent",           "door"),
+    "fender-dent":              ("dent",           "fender"),
+    "front-bumper-dent":        ("dent",           "front_bumper"),
+    "quaterpanel-dent":         ("dent",           "quarter_panel"),
+    "rear-bumper-dent":         ("dent",           "rear_bumper"),
+    "roof-dent":                ("dent",           "roof"),
+    # ── 42-class merged dataset (damage_detection/data.yaml) ──
+    "Broken part":              ("shatter",        "unknown"),
+    "Corrosion":                ("paint_damage",  "unknown"),
+    "Cracked":                  ("crack",          "unknown"),
+    "Damage":                   ("dent",           "unknown"),
+    "Dent":                     ("dent",           "unknown"),
+    "Flaking":                  ("paint_damage",  "unknown"),
+    "Front-Windscreen-Damage":  ("glass_damage",  "windshield"),
+    "Headlight-Damage":         ("crack",          "front_left_headlight"),
+    "Major-Rear-Bumper-Dent":   ("dent",           "rear_bumper"),
+    "Missing part":             ("shatter",        "unknown"),
+    "Paint chip":               ("paint_damage",  "unknown"),
+    "Rear-windscreen-Damage":   ("glass_damage",  "rear_window"),
+    "RunningBoard-Dent":        ("deformation",   "running_board"),
+    "Scratch":                  ("scratch",        "unknown"),
+    "Sidemirror-Damage":        ("crack",          "side_mirror"),
+    "Signlight-Damage":         ("crack",          "rear_left_taillight"),
+    "Taillight-Damage":         ("crack",          "rear_left_taillight"),
+    "bonnet-dent":              ("dent",           "hood"),
+    "boot-dent":                ("dent",           "trunk"),
+    "doorouter-dent":           ("dent",           "door"),
+    "doorouter-scratch":        ("scratch",        "door"),
+    "fender-dent":              ("dent",           "fender"),
+    "front-bumper-dent":        ("dent",           "front_bumper"),
+    "front-bumper-scratch":     ("scratch",        "front_bumper"),
+    "glass-broken":             ("shatter",        "windshield"),
+    "glass-large-crack":        ("crack",          "windshield"),
+    "glass-small-crack":        ("crack",          "windshield"),
+    "glass-spider-crack":       ("crack",          "windshield"),
+    "medium-Bodypanel-Dent":    ("dent",           "unknown"),
+    "paint-chip":               ("paint_damage",  "unknown"),
+    "paint-trace":              ("paint_damage",  "unknown"),
+    "pillar-dent":              ("dent",           "roof"),
+    "quaterpanel-dent":         ("dent",           "quarter_panel"),
+    "rear-bumper-dent":         ("dent",           "rear_bumper"),
+    "rear-bumper-scratch":      ("scratch",        "rear_bumper"),
+    "roof-dent":                ("dent",           "roof"),
+    "rubber-puncture":          ("deformation",   "front_left_wheel"),
+    "rust":                     ("paint_damage",  "unknown"),
+    "scratch":                  ("scratch",        "unknown"),
+    "smash":                    ("shatter",        "unknown"),
+    "spot":                     ("paint_damage",  "unknown"),
+    "dislocation":              ("deformation",   "unknown"),
+    # ── Generic / legacy fallbacks ──
+    "dent":                     ("dent",           "unknown"),
+    "crack":                    ("crack",          "unknown"),
+    "broken":                   ("shatter",        "unknown"),
+    "shatter":                  ("shatter",        "unknown"),
+    "glass_shatter":            ("shatter",        "unknown"),
+    "glass_damage":             ("glass_damage",  "unknown"),
+    "lamp_broken":              ("crack",          "unknown"),
+    "tire_flat":                ("deformation",   "unknown"),
+    "deformation":              ("deformation",   "unknown"),
+    "paint":                    ("paint_damage",  "unknown"),
+    "glass":                    ("glass_damage",  "unknown"),
 }
 
 # Enhanced severity weights (based on repair cost and safety impact)
@@ -69,16 +113,21 @@ DAMAGE_TYPE_SEVERITY_WEIGHT = {
 }
 
 # Production-grade thresholds
-MIN_CONFIDENCE = 0.40  # Reject detections below 40%
-MAX_BBOX_SIZE_PCT = 20.0  # Reject boxes covering >20% of image (lowered from 50%)
-MIN_BBOX_AREA = 100  # Minimum bbox area in pixels
+# NOTE: Lowered from 0.40 to 0.25. At 0.40 we lose ~30% of valid detections
+# on real-world (smartphone) images where models yield mid-range confidences.
+# Post-filter at 0.25 still eliminates noise while maximising recall.
+MIN_CONFIDENCE = 0.25
+# Raised from 20% to 50%: large panels (bonnet, windscreen) legitimately
+# span large fractions of the image, especially in close-up shots.
+MAX_BBOX_SIZE_PCT = 50.0
+MIN_BBOX_AREA = 400  # Raised from 100: very tiny boxes are usually noise
 
 # Severity thresholds
 SEVERITY_THRESHOLDS = {
-    "minor": (0.0, 0.35),
-    "moderate": (0.35, 0.65),
-    "severe": (0.65, 0.85),
-    "totalled": (0.85, 1.0),
+    "minor":    (0.0,  0.30),
+    "moderate": (0.30, 0.60),
+    "severe":   (0.60, 0.82),
+    "totalled": (0.82, 1.01),
 }
 
 MODELS_DIR = Path(__file__).parent.parent.parent / "models"
@@ -201,8 +250,8 @@ class DamageAnalyzerEnhanced:
         assert model is not None
         
         try:
-            # Run inference with lower confidence threshold (we'll filter later)
-            results = model(image, verbose=False, conf=0.25, iou=0.5)
+            # Run inference at MIN_CONFIDENCE (post-process filters further)
+            results = model(image, verbose=False, conf=self.min_confidence, iou=0.45)
             damages = []
 
             if results and len(results) > 0:
@@ -402,11 +451,20 @@ class DamageAnalyzerEnhanced:
         }
 
     def _nms_enhanced(self, damages: List[Dict], iou_threshold: float = 0.4) -> List[Dict]:
-        """Enhanced NMS with confidence-based suppression."""
+        """
+        Enhanced NMS with cross-class suppression.
+
+        Previous bug: only suppressed same damage_type overlaps.
+        A "doorouter-dent" and a "fender-dent" could overlap 90% and both
+        survive — producing double-counted costs and confusing reports.
+        Fix: suppress any box that overlaps a higher-confidence box by
+        more than iou_threshold, regardless of class. Same-type uses a
+        lower threshold (0.35) to handle small adjacent damages of the
+        same kind.
+        """
         if not damages:
             return damages
 
-        # Sort by confidence descending
         damages.sort(key=lambda d: d["confidence"], reverse=True)
 
         keep = []
@@ -417,8 +475,13 @@ class DamageAnalyzerEnhanced:
                     tuple(dmg["bounding_box"]),
                     tuple(kept["bounding_box"])
                 )
-                # Suppress if high overlap AND same damage type
-                if iou > iou_threshold and dmg["damage_type"] == kept["damage_type"]:
+                # Cross-class: suppress at primary threshold
+                if iou > iou_threshold:
+                    should_keep = False
+                    break
+                # Same class: suppress at a lower threshold (catches
+                # tightly-clustered duplicate detections)
+                if dmg["damage_type"] == kept["damage_type"] and iou > 0.30:
                     should_keep = False
                     break
             if should_keep:
