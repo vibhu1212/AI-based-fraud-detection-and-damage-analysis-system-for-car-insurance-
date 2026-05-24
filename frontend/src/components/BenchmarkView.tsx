@@ -81,13 +81,17 @@ export default function BenchmarkView() {
           <h3>⚙️ Benchmark Configuration</h3>
           <button
             className="btn btn-primary"
-            onClick={() => {
-              if (isRunning) return;
-              runBenchmark();
+            onClick={(e) => {
+              if (isRunning) {
+                e.preventDefault()
+                return
+              }
+              runBenchmark()
             }}
             aria-disabled={isRunning}
             aria-busy={isRunning}
-            title={isRunning ? "Benchmark is currently running" : "Run the benchmark"}>
+            title={isRunning ? "Benchmark is currently running" : "Run the SOTA vs Scratch benchmark"}
+          >
             {isRunning ? (
               <><span className="loading-spinner" /> Running Benchmark...</>
             ) : (
