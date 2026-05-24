@@ -9,3 +9,7 @@
 ## 2025-05-01 - Avoid Re-instantiating Expensive Objects in Loops
 **Learning:** In endpoints that iterate over lists of models (like processing damage detections), repeatedly computing complex static relational objects (like `VehicleInfo` from a policy) or instantiating factories (`get_cost_estimator()`) inside the loop introduces a massive CPU and memory bottleneck, dropping execution speed by nearly 50x in large arrays.
 **Action:** When iterating through child collections (like damages), always ensure that complex constant objects or estimators reliant on parent data are pre-computed or instantiated *before* entering the loop.
+
+## 2025-05-18 - N+1 Array Lookups in Loops
+**Learning:** Correlating data across parallel lists by performing inner loops (like searching `per_damage_depths` inside a loop over `damages`) creates $O(N^2)$ algorithmic complexity. In module testing endpoints (like `_run_m5` and `_run_m6` in `modules.py`), matching damages to depth data dynamically via inner loops causes execution time to degrade quadratically with the number of damage items detected.
+**Action:** Always pre-compute a hash map lookup (dictionary) indexed by the correlation key (e.g., `damage_index`) before entering loops that process parallel data arrays to maintain $O(N)$ overall time complexity.

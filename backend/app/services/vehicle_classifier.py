@@ -11,22 +11,34 @@ from ultralytics import YOLO
 
 logger = logging.getLogger(__name__)
 
-# Vehicle type mapping from model classes to our system
+# Vehicle type mapping from model class names → internal type code.
+# Covers both the trained TAU 6-class model (bus, car, motorbike, threewheel,
+# truck, van) and legacy/HF model class names.
 VEHICLE_TYPE_MAPPING = {
+    # Trained model classes (vehicle_classification_cls)
+    "bus":          "BUS",
+    "car":          "CAR",
+    "motorbike":    "MOTORCYCLE",
+    "threewheel":   "AUTO_RICKSHAW",
+    "truck":        "TRUCK",
+    "van":          "VAN",
+    # HuggingFace / alternative model class names
     "Auto Rickshaws": "AUTO_RICKSHAW",
-    "Bikes": "BIKE",
-    "Cars": "CAR",
-    "Motorcycles": "MOTORCYCLE",
-    "Planes": "PLANE",
-    "Ships": "SHIP",
-    "Trains": "TRAIN",
-    # Legacy mappings for backward compatibility
-    "bus": "BUS",
-    "car": "CAR",
-    "motorbike": "MOTORCYCLE",
-    "threewheel": "AUTO_RICKSHAW",
-    "truck": "TRUCK",
-    "van": "VAN"
+    "Bikes":          "BIKE",
+    "Cars":           "CAR",
+    "Motorcycles":    "MOTORCYCLE",
+    "Planes":         "PLANE",
+    "Ships":          "SHIP",
+    "Trains":         "TRAIN",
+    # Possible COCO-style names
+    "motorcycle":   "MOTORCYCLE",
+    "bicycle":      "BIKE",
+    "auto_rickshaw": "AUTO_RICKSHAW",
+    "minivan":      "VAN",
+    "pickup":       "TRUCK",
+    "sedan":        "CAR",
+    "hatchback":    "CAR",
+    "suv":          "CAR",
 }
 
 # Reverse mapping for display
@@ -119,67 +131,74 @@ class VehicleClassifier:
             logger.error(f"Failed to load vehicle classifier: {e}", exc_info=True)
             return None
     
-    def classify(self, image_path: str, confidence_threshold: float = 0.5) -> Optional[Dict]:
+    def classify(self, image_path: str, confidence_threshold: float = 0.30) -> Optional[Dict]:
         """
-        Classify vehicle type from image
-        
+        Classify vehicle type from image.
+
         Args:
             image_path: Path to image file
-            confidence_threshold: Minimum confidence for classification
-            
+            confidence_threshold: Minimum confidence for a "high-confidence" result.
+                Lowered from 0.5 to 0.3: the TAU 6-class model frequently
+                produces mid-range confidences (0.35-0.49) on real Indian road
+                photos due to partial occlusion/angle variation.
+
         Returns:
-            Dict with vehicle_type, confidence, and raw_class or None if classification fails
+            Dict with vehicle_type, confidence, raw_class, low_confidence flag.
+            Returns None only if no probability output at all.
         """
         if self.model is None:
             logger.warning("Vehicle classifier not available")
             return None
-        
+
         try:
-            # Run inference
             results = self.model(image_path, verbose=False)
-            
+
             if not results or len(results) == 0:
                 logger.warning(f"No classification results for {image_path}")
                 return None
-            
-            # Get top prediction
+
             result = results[0]
-            
-            # For classification, probs contains the class probabilities
+
             if hasattr(result, 'probs') and result.probs is not None:
                 top_class_idx = int(result.probs.top1)
                 confidence = float(result.probs.top1conf)
-                
+
                 # Get class name from model
                 if hasattr(self.model, 'names'):
                     raw_class = self.model.names[top_class_idx]
                 else:
                     raw_class = f"class_{top_class_idx}"
-                
-                # Check confidence threshold
-                if confidence < confidence_threshold:
-                    logger.warning(f"Low confidence ({confidence:.2f}) for vehicle classification")
-                    return None
-                
-                # Map to our vehicle type
-                vehicle_type = VEHICLE_TYPE_MAPPING.get(raw_class, "CAR")  # Default to CAR
-                
-                logger.info(f"Classified vehicle: {vehicle_type} (confidence: {confidence:.2f})")
-                
+
+                is_low_confidence = confidence < confidence_threshold
+                if is_low_confidence:
+                    logger.warning(
+                        f"Low confidence ({confidence:.2f}) for vehicle "
+                        f"classification of {image_path} — using best guess"
+                    )
+
+                # Map to our vehicle type; default to CAR for road vehicles
+                vehicle_type = VEHICLE_TYPE_MAPPING.get(raw_class, "CAR")
+
+                logger.info(
+                    f"Classified vehicle: {vehicle_type} "
+                    f"(confidence: {confidence:.2f}, low={is_low_confidence})"
+                )
+
                 return {
                     "vehicle_type": vehicle_type,
                     "confidence": confidence,
                     "raw_class": raw_class,
-                    "display_name": VEHICLE_TYPE_DISPLAY.get(vehicle_type, vehicle_type)
+                    "display_name": VEHICLE_TYPE_DISPLAY.get(vehicle_type, vehicle_type),
+                    "low_confidence": is_low_confidence,
                 }
             else:
                 logger.warning("No probability data in classification result")
                 return None
-                
+
         except Exception as e:
             logger.error(f"Vehicle classification failed: {e}")
             return None
-    
+
     def is_available(self) -> bool:
         """Check if vehicle classifier is available"""
         return self.model is not None
