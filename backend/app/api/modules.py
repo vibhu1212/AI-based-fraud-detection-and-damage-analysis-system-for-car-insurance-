@@ -423,8 +423,9 @@ def _run_m5(data: bytes) -> dict:
         depth_info_map = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
 
         # Annotate damages
-        # OPTIMIZATION: Use hash map O(1) lookup instead of O(N) nested loop for damage depths
-        depth_lookup = {pd.get("damage_index"): pd for pd in result.get("per_damage", [])}
+        # ⚡ Bolt Optimization: O(N) lookup dictionary for depth data instead of O(N*M) nested loops
+        per_damage = result.get("per_damage", [])
+        depth_lookup = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
 
         for idx, dmg in enumerate(damages):
             bbox = dmg.get("bounding_box", [])
@@ -531,8 +532,8 @@ def _run_m6(data: bytes) -> dict:
     total_depreciation = 0
     total_settlement = 0
 
-    # OPTIMIZATION: Use hash map O(1) lookup instead of O(N) nested loop for damage depths
-    depth_lookup = {m5d.get("damage_index"): m5d for m5d in per_damage_depths}
+    # ⚡ Bolt Optimization: O(N) lookup dictionary for depth data instead of O(N*M) nested loops
+    depth_lookup = {m5d.get("damage_index"): m5d.get("deformation_depth_mm", 0.0) for m5d in per_damage_depths if "damage_index" in m5d}
 
     for idx, dmg in enumerate(damages):
         part_key = part_map.get(dmg.get("part", ""), "front-bumper")
@@ -540,8 +541,7 @@ def _run_m6(data: bytes) -> dict:
         sev = dmg.get("severity", "moderate")
 
         # Get depth multiplier from M5
-        m5d = depth_lookup.get(idx)
-        depth_mm = m5d.get("deformation_depth_mm", 0.0) if m5d else 0.0
+        depth_mm = depth_lookup.get(idx, 0.0)
 
         if depth_mm <= 2.0:
             depth_mult = 1.0
