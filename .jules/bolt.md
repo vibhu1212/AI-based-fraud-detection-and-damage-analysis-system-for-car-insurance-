@@ -10,6 +10,6 @@
 **Learning:** In endpoints that iterate over lists of models (like processing damage detections), repeatedly computing complex static relational objects (like `VehicleInfo` from a policy) or instantiating factories (`get_cost_estimator()`) inside the loop introduces a massive CPU and memory bottleneck, dropping execution speed by nearly 50x in large arrays.
 **Action:** When iterating through child collections (like damages), always ensure that complex constant objects or estimators reliant on parent data are pre-computed or instantiated *before* entering the loop.
 
-## 2026-05-06 - Optimize O(N^2) Nested Loops in Depth Mapping
-**Learning:** In the module testing API (e.g. `backend/app/api/modules.py`), correlating damage detections with depth data using nested loops causes O(N x M) performance bottlenecks.
-**Action:** Always use pre-built lookup dictionaries keyed by `damage_index` before iterating over damages to maintain O(N) efficiency.
+## 2025-05-07 - O(N*M) bottlenecks in nested lists
+**Learning:** When mapping damage detections to depth data arrays via `damage_index` in the test modules API, nested loops can cause an O(N*M) performance bottleneck, as you have to iterate through the whole `per_damage` or `per_damage_depths` array for every damage.
+**Action:** Always pre-calculate an O(1) lookup dictionary/hash map for inner loop variables using list comprehensions like `depth_map_dict = {m5d.get("damage_index"): m5d.get("deformation_depth_mm", 0.0) for m5d in per_damage_depths if "damage_index" in m5d}` prior to iterating over the outer loop list.

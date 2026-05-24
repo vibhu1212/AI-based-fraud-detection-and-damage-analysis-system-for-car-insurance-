@@ -424,8 +424,7 @@ def _run_m5(data: bytes) -> dict:
 
         # Annotate damages
         per_damage = result.get("per_damage", [])
-        # ⚡ Bolt: Pre-built dictionary lookup avoids O(N*M) nested loop performance bottleneck
-        depth_by_damage_index = {pd.get("damage_index"): pd for pd in per_damage if pd.get("damage_index") is not None}
+        depth_info_map = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
 
         for idx, dmg in enumerate(damages):
             bbox = dmg.get("bounding_box", [])
@@ -532,11 +531,7 @@ def _run_m6(data: bytes) -> dict:
     total_depreciation = 0
     total_settlement = 0
 
-    # Pre-build depth mapping to optimize from O(N*M) to O(N)
-    depth_by_index = {
-        m5d.get("damage_index"): m5d.get("deformation_depth_mm", 0.0)
-        for m5d in per_damage_depths if "damage_index" in m5d
-    }
+    depth_map_dict = {m5d.get("damage_index"): m5d.get("deformation_depth_mm", 0.0) for m5d in per_damage_depths if "damage_index" in m5d}
 
     for idx, dmg in enumerate(damages):
         part_key = part_map.get(dmg.get("part", ""), "front-bumper")
@@ -544,7 +539,7 @@ def _run_m6(data: bytes) -> dict:
         sev = dmg.get("severity", "moderate")
 
         # Get depth multiplier from M5
-        depth_mm = depth_by_index.get(idx, 0.0)
+        depth_mm = depth_map_dict.get(idx, 0.0)
 
         if depth_mm <= 2.0:
             depth_mult = 1.0
