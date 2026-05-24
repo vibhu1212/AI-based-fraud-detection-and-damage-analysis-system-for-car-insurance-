@@ -10,6 +10,6 @@
 **Learning:** In endpoints that iterate over lists of models (like processing damage detections), repeatedly computing complex static relational objects (like `VehicleInfo` from a policy) or instantiating factories (`get_cost_estimator()`) inside the loop introduces a massive CPU and memory bottleneck, dropping execution speed by nearly 50x in large arrays.
 **Action:** When iterating through child collections (like damages), always ensure that complex constant objects or estimators reliant on parent data are pre-computed or instantiated *before* entering the loop.
 
-## 2026-05-09 - Pre-build lookup dictionaries instead of O(N*M) nested loops
-**Learning:** In the module testing API (`backend/app/api/modules.py`), correlating arrays of detections (e.g. damages) with separate arrays of metadata (e.g. depth data) using nested loops creates an O(N*M) performance bottleneck, especially when processing many damages per image.
-**Action:** Extract the inner loop into a pre-built O(N) lookup dictionary keyed by a shared identifier (like `damage_index`) before iterating over the main array. This reduces the search complexity to O(1) per item and dramatically speeds up annotation processing.
+## 2025-05-10 - Eager Loading Before `.count()` Overhead
+**Learning:** In SQLAlchemy endpoints with pagination, applying eager loads (like `joinedload` or `selectinload`) to a base query *before* calculating the `.count()` introduces unnecessary overhead. The database still parses and applies joins/subqueries internally for the count, wasting CPU/memory for data that isn't actually returned.
+**Action:** Always wait to apply `.options(...)` containing eager loads until *after* the `.count()` calculation is performed on the lightweight base query, and just before executing the final paginated `.offset().limit().all()` query.

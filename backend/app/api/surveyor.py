@@ -67,24 +67,21 @@ async def get_surveyor_inbox(
     Includes SLA calculation (24 hour standard).
     """
     # Base query - show both DRAFT_READY and SURVEYOR_REVIEW claims
-    # Optimization: Calculate count before applying eager loads to prevent performance bottlenecks
+    # Do not apply eager loads here to keep the COUNT query fast
     query = db.query(Claim)
     if status_filter:
-        query = query.filter(Claim.status == status_filter)
+        query = db.query(Claim).filter(Claim.status == status_filter)
     else:
         # Default: show both new claims and claims in review
-        query = query.filter(
+        query = db.query(Claim).filter(
             Claim.status.in_([ClaimStatus.DRAFT_READY, ClaimStatus.SURVEYOR_REVIEW])
         )
     
     # Calculate Total before eager loading
     total = query.count()
     
-    # Apply eager loading to avoid N+1 queries during iteration
-    query = query.options(
-        joinedload(Claim.customer),
-        selectinload(Claim.icve_estimates)
-    )
+    # Apply eager loading to avoid N+1 queries during iteration, after count
+    query = query.options(selectinload(Claim.icve_estimates), joinedload(Claim.customer))
 
     # Risk Score Mapping for SQL sorting
     risk_score_case = case(
@@ -128,7 +125,6 @@ async def get_surveyor_inbox(
         # Get estimate total
         est_amount = 0.0
         if claim.icve_estimates:
-             # Sort in-memory if needed, though they usually come sorted or we just need the latest
              latest_icve = max(claim.icve_estimates, key=lambda x: x.created_at)
              est_amount = float(latest_icve.total_estimate)
         
@@ -1177,8 +1173,8 @@ async def get_surveyor_reports(
     Includes claim references and filtering options.
     """
     from app.models.report import ReportDraft
-    # Base query - all reports
-    # Optimization: Apply filters and count before eager loading to prevent performance bottlenecks
+    
+    # Base query
     query = db.query(ReportDraft).join(Claim, ReportDraft.claim_id == Claim.id)
     
     # Date range filtering
@@ -1207,7 +1203,7 @@ async def get_surveyor_reports(
     # Calculate total before applying eager load options
     total = query.count()
     
-    # Apply eager loading to the final paginated query
+    # Apply eager loading to avoid N+1 queries during iteration, after count
     query = query.options(
         contains_eager(ReportDraft.claim).selectinload(Claim.icve_estimates),
         contains_eager(ReportDraft.claim).joinedload(Claim.customer)
