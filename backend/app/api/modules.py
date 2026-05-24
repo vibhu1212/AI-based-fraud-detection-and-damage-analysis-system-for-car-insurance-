@@ -420,8 +420,8 @@ def _run_m5(data: bytes) -> dict:
         
         # Annotate damages
         per_damage = result.get("per_damage", [])
-        # O(N) dict lookup optimization to prevent O(N * M) nested loops
-        depth_by_idx = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
+        # ⚡ Bolt: Pre-built dictionary lookup avoids O(N*M) nested loop performance bottleneck
+        depth_by_damage_index = {pd.get("damage_index"): pd for pd in per_damage if pd.get("damage_index") is not None}
 
         for idx, dmg in enumerate(damages):
             bbox = dmg.get("bounding_box", [])
@@ -429,7 +429,7 @@ def _run_m5(data: bytes) -> dict:
                 x1, y1, x2, y2 = map(int, bbox)
                 
                 # Find corresponding depth data
-                depth_info = depth_by_idx.get(idx)
+                depth_info = depth_by_damage_index.get(idx)
                 
                 if depth_info:
                     depth_mm = depth_info.get("deformation_depth_mm", 0)
@@ -528,8 +528,8 @@ def _run_m6(data: bytes) -> dict:
     total_depreciation = 0
     total_settlement = 0
 
-    # O(N) dict lookup optimization to prevent O(N * M) nested loops
-    depth_by_idx = {m5d.get("damage_index"): m5d for m5d in per_damage_depths if "damage_index" in m5d}
+    # ⚡ Bolt: Pre-built dictionary lookup avoids O(N*M) nested loop performance bottleneck
+    depth_by_damage_index = {m5d.get("damage_index"): m5d for m5d in per_damage_depths if m5d.get("damage_index") is not None}
 
     for idx, dmg in enumerate(damages):
         part_key = part_map.get(dmg.get("part", ""), "front-bumper")
@@ -537,10 +537,8 @@ def _run_m6(data: bytes) -> dict:
         sev = dmg.get("severity", "moderate")
 
         # Get depth multiplier from M5
-        depth_mm = 0.0
-        m5d = depth_by_idx.get(idx)
-        if m5d:
-            depth_mm = m5d.get("deformation_depth_mm", 0.0)
+        m5d = depth_by_damage_index.get(idx)
+        depth_mm = m5d.get("deformation_depth_mm", 0.0) if m5d else 0.0
 
         if depth_mm <= 2.0:
             depth_mult = 1.0
