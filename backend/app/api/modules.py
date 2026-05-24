@@ -418,6 +418,10 @@ def _run_m5(data: bytes) -> dict:
         cv2.putText(heatmap, header_text, (10, 25),
                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
         
+        # Pre-build depth info map to optimize from O(N*M) to O(N)
+        per_damage = result.get("per_damage", [])
+        depth_info_map = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
+
         # Annotate damages
         # ⚡ Bolt Optimization: O(N) lookup dictionary for depth data instead of O(N*M) nested loops
         per_damage = result.get("per_damage", [])

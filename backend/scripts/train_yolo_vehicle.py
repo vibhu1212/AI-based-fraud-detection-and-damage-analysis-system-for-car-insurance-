@@ -10,14 +10,14 @@ from ultralytics import YOLO
 import torch
 
 # Configuration
-DATA_DIR = "backend/datasets/prepared/tau_vehicle_classification"  # TAU Vehicle Classification Dataset
+DATA_DIR = "backend/datasets/prepared/vehicle_classification_cls"  # Correct classification dataset
 MODEL_SIZE = "yolo11n-cls.pt"  # Nano model for classification
-EPOCHS = 50
+EPOCHS = 10
 BATCH_SIZE = 32
 IMG_SIZE = 224  # Standard for classification
 DEVICE = 0 if torch.cuda.is_available() else 'cpu'
 PROJECT = "backend/runs/vehicle_classification"
-NAME = "yolo11n_vehicle_v2"
+NAME = "yolo11n_vehicle_classifier"
 
 # Training hyperparameters
 OPTIMIZER = "AdamW"
@@ -102,13 +102,21 @@ def main():
     
     # Save to models directory
     best_model_path = Path(PROJECT) / NAME / "weights" / "best.pt"
-    output_path = Path("backend/models/yolo11n_vehicle_classifier_v2.pt")
+    if not best_model_path.exists():
+        # Fallback to runs/classify/ if default project path was nested
+        fallback_path = Path("runs/classify") / PROJECT / NAME / "weights" / "best.pt"
+        if fallback_path.exists():
+            best_model_path = fallback_path
+            
+    output_path = Path("backend/models/yolo11n_vehicle_classifier.pt")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
     if best_model_path.exists():
         import shutil
         shutil.copy2(best_model_path, output_path)
         print(f"\n✅ Model saved to: {output_path}")
+    else:
+        print(f"\n⚠️ Could not find trained model at {best_model_path} to copy.")
     
     print("\n🎉 Vehicle classification training complete!")
     print(f"   Next step: python scripts/train_yolo_damage.py")
