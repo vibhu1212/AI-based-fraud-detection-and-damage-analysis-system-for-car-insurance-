@@ -423,6 +423,10 @@ def _run_m5(data: bytes) -> dict:
         depth_info_map = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
 
         # Annotate damages
+        per_damage = result.get("per_damage", [])
+        # ⚡ Bolt: Pre-built dictionary lookup avoids O(N*M) nested loop performance bottleneck
+        depth_by_damage_index = {pd.get("damage_index"): pd for pd in per_damage if pd.get("damage_index") is not None}
+
         for idx, dmg in enumerate(damages):
             bbox = dmg.get("bounding_box", [])
             if len(bbox) >= 4:

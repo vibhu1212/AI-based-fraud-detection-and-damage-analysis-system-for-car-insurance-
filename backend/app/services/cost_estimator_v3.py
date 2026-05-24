@@ -28,18 +28,28 @@ DAMAGE_BASE_COSTS = {
     "tire flat": 6000,  # Tire replacement
 }
 
-# Vehicle type multipliers (based on parts availability and labor)
+# Vehicle type multipliers keyed by the INTERNAL TYPE CODES produced
+# by VehicleClassifier (uppercase strings). All keys from
+# VEHICLE_TYPE_MAPPING must have entries here.
 VEHICLE_MULTIPLIERS = {
-    "Car": 1.0,
-    "Sedan": 1.0,
-    "SUV": 1.3,
-    "Bus": 2.2,
-    "Truck": 1.9,
-    "Van": 1.2,
-    "Taxi": 0.95,
-    "Motorcycle": 0.55,
-    "Bicycle": 0.25,
-    "Auto-rickshaw": 0.60,
+    # Core road vehicles (most common insurance cases)
+    "CAR":          1.0,   # Reference baseline
+    "MOTORCYCLE":   0.55,  # Cheaper parts, simpler structure
+    "AUTO_RICKSHAW": 0.60, # Three-wheeler, budget repairs
+    "BIKE":         0.40,  # Bicycles
+    "BUS":          2.20,  # Commercial vehicle, expensive parts
+    "TRUCK":        1.90,  # Heavy vehicle
+    "VAN":          1.20,  # Slightly larger than car
+    # Specific car sub-types (if classifier ever emits these)
+    "SEDAN":        1.00,
+    "SUV":          1.30,  # Larger panels, premium parts
+    "HATCHBACK":    0.95,
+    "MINIVAN":      1.20,
+    "PICKUP":       1.30,
+    # Rare / non-insurable types
+    "PLANE":        5.00,
+    "SHIP":         5.00,
+    "TRAIN":        5.00,
 }
 
 # Part location multipliers (some parts are more expensive to repair)
@@ -80,23 +90,32 @@ LABOR_MULTIPLIERS = {
     "tire flat": 0.20,  # 20% labor (quick replacement)
 }
 
-# Size multipliers based on damage area percentage
 def get_size_multiplier(area_pct: float) -> float:
     """
-    Calculate size multiplier based on damage area.
-    Small damage (<2%): 0.7x
-    Medium damage (2-10%): 1.0x
-    Large damage (10-25%): 1.5x
-    Very large (>25%): 2.0x
+    Calculate size multiplier based on damage area percentage.
+
+    Calibrated for real smartphone photos where a dent on a door panel
+    typically occupies 1-8% of the image when photographed at normal
+    distance. Very small boxes (<1%) are usually noise; large boxes (>15%)
+    indicate severe panel damage or close-up shots.
+
+    Tiers:
+        < 1.0% : 0.6x (likely noise / micro-scratch)
+        1-5%   : 0.85x (small dent / chip)
+        5-15%  : 1.0x (normal damage area) [reference]
+        15-30% : 1.4x (large panel damage)
+        > 30%  : 1.8x (catastrophic / close-up severe damage)
     """
-    if area_pct < 2.0:
-        return 0.7
-    elif area_pct < 10.0:
+    if area_pct < 1.0:
+        return 0.6
+    elif area_pct < 5.0:
+        return 0.85
+    elif area_pct < 15.0:
         return 1.0
-    elif area_pct < 25.0:
-        return 1.5
+    elif area_pct < 30.0:
+        return 1.4
     else:
-        return 2.0
+        return 1.8
 
 
 # Confidence multipliers (reduce cost for uncertain detections)
@@ -160,8 +179,12 @@ class CostEstimatorV3:
                 ],
             }
 
-        # Get vehicle multiplier
-        vehicle_mult = VEHICLE_MULTIPLIERS.get(vehicle_type, 1.0)
+        # Get vehicle multiplier — normalise key to UPPERCASE to match
+        # classifier output codes and fall back to 1.0 for unknown types.
+        vehicle_mult = VEHICLE_MULTIPLIERS.get(
+            vehicle_type.upper(),
+            VEHICLE_MULTIPLIERS.get(vehicle_type, 1.0)
+        )
 
         # Calculate cost for each damage
         cost_breakdown = []
