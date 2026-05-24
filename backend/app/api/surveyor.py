@@ -77,7 +77,7 @@ async def get_surveyor_inbox(
             Claim.status.in_([ClaimStatus.DRAFT_READY, ClaimStatus.SURVEYOR_REVIEW])
         )
     
-    # Calculate Total
+    # Calculate Total before eager loading
     total = query.count()
     
     # Apply eager loading to avoid N+1 queries during iteration, after count
@@ -1200,7 +1200,7 @@ async def get_surveyor_reports(
         except ValueError:
             pass
     
-    # Calculate total
+    # Calculate total before applying eager load options
     total = query.count()
     
     # Apply eager loading to avoid N+1 queries during iteration, after count
@@ -1214,7 +1214,7 @@ async def get_surveyor_reports(
     
     # Process reports for response
     processed_reports = []
-
+ 
     for report in reports:
         claim = report.claim
         if not claim:
