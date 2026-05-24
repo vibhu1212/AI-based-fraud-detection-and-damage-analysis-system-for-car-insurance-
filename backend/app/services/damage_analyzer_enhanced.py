@@ -16,11 +16,43 @@ from typing import Dict, List, Optional, Tuple, Any
 
 logger = logging.getLogger(__name__)
 
-# 7 damage classes
+# 7 damage classes (canonical internal types)
 DAMAGE_CLASSES = [
     "dent", "scratch", "crack", "shatter",
     "deformation", "paint_damage", "glass_damage",
 ]
+
+# Mapping from pretrained model class names → (damage_type, part_name)
+# The vineetsarpal/yolov11n-car-damage model has 14 classes that encode both
+# damage type AND part location in the class name.
+MODEL_CLASS_MAPPING = {
+    "Front-windscreen-damage":  ("glass_damage", "windshield"),
+    "Headlight-damage":         ("crack", "front_left_headlight"),
+    "Rear-windscreen-Damage":   ("glass_damage", "rear_window"),
+    "Runningboard-Damage":      ("deformation", "running_board"),
+    "Sidemirror-Damage":        ("crack", "side_mirror"),
+    "Taillight-Damage":         ("crack", "rear_taillight"),
+    "bonnet-dent":              ("dent", "hood"),
+    "boot-dent":                ("dent", "trunk"),
+    "doorouter-dent":           ("dent", "door"),
+    "fender-dent":              ("dent", "fender"),
+    "front-bumper-dent":        ("dent", "front_bumper"),
+    "quaterpanel-dent":         ("dent", "quarter_panel"),
+    "rear-bumper-dent":         ("dent", "rear_bumper"),
+    "roof-dent":                ("dent", "roof"),
+    # Legacy / fallback mappings for generic damage classes
+    "dent":                     ("dent", "unknown"),
+    "scratch":                  ("scratch", "unknown"),
+    "crack":                    ("crack", "unknown"),
+    "broken":                   ("shatter", "unknown"),
+    "shatter":                  ("shatter", "unknown"),
+    "glass_shatter":            ("shatter", "unknown"),
+    "lamp_broken":              ("crack", "unknown"),
+    "tire_flat":                ("deformation", "unknown"),
+    "deformation":              ("deformation", "unknown"),
+    "paint":                    ("paint_damage", "unknown"),
+    "glass":                    ("glass_damage", "unknown"),
+}
 
 # Enhanced severity weights (based on repair cost and safety impact)
 DAMAGE_TYPE_SEVERITY_WEIGHT = {
@@ -76,18 +108,19 @@ class DamageAnalyzerEnhanced:
 
     def _try_load_yolo(self):
         """Try to load YOLO damage detection model."""
-        # Priority order: ReverendBayes (production) > trained models > fallbacks
+        # Priority order: best pretrained model first, then trained models, then fallbacks
         candidates = [
-            MODELS_DIR / "yolo11m_damage_reverend.pt",  # ReverendBayes pre-trained (99% glass, 96% tire) - PRIORITY
+            MODELS_DIR / "yolov11n_damage_pretrained.pt",  # vineetsarpal 14-class model (79.7% mAP@0.5)
+            MODELS_DIR / "yolo11m_damage_reverend.pt",     # ReverendBayes pre-trained
         ]
-        
-        # Add latest trained model as backup (lower priority than ReverendBayes)
+
+        # Add latest trained model as backup
         damage_runs = RUNS_DIR / "damage_detection"
         if damage_runs.exists():
-            run_candidates = sorted(damage_runs.glob("*/weights/best.pt"), 
+            run_candidates = sorted(damage_runs.glob("*/weights/best.pt"),
                                    key=lambda p: p.stat().st_mtime, reverse=True)
             candidates.extend(run_candidates)
-        
+
         # Add other fallback models
         candidates.extend([
             MODELS_DIR / "yolo11m_damage.pt",
@@ -205,27 +238,32 @@ class DamageAnalyzerEnhanced:
                             logger.debug(f"Rejected detection: invalid bbox coordinates")
                             continue
 
-                        # Get damage type
+                        # Get class name from model
                         if hasattr(model, 'names') and cls_id in model.names:
-                            damage_type = model.names[cls_id]
+                            raw_class = model.names[cls_id]
                         elif cls_id < len(DAMAGE_CLASSES):
-                            damage_type = DAMAGE_CLASSES[cls_id]
+                            raw_class = DAMAGE_CLASSES[cls_id]
                         else:
-                            damage_type = f"damage_{cls_id}"
+                            raw_class = f"damage_{cls_id}"
 
-                        damage_type = self._normalize_damage_type(damage_type)
+                        # Map class name to damage_type AND part using MODEL_CLASS_MAPPING
+                        if raw_class in MODEL_CLASS_MAPPING:
+                            damage_type, part_name = MODEL_CLASS_MAPPING[raw_class]
+                        else:
+                            damage_type = self._normalize_damage_type(raw_class)
+                            part_name = "unknown"
 
                         # Compute area percentage
                         area_pct = float(f"{bbox_size_pct:.2f}")
 
                         damages.append({
                             "damage_type": damage_type,
-                            "bounding_box": [float(f"{x1:.1f}"), float(f"{y1:.1f}"), 
+                            "bounding_box": [float(f"{x1:.1f}"), float(f"{y1:.1f}"),
                                            float(f"{x2:.1f}"), float(f"{y2:.1f}")],
                             "confidence": float(f"{conf:.4f}"),
                             "area_percentage": area_pct,
                             "bbox_area_pixels": float(f"{bbox_area:.0f}"),
-                            "part": "unknown",
+                            "part": part_name,
                             "mask_path": None,
                             "model_source": "yolo_enhanced",
                         })
@@ -398,6 +436,10 @@ class DamageAnalyzerEnhanced:
         Falls back to location-based inference if no overlap found.
         """
         for dmg in damages:
+            # Skip if part is already known from the model's class name
+            if dmg.get("part") and dmg["part"] != "unknown":
+                continue
+
             dx1, dy1, dx2, dy2 = dmg["bounding_box"]
             best_part = "unknown"
             best_iou = 0.0
@@ -475,7 +517,11 @@ class DamageAnalyzerEnhanced:
         return inter / union if union > 0 else 0.0
 
     def _normalize_damage_type(self, raw_type: str) -> str:
-        """Normalize damage type names."""
+        """Normalize damage type names to canonical internal types."""
+        # First check MODEL_CLASS_MAPPING (handles the 14-class pretrained model)
+        if raw_type in MODEL_CLASS_MAPPING:
+            return MODEL_CLASS_MAPPING[raw_type][0]
+
         raw_lower = raw_type.lower().strip().replace(" ", "_").replace("-", "_")
 
         mappings = {
@@ -484,12 +530,31 @@ class DamageAnalyzerEnhanced:
             "crack": "crack",
             "broken": "shatter",
             "shatter": "shatter",
-            "glass_shatter": "glass shatter",
-            "lamp_broken": "lamp broken",
-            "tire_flat": "tire flat",
+            "glass_shatter": "glass_damage",
+            "glass_damage": "glass_damage",
+            "windscreen": "glass_damage",
+            "windshield": "glass_damage",
+            "lamp_broken": "crack",
+            "lamp": "crack",
+            "headlight": "crack",
+            "taillight": "crack",
+            "tire_flat": "deformation",
             "deformation": "deformation",
             "paint": "paint_damage",
+            "paint_damage": "paint_damage",
             "glass": "glass_damage",
+            "bumper": "dent",
+            "fender": "dent",
+            "door": "dent",
+            "bonnet": "dent",
+            "boot": "dent",
+            "hood": "dent",
+            "trunk": "dent",
+            "roof": "dent",
+            "sidemirror": "crack",
+            "side_mirror": "crack",
+            "runningboard": "deformation",
+            "running_board": "deformation",
         }
 
         for key, value in mappings.items():
