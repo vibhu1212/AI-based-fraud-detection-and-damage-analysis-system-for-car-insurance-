@@ -66,8 +66,15 @@ if [ ! -f "${VENV_DIR}/.deps_installed" ]; then
     pip install python-jose[cryptography] passlib[bcrypt] python-multipart pydantic[email]
     echo ""
     touch "${VENV_DIR}/.deps_installed"
+    echo -e "  ${GREEN}✓${NC} Dependencies installed"
 else
     echo -e "  ${GREEN}✓${NC} Python dependencies already installed"
+fi
+
+# Initialize PaddleOCR models if not yet done
+if [ ! -f "${VENV_DIR}/.paddleocr_initialized" ]; then
+    echo -e "  ${YELLOW}▸ Initializing PaddleOCR models (first run, may take a few minutes)...${NC}"
+    python "${BACKEND_DIR}/scripts/init_paddleocr_models.py" && touch "${VENV_DIR}/.paddleocr_initialized" || echo -e "  ${RED}⚠ PaddleOCR init failed — models will download on first use${NC}"
 fi
 
 # Create .env if it doesn't exist

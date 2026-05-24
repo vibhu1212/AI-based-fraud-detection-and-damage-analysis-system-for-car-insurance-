@@ -42,7 +42,7 @@ def train_parts_segmentation(
     print()
     
     # Dataset configuration
-    dataset_dir = Path("D:/vehicle")
+    dataset_dir = Path("backend/datasets/prepared/part_segmentation")
     data_yaml = dataset_dir / "data.yaml"
     
     if not data_yaml.exists():
@@ -175,12 +175,21 @@ def train_parts_segmentation(
         
         # Save best model to models directory
         best_model_path = output_dir / run_name / "weights" / "best.pt"
+        if not best_model_path.exists():
+            # Check Ultralytics standard runs/segment folder fallback
+            fallback_path = Path("runs/segment") / output_dir / run_name / "weights" / "best.pt"
+            if fallback_path.exists():
+                best_model_path = fallback_path
+                
         if best_model_path.exists():
             target_path = Path("backend/models/yolo11m_parts_seg.pt")
             import shutil
-            shutil.copy(best_model_path, target_path)
+            shutil.copy2(best_model_path, target_path)
             print()
             print(f"✓ Best model copied to: {target_path}")
+        else:
+            print()
+            print(f"⚠️ Could not find trained model at {best_model_path} to copy.")
         
         print()
         print("=" * 80)

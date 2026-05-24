@@ -1,0 +1,72 @@
+{
+  "filename": "IMG-20260127-WA0019.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 1059.3,
+    "brightness": 133.4
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 1059.3,
+    "exposure_score": 133.4,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "AUTO_RICKSHAW",
+    "confidence": 0.536,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 14,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "grille",
+      "hood",
+      "front_left_fender",
+      "front_right_fender",
+      "front_left_door",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_left_headlight"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 2,
+    "severity_level": "moderate",
+    "severity_score": 0.55,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "quarter_panel",
+      "door"
+    ],
+    "avg_confidence": 0.375,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.404,
+        "area_pct": 35.55
+      },
+      {
+        "type": "dent",
+        "part": "quarter_panel",
+        "conf": 0.346,
+        "area_pct": 6.67
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 14837.76,
+    "severity_markup_pct": 15.0,
+    "confidence_level": "low",
+    "damage_count": 2
+  },
+  "processing_ms": 182.4
+}

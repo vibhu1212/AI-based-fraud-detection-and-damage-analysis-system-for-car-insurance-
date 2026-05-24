@@ -6,7 +6,7 @@ Converts COCO format to YOLO segmentation format with proper splits
 import json
 import shutil
 from pathlib import Path
-from sklearn.model_selection import train_test_split
+import random
 import yaml
 
 def convert_coco_to_yolo_seg(coco_data, output_dir, split_name):
@@ -81,7 +81,7 @@ def prepare_m3_dataset():
     print("="*60)
     
     # Paths
-    raw_dir = Path("backend/datasets/raw/part_segmentation/Car-Parts-Segmentation")
+    raw_dir = Path("backend/datasets/raw/m3/part/segmentation/dsmlr_car_parts_segmentation")
     output_dir = Path("backend/datasets/prepared/part_segmentation")
     
     # Load training and test annotations
@@ -97,7 +97,12 @@ def prepare_m3_dataset():
     
     # Split training data into train/val (80/20)
     train_images = train_data['images']
-    train_imgs, val_imgs = train_test_split(train_images, test_size=0.2, random_state=42)
+    random.seed(42)
+    shuffled_imgs = list(train_images)
+    random.shuffle(shuffled_imgs)
+    split_idx = int(len(shuffled_imgs) * 0.8)
+    train_imgs = shuffled_imgs[:split_idx]
+    val_imgs = shuffled_imgs[split_idx:]
     
     print(f"\nSplitting dataset:")
     print(f"  Train: {len(train_imgs)} images")

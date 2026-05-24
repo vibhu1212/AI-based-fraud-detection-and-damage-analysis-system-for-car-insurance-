@@ -1,0 +1,55 @@
+{
+  "filename": "IMG-20260127-WA0063.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 27.5,
+    "brightness": 140.3
+  },
+  "M0_quality": {
+    "passed": false,
+    "blur_score": 27.5,
+    "exposure_score": 140.3,
+    "failure_reasons": [
+      "Image too blurry (score: 27.49, threshold: 50.0)"
+    ]
+  },
+  "M2_vehicle": {
+    "type": "MOTORCYCLE",
+    "confidence": 0.783,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 9,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "grille",
+      "hood",
+      "front_right_fender",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_right_headlight",
+      "vehicle_body"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 0,
+    "severity_level": "none",
+    "severity_score": 0.0,
+    "damage_types": [],
+    "parts_hit": [],
+    "avg_confidence": 0.0,
+    "model_used": "yolo_enhanced",
+    "damages_detail": []
+  },
+  "M6_cost": {
+    "total_cost": 0.0,
+    "severity_markup_pct": 15.0,
+    "confidence_level": "high",
+    "damage_count": 0
+  },
+  "processing_ms": 147.4
+}

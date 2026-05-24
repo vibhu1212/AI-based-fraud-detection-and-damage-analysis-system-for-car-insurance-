@@ -1,0 +1,54 @@
+{
+  "filename": "IMG-20260127-WA0021.jpg",
+  "image_stats": {
+    "width": 1280,
+    "height": 960,
+    "blur": 689.4,
+    "brightness": 111.9
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 689.4,
+    "exposure_score": 111.9,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "CAR",
+    "confidence": 0.64,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 11,
+    "view": "rear",
+    "names": [
+      "rear_bumper",
+      "trunk",
+      "rear_left_fender",
+      "rear_right_fender",
+      "rear_window",
+      "roof",
+      "rear_left_taillight",
+      "rear_right_taillight",
+      "rear_left_door",
+      "rear_right_door"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 0,
+    "severity_level": "none",
+    "severity_score": 0.0,
+    "damage_types": [],
+    "parts_hit": [],
+    "avg_confidence": 0.0,
+    "model_used": "yolo_enhanced",
+    "damages_detail": []
+  },
+  "M6_cost": {
+    "total_cost": 0.0,
+    "severity_markup_pct": 15.0,
+    "confidence_level": "high",
+    "damage_count": 0
+  },
+  "processing_ms": 111.2
+}

@@ -4,7 +4,7 @@ PII Masker - Damage-aware two-stage ML pipeline with OCR validation.
 APPROACH:
   Stage 0: Detect damage regions (preserve for insurance assessment)
   Stage 1: YOLO11 detects potential face/plate regions
-  Stage 2: OCR validates license plates contain actual text
+  Stage 2: PaddleOCR validates license plates contain actual text
   Stage 3: Check overlap with damage regions
   Stage 4: Blur only PII that doesn't overlap with damage
 
@@ -12,7 +12,7 @@ MODELS:
   - Damage Detection: YOLO11 (M4 integration)
   - Face Detection: YOLO11n (trust completely, no validation needed)
   - Plate Detection: YOLO11m → PaddleOCR validation
-  - OCR: PaddleOCR (better for complete words than Tesseract)
+  - OCR: PaddleOCR (optimized for license plate text recognition)
 
 DAMAGE PRESERVATION:
   - If PII overlaps with damage (IoU > 0.3), use selective masking
@@ -44,7 +44,10 @@ MODELS_DIR = Path(__file__).parent.parent.parent / "models"
 
 # Confidence thresholds (low for YOLO, rely on OCR validation)
 FACE_CONFIDENCE = 0.20
-PLATE_CONFIDENCE = 0.01  # Very low threshold to catch all plates, OCR will filter false positives
+# Raised from 0.01 → 0.08: at 0.01 the model floods output with reflections, stickers,
+# and badges. OCR cannot reliably filter these because it returns text for almost anything.
+# 0.08 still catches real plates (which score 0.15–0.99) while dropping obvious noise.
+PLATE_CONFIDENCE = 0.08
 DAMAGE_CONFIDENCE = 0.25  # Damage detection threshold
 
 # Image size for detection (larger size for small plates)
@@ -54,7 +57,9 @@ PLATE_IMGSZ = 1280  # Increased from default 640 to detect smaller plates
 NMS_IOU_THRESHOLD = 0.5
 
 # Damage overlap threshold - if PII overlaps with damage by more than this, preserve damage
-DAMAGE_OVERLAP_THRESHOLD = 0.1  # Lowered from 0.3 to 0.1 (10% overlap is enough to preserve)
+# Raised from 0.1 → 0.25: requires meaningful overlap before skipping PII.
+# The previous 0.1 threshold caused plates to be skipped by heuristic damage zones.
+DAMAGE_OVERLAP_THRESHOLD = 0.25
 
 # Indian license plate regex patterns (excludes I, O per RTO rules)
 INDIAN_PLATE_PATTERNS = [
@@ -158,50 +163,21 @@ def _load_ocr_reader():
     """Load PaddleOCR reader for license plate validation."""
     global _ocr_reader
     if _ocr_reader is None:
-        # Suppress all warnings during OCR initialization
-        import os
-        import warnings
-        os.environ['PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK'] = 'True'
-        
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            
+
             try:
                 from paddleocr import PaddleOCR
-                # Try with show_log parameter first
-                try:
-                    _ocr_reader = PaddleOCR(
-                        use_angle_cls=True,
-                        lang='en',
-                        show_log=False
-                    )
-                    logger.info("✓ PaddleOCR reader loaded")
-                except (TypeError, ValueError):
-                    # Older version doesn't support show_log
-                    _ocr_reader = PaddleOCR(
-                        use_angle_cls=True,
-                        lang='en'
-                    )
-                    logger.info("✓ PaddleOCR reader loaded (legacy mode)")
-            except ImportError:
-                logger.debug("PaddleOCR not installed, trying EasyOCR fallback")
-                try:
-                    import easyocr
-                    _ocr_reader = easyocr.Reader(['en'], gpu=False, verbose=False)
-                    logger.info("✓ EasyOCR reader loaded (fallback)")
-                except ImportError:
-                    logger.debug("Neither PaddleOCR nor EasyOCR installed, will trust YOLO")
-                    _ocr_reader = False
+                _ocr_reader = PaddleOCR(
+                    use_angle_cls=True,
+                    lang='en',
+                    show_log=False
+                )
+                logger.info("✓ PaddleOCR reader loaded")
             except Exception as e:
-                logger.debug(f"PaddleOCR failed: {e}, trying EasyOCR fallback")
-                try:
-                    import easyocr
-                    _ocr_reader = easyocr.Reader(['en'], gpu=False, verbose=False)
-                    logger.info("✓ EasyOCR reader loaded (fallback)")
-                except Exception as e2:
-                    logger.debug(f"EasyOCR failed: {e2}, will trust YOLO")
-                    _ocr_reader = False
-    
+                logger.warning(f"PaddleOCR failed to load: {e} — plate validation will trust YOLO only")
+                _ocr_reader = False
+
     return _ocr_reader if _ocr_reader is not False else None
 
 
@@ -270,23 +246,15 @@ def detect_damage_regions(image: np.ndarray) -> List[Tuple[int, int, int, int]]:
         except Exception as e:
             logger.error(f"Damage detection error: {e}")
     
-    # Fallback: Heuristic detection based on front bumper/hood area
-    # This is a conservative approach - assume front area may contain damage
-    logger.info("Using heuristic damage detection (front area preservation)")
-    
-    h, w = image.shape[:2]
-    
-    # Define front area (where damage is typically visible in car photos)
-    # Cover the entire front half of the image to be safe
-    front_x = 0
-    front_y = 0
-    front_w = int(w * 0.7)  # Front 70% width (covers front bumper, hood, windshield)
-    front_h = h  # Full height
-    
-    damage_boxes = [(front_x, front_y, front_w, front_h)]
-    logger.info(f"Heuristic: Preserving front area as potential damage zone: ({front_x},{front_y},{front_w},{front_h})")
-    
-    return damage_boxes
+    # No ML model available — return EMPTY list.
+    # IMPORTANT: Do NOT use a heuristic "front 70%" box as a damage zone.
+    # A box covering most of the image caused license plates (which sit in
+    # the plate-detection hotspot) to be incorrectly skipped by the damage-
+    # overlap check, leaving real plates unblurred in the output (privacy leak).
+    # When there is no ML damage model we cannot know where damage is, so
+    # we conservatively skip damage-awareness entirely and blur ALL PII.
+    logger.info("[M0] No damage model available — skipping heuristic zones, all PII will be masked")
+    return []
 
 
 def check_damage_overlap(pii_box: Tuple[int, int, int, int], damage_boxes: List[Tuple[int, int, int, int]]) -> bool:
@@ -360,98 +328,145 @@ def _blur_region(image: np.ndarray, x: int, y: int, w: int, h: int) -> np.ndarra
     return image
 
 
-def _validate_plate_with_ocr(image: np.ndarray, x: int, y: int, w: int, h: int) -> bool:
+def _validate_plate_with_ocr(
+    image: np.ndarray, x: int, y: int, w: int, h: int, conf: float = 0.0
+) -> bool:
     """
-    Validate if detected region contains actual license plate text using OCR.
-    
-    Uses PaddleOCR (state-of-the-art) with EasyOCR fallback.
-    Implements VERY relaxed validation - trust YOLO detection, use OCR only to filter obvious false positives.
-    
-    Strategy:
-      - Trust YOLO for most detections
-      - Use OCR only to filter obvious false positives (very small regions, no text at all)
-      - If OCR finds ANY text, consider it valid
-      - If OCR finds no text but size is reasonable, still trust YOLO (handles angled/blurry plates)
-    
+    Validate if a detected region is an actual license plate.
+
+    Three-gate pipeline:
+      Gate 1 — Geometry: minimum size + aspect ratio (pre-OCR, fast)
+      Gate 2 — OCR text: PaddleOCR with enhanced preprocessing
+      Gate 3 — Plate pattern: if text found, try Indian plate regex;
+                if no text found, only trust YOLO for conf >= 0.30
+
+    Indian plate formats supported:
+      Standard  : UK17ET1234  (state + district + series + number)
+      Bharat BH : 22BH1234AB  (temporary registration)
+
     Returns:
-        True if valid license plate, False only for obvious false positives
+        True  → blur this region
+        False → skip (not a plate / cannot confirm)
     """
+    # ── Gate 1: Geometry ─────────────────────────────────────────────
+    # Minimum absolute size
+    if w < 50 or h < 15:
+        logger.debug(f"Plate rejected (too small): {w}×{h}")
+        return False
+
+    # Aspect ratio: plates are landscape (width ≥ height).
+    # Indian plates are roughly 3:1 to 5:1; allow up to 10:1 (wide angles)
+    # and at least 0.8:1 (near-square for cropped/tilted views).
+    aspect = w / max(h, 1)
+    if aspect < 0.8 or aspect > 10.0:
+        logger.debug(f"Plate rejected (bad aspect {aspect:.2f}): {w}×{h}")
+        return False
+
+    # ── Gate 2: OCR ──────────────────────────────────────────────────
     ocr_reader = _load_ocr_reader()
     if ocr_reader is None:
-        # Fallback: trust YOLO if OCR unavailable
-        logger.debug("OCR unavailable, trusting YOLO detection")
-        return True
-    
+        # No OCR available — trust YOLO only for reasonable-confidence detections
+        if conf >= 0.20:
+            logger.debug(f"No OCR, trusting YOLO (conf={conf:.2f})")
+            return True
+        logger.debug(f"No OCR + low conf ({conf:.2f}), rejecting")
+        return False
+
     try:
-        # Crop plate region
         x1 = max(0, x)
         y1 = max(0, y)
         x2 = min(image.shape[1], x + w)
         y2 = min(image.shape[0], y + h)
-        
+
         if x2 <= x1 or y2 <= y1:
             return False
-        
+
         plate_crop = image[y1:y2, x1:x2]
-        
-        # Only reject VERY small regions (likely noise)
-        if plate_crop.shape[1] < 30 or plate_crop.shape[0] < 15:
-            logger.debug(f"OCR: Region too small ({plate_crop.shape[1]}x{plate_crop.shape[0]}), rejecting")
-            return False
-        
-        # Detect OCR type
-        is_paddle = hasattr(ocr_reader, 'ocr')
-        
+
+        # Enhanced preprocessing for better OCR accuracy on plates:
+        # 1. Upscale to give OCR enough pixel density
+        ph, pw = plate_crop.shape[:2]
+        target_w = max(200, int(pw * 2.5))  # At least 200px wide
+        scale = target_w / pw
+        plate_crop = cv2.resize(
+            plate_crop,
+            (target_w, int(ph * scale)),
+            interpolation=cv2.INTER_CUBIC,
+        )
+
+        # 2. Convert to grayscale for preprocessing analysis
+        gray = cv2.cvtColor(plate_crop, cv2.COLOR_BGR2GRAY)
+
+        # 3. Adaptive contrast enhancement — plates often have low contrast
+        #    due to lighting, dirt, or angle
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        enhanced = clahe.apply(gray)
+
+        # 4. Mild denoising to reduce artifacts from upscaling
+        denoised = cv2.fastNlMeansDenoising(enhanced, h=8, templateWindowSize=7, searchWindowSize=21)
+
+        # 5. Try OCR on the enhanced grayscale image (PaddleOCR works better
+        #    on clean grayscale than on noisy color crops)
+        result = ocr_reader.ocr(denoised, cls=True)
+        logger.debug(f"PaddleOCR raw (grayscale): {result}")
+
         ocr_results = []
-        
-        if is_paddle:
-            # PaddleOCR
-            try:
-                result = ocr_reader.ocr(plate_crop, cls=True)
-                logger.debug(f"PaddleOCR raw result: {result}")
-                if result and result[0]:
-                    for line in result[0]:
-                        if line and len(line) >= 2:
-                            text = line[1][0] if isinstance(line[1], tuple) else line[1]
-                            ocr_results.append(text)
-            except Exception as e:
-                logger.debug(f"PaddleOCR error: {e}")
-        else:
-            # EasyOCR fallback
-            try:
-                results = ocr_reader.readtext(plate_crop, detail=0, paragraph=False)
-                ocr_results.extend(results)
-            except Exception as e:
-                logger.debug(f"EasyOCR error: {e}")
-        
+        if result and result[0]:
+            for line in result[0]:
+                if line and len(line) >= 2:
+                    t = line[1][0] if isinstance(line[1], tuple) else line[1]
+                    ocr_results.append(str(t))
+
+        # If grayscale didn't yield results, try on the original color crop
         if not ocr_results:
-            # No text found - but if YOLO detected it, trust YOLO
-            # This handles cases where plate is at an angle, blurry, or OCR failed
-            logger.debug(f"OCR: No text found, but trusting YOLO for ({x},{y},{w},{h})")
+            result = ocr_reader.ocr(plate_crop, cls=True)
+            logger.debug(f"PaddleOCR raw (color): {result}")
+            if result and result[0]:
+                for line in result[0]:
+                    if line and len(line) >= 2:
+                        t = line[1][0] if isinstance(line[1], tuple) else line[1]
+                        ocr_results.append(str(t))
+
+        # ── Gate 3: Pattern / confidence ─────────────────────────────
+        if not ocr_results:
+            # No text extracted from this region.
+            # Trust YOLO only when detection confidence is reasonably high.
+            if conf >= 0.30:
+                logger.debug(f"No OCR text, trusting YOLO (conf={conf:.2f}): ({x},{y},{w},{h})")
+                return True
+            logger.debug(f"No OCR text + low conf ({conf:.2f}), rejecting: ({x},{y},{w},{h})")
+            return False
+
+        # Normalise combined text
+        raw_text = ' '.join(ocr_results)
+        text = raw_text.upper()
+        text_clean = (
+            text.replace(' ', '').replace('-', '').replace('_', '')
+                .replace('O', '0').replace('I', '1').replace('|', '1')
+        )
+        logger.debug(f"OCR text: '{raw_text}' → normalised: '{text_clean}' [{x},{y},{w},{h}]")
+
+        # Try strict Indian plate regex first (highest confidence)
+        for pattern in INDIAN_PLATE_PATTERNS:
+            if re.match(pattern, text_clean):
+                logger.info(f"✓ Plate validated (regex): '{text_clean}'")
+                return True
+
+        # Partial match: at least 5 alphanumeric chars that look plate-like
+        # (letters + digits mix, no purely lowercase/symbol strings)
+        alnum = re.sub(r'[^A-Z0-9]', '', text_clean)
+        if len(alnum) >= 5 and re.search(r'[A-Z]', alnum) and re.search(r'[0-9]', alnum):
+            logger.info(f"✓ Plate validated (partial): '{alnum}'")
             return True
-        
-        # Combine all detected text
-        text = ''.join(ocr_results).upper().replace(' ', '').replace('-', '').replace('_', '')
-        
-        # Remove common OCR errors and normalize
-        text = text.replace('O', '0').replace('I', '1').replace('|', '1').replace('L', '1')
-        
-        logger.debug(f"OCR extracted: '{text}' from region ({x},{y},{w},{h})")
-        
-        # VERY relaxed validation: if we found ANY text with at least 2 characters, trust it
-        # This is because OCR on angled/blurry plates is unreliable, but YOLO detection is accurate
-        if len(text) >= 2:
-            logger.info(f"✓ Valid plate: '{text}' (OCR found text, trusting YOLO)")
-            return True
-        
-        # Even if text is too short, trust YOLO
-        logger.debug(f"OCR: Text too short '{text}', but trusting YOLO")
-        return True
-        
+
+        # Short or non-alphanumeric text — reject
+        logger.debug(f"Plate rejected (text not plate-like): '{text_clean}'")
+        return False
+
     except Exception as e:
         logger.error(f"OCR validation error: {e}")
-        # On error, trust YOLO detection
-        return True
+        # On hard errors, fall back to confidence-gated trust
+        return conf >= 0.20
 
 
 def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -> Tuple[np.ndarray, List[Tuple], int, int]:
@@ -591,12 +606,12 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None) 
         for idx in keep_indices:
             x1, y1, bw, bh = boxes[idx]
             conf = confidences[idx]
-            
-            # Stage 2: OCR validation
-            is_valid = _validate_plate_with_ocr(image, x1, y1, bw, bh)
-            
+
+            # Stage 2: OCR validation (now passes conf for confidence-gated trust)
+            is_valid = _validate_plate_with_ocr(image, x1, y1, bw, bh, conf=conf)
+
             if not is_valid:
-                logger.debug(f"Rejected: conf={conf:.3f}, bbox=({x1},{y1},{bw},{bh}) - OCR validation failed")
+                logger.debug(f"Rejected: conf={conf:.3f}, bbox=({x1},{y1},{bw},{bh}) - validation failed")
                 rejected += 1
                 continue
             
@@ -641,7 +656,7 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
     Process:
       0. Damage detection: YOLO11 (conf=0.25) → Identify damage regions to preserve
       1. Face detection: YOLO11n (conf=0.20) → Check damage overlap → Blur if safe
-      2. Plate detection: YOLO11m (conf=0.01) → OCR validation → Check damage overlap → Blur if safe
+      2. Plate detection: YOLO11m (conf=0.08) → PaddleOCR validation → Check damage overlap → Blur if safe
     
     This approach:
       - Preserves damage areas for insurance assessment (critical!)

@@ -66,8 +66,17 @@ if not exist "%VENV_DIR%\.deps_installed" (
     echo   Installing additional dependencies...
     pip install python-jose[cryptography] passlib[bcrypt] python-multipart pydantic[email] --quiet
     echo. > "%VENV_DIR%\.deps_installed"
+    echo   [OK] Dependencies installed
 ) else (
     echo   [OK] Python dependencies already installed
+)
+
+REM Initialize PaddleOCR models if not yet done
+if not exist "%VENV_DIR%\.paddleocr_initialized" (
+    echo   Initializing PaddleOCR models (first run, may take a few minutes)...
+    cd /d "%BACKEND_DIR%"
+    python scripts\init_paddleocr_models.py && echo. > "%VENV_DIR%\.paddleocr_initialized" || echo   [!] PaddleOCR init failed — models will download on first use
+    cd /d "%PROJECT_DIR%"
 )
 
 REM Ensure base AI models are downloaded

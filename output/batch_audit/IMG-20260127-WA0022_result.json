@@ -1,0 +1,80 @@
+{
+  "filename": "IMG-20260127-WA0022.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 196.3,
+    "brightness": 112.8
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 196.3,
+    "exposure_score": 112.8,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "CAR",
+    "confidence": 0.808,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 14,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "grille",
+      "hood",
+      "front_left_fender",
+      "front_right_fender",
+      "front_left_door",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_left_headlight"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 3,
+    "severity_level": "moderate",
+    "severity_score": 0.55,
+    "damage_types": [
+      "crack",
+      "dent"
+    ],
+    "parts_hit": [
+      "rear_left_taillight",
+      "rear_bumper",
+      "trunk"
+    ],
+    "avg_confidence": 0.456,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "rear_bumper",
+        "conf": 0.483,
+        "area_pct": 8.24
+      },
+      {
+        "type": "dent",
+        "part": "trunk",
+        "conf": 0.446,
+        "area_pct": 10.56
+      },
+      {
+        "type": "crack",
+        "part": "rear_left_taillight",
+        "conf": 0.44,
+        "area_pct": 2.87
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 30640.14,
+    "severity_markup_pct": 15.0,
+    "confidence_level": "low",
+    "damage_count": 3
+  },
+  "processing_ms": 161.7
+}

@@ -169,6 +169,32 @@ class VehicleClassifier:
                 else:
                     raw_class = f"class_{top_class_idx}"
 
+                # High-domain override for insurance claims:
+                # If top prediction is motorbike/threewheel but car/van is very close second (within 0.15 margin)
+                # and top confidence is less than 0.70, we override to the car/van class.
+                if hasattr(result.probs, 'top5') and len(result.probs.top5) >= 2:
+                    first_idx = int(result.probs.top5[0])
+                    second_idx = int(result.probs.top5[1])
+                    
+                    first_name = self.model.names[first_idx] if hasattr(self.model, 'names') else ""
+                    second_name = self.model.names[second_idx] if hasattr(self.model, 'names') else ""
+                    
+                    first_conf = float(result.probs.top5conf[0])
+                    second_conf = float(result.probs.top5conf[1])
+                    
+                    non_car_classes = ["motorbike", "threewheel", "bus"]
+                    car_classes = ["car", "van", "truck"]
+                    
+                    if first_name in non_car_classes and second_name in car_classes:
+                        if first_conf < 0.70 and (first_conf - second_conf) < 0.15:
+                            logger.info(
+                                f"[M2 Override] Swapping top prediction from {first_name} ({first_conf:.2f}) "
+                                f"to {second_name} ({second_conf:.2f}) due to high domain relevance for car damage assessment."
+                            )
+                            top_class_idx = second_idx
+                            confidence = second_conf
+                            raw_class = second_name
+
                 is_low_confidence = confidence < confidence_threshold
                 if is_low_confidence:
                     logger.warning(

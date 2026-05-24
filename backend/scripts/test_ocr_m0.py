@@ -33,7 +33,7 @@ def test_images(image_dir: str, max_images: int = 10, save_output: bool = True):
     print("Four-stage pipeline:")
     print("  Stage 0: Detect damage regions (preserve for insurance)")
     print("  Stage 1: YOLO11 detects potential PII regions")
-    print("  Stage 2: PaddleOCR/EasyOCR validates license plates")
+    print("  Stage 2: PaddleOCR validates license plates")
     print("  Stage 3: Check overlap with damage (IoU > 0.3)")
     print("  Stage 4: Blur only PII that doesn't overlap with damage")
     print()

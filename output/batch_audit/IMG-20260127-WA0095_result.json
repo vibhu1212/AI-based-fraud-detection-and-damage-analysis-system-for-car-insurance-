@@ -1,0 +1,65 @@
+{
+  "filename": "IMG-20260127-WA0095.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 392.9,
+    "brightness": 154.4
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 392.9,
+    "exposure_score": 154.4,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "CAR",
+    "confidence": 0.639,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 12,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "hood",
+      "front_left_fender",
+      "front_right_fender",
+      "front_left_door",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_left_headlight",
+      "front_right_headlight"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 1,
+    "severity_level": "severe",
+    "severity_score": 0.756,
+    "damage_types": [
+      "crack"
+    ],
+    "parts_hit": [
+      "side_mirror"
+    ],
+    "avg_confidence": 0.931,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "crack",
+        "part": "side_mirror",
+        "conf": 0.931,
+        "area_pct": 27.49
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 37128.0,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "high",
+    "damage_count": 1
+  },
+  "processing_ms": 161.3
+}

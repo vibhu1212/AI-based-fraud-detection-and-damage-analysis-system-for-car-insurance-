@@ -1,0 +1,78 @@
+{
+  "filename": "IMG-20260127-WA0002.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 181.8,
+    "brightness": 128.9
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 181.8,
+    "exposure_score": 128.9,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "MOTORCYCLE",
+    "confidence": 0.955,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 11,
+    "view": "rear",
+    "names": [
+      "rear_bumper",
+      "trunk",
+      "rear_left_fender",
+      "rear_right_fender",
+      "rear_window",
+      "roof",
+      "rear_left_taillight",
+      "rear_right_taillight",
+      "rear_left_door",
+      "rear_right_door"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 3,
+    "severity_level": "severe",
+    "severity_score": 0.681,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "quarter_panel",
+      "rear_bumper"
+    ],
+    "avg_confidence": 0.598,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "quarter_panel",
+        "conf": 0.781,
+        "area_pct": 23.7
+      },
+      {
+        "type": "dent",
+        "part": "quarter_panel",
+        "conf": 0.65,
+        "area_pct": 44.43
+      },
+      {
+        "type": "dent",
+        "part": "rear_bumper",
+        "conf": 0.362,
+        "area_pct": 11.82
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 31116.8,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "medium",
+    "damage_count": 3
+  },
+  "processing_ms": 157.0
+}

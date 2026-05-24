@@ -1,0 +1,86 @@
+{
+  "filename": "IMG-20260127-WA0085.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 1222.0,
+    "brightness": 119.4
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 1222.0,
+    "exposure_score": 119.4,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "CAR",
+    "confidence": 0.986,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 14,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "grille",
+      "hood",
+      "front_left_fender",
+      "front_right_fender",
+      "front_left_door",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_left_headlight"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 4,
+    "severity_level": "moderate",
+    "severity_score": 0.572,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "hood",
+      "door",
+      "fender",
+      "front_bumper"
+    ],
+    "avg_confidence": 0.469,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "fender",
+        "conf": 0.818,
+        "area_pct": 4.7
+      },
+      {
+        "type": "dent",
+        "part": "hood",
+        "conf": 0.522,
+        "area_pct": 2.36
+      },
+      {
+        "type": "dent",
+        "part": "front_bumper",
+        "conf": 0.283,
+        "area_pct": 3.69
+      },
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.253,
+        "area_pct": 5.94
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 41238.08,
+    "severity_markup_pct": 15.0,
+    "confidence_level": "low",
+    "damage_count": 4
+  },
+  "processing_ms": 183.6
+}

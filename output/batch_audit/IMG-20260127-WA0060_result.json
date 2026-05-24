@@ -1,0 +1,71 @@
+{
+  "filename": "IMG-20260127-WA0060.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 856.6,
+    "brightness": 122.2
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 856.6,
+    "exposure_score": 122.2,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "VAN",
+    "confidence": 0.392,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 11,
+    "view": "rear",
+    "names": [
+      "rear_bumper",
+      "trunk",
+      "rear_left_fender",
+      "rear_right_fender",
+      "rear_window",
+      "roof",
+      "rear_left_taillight",
+      "rear_right_taillight",
+      "rear_left_door",
+      "rear_right_door"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 2,
+    "severity_level": "severe",
+    "severity_score": 0.648,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "door"
+    ],
+    "avg_confidence": 0.507,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.743,
+        "area_pct": 33.89
+      },
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.27,
+        "area_pct": 8.1
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 46126.08,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "medium",
+    "damage_count": 2
+  },
+  "processing_ms": 163.5
+}

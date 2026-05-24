@@ -1,0 +1,77 @@
+{
+  "filename": "IMG-20260127-WA0016.jpg",
+  "image_stats": {
+    "width": 1200,
+    "height": 1600,
+    "blur": 586.2,
+    "brightness": 140.2
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 586.2,
+    "exposure_score": 140.2,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "TRUCK",
+    "confidence": 0.379,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 11,
+    "view": "rear",
+    "names": [
+      "rear_bumper",
+      "trunk",
+      "rear_left_fender",
+      "rear_right_fender",
+      "rear_window",
+      "roof",
+      "rear_left_taillight",
+      "rear_right_taillight",
+      "rear_left_door",
+      "rear_right_door"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 3,
+    "severity_level": "severe",
+    "severity_score": 0.747,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "door"
+    ],
+    "avg_confidence": 0.681,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.814,
+        "area_pct": 48.43
+      },
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.751,
+        "area_pct": 38.74
+      },
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.478,
+        "area_pct": 19.88
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 134684.16,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "medium",
+    "damage_count": 3
+  },
+  "processing_ms": 222.2
+}

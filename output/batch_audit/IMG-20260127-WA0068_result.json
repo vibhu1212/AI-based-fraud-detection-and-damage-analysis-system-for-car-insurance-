@@ -1,0 +1,65 @@
+{
+  "filename": "IMG-20260127-WA0068.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 566.6,
+    "brightness": 113.8
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 566.6,
+    "exposure_score": 113.8,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "CAR",
+    "confidence": 0.999,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 11,
+    "view": "rear",
+    "names": [
+      "rear_bumper",
+      "trunk",
+      "rear_left_fender",
+      "rear_right_fender",
+      "rear_window",
+      "roof",
+      "rear_left_taillight",
+      "rear_right_taillight",
+      "rear_left_door",
+      "rear_right_door"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 1,
+    "severity_level": "moderate",
+    "severity_score": 0.523,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "rear_bumper"
+    ],
+    "avg_confidence": 0.538,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "rear_bumper",
+        "conf": 0.538,
+        "area_pct": 22.19
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 17310.72,
+    "severity_markup_pct": 15.0,
+    "confidence_level": "medium",
+    "damage_count": 1
+  },
+  "processing_ms": 161.2
+}

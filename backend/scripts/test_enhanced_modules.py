@@ -236,8 +236,8 @@ def main():
     print()
     
     # Configuration
-    test_images_dir = Path(r"C:\Users\Abhinav Saini\OneDrive\Desktop\13.12.2025\QuickShare_2604041130")
-    m2_model = "backend/runs/vehicle_classification/yolo11n_vehicle_v26/weights/best.pt"
+    test_images_dir = Path("datasets/QuickShare_2603162320")
+    m2_model = "backend/models/yolo11n_vehicle_classifier.pt"
     output_dir = Path("backend/output/enhanced_test")
     output_dir.mkdir(parents=True, exist_ok=True)
     

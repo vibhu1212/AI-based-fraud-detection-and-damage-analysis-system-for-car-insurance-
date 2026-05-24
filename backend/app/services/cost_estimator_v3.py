@@ -14,18 +14,18 @@ from typing import Dict, List, Optional, Any
 logger = logging.getLogger(__name__)
 
 # Realistic base costs for Indian market (2026, in INR)
-# Based on average repair shop costs
+# Based on average repair shop costs for mid-segment cars (Kia Seltos / Hyundai Creta tier)
 DAMAGE_BASE_COSTS = {
-    "dent": 8000,  # Small dent repair
-    "scratch": 5000,  # Paint scratch repair
-    "crack": 12000,  # Crack repair (structural)
-    "shatter": 20000,  # Glass shatter replacement
-    "glass shatter": 20000,
-    "deformation": 15000,  # Panel deformation
-    "paint_damage": 4000,  # Paint damage only
-    "glass_damage": 18000,  # Glass damage
-    "lamp broken": 12000,  # Headlight/taillight replacement
-    "tire flat": 6000,  # Tire replacement
+    "dent":         8000,   # Small dent repair
+    "scratch":      5000,   # Paint scratch repair
+    "crack":       12000,   # Crack repair (structural)
+    "shatter":     22000,   # Shatter / broken part replacement
+    "glass shatter": 22000,
+    "deformation": 25000,   # Panel deformation (structural — most expensive)
+    "paint_damage": 4000,   # Paint damage only
+    "glass_damage": 18000,  # Glass damage (windshield / rear window)
+    "lamp broken":  12000,  # Headlight/taillight replacement
+    "tire flat":    6000,   # Tire replacement
 }
 
 # Vehicle type multipliers keyed by the INTERNAL TYPE CODES produced
@@ -52,28 +52,43 @@ VEHICLE_MULTIPLIERS = {
     "TRAIN":        5.00,
 }
 
-# Part location multipliers (some parts are more expensive to repair)
+# Part location multipliers keyed on the CANONICAL names produced by M3/M4.
+# Bug fix: previous version used 'back_*' aliases that never matched M4 output
+# (which uses 'rear_*'), so every rear claim silently fell back to 1.0.
 PART_LOCATION_MULTIPLIERS = {
-    "front_bumper": 1.0,
-    "back_bumper": 1.0,
-    "hood": 1.3,  # More expensive (engine access)
-    "trunk": 1.2,
-    "front_door": 1.1,
-    "back_door": 1.1,
-    "front_left_door": 1.1,
-    "front_right_door": 1.1,
-    "back_left_door": 1.1,
-    "back_right_door": 1.1,
-    "front_glass": 1.5,  # Windshield expensive
-    "back_glass": 1.4,
-    "front_left_light": 1.0,
-    "front_right_light": 1.0,
-    "back_left_light": 0.9,
-    "back_right_light": 0.9,
-    "left_mirror": 0.8,
-    "right_mirror": 0.8,
-    "wheel": 0.9,
-    "unknown": 1.0,
+    # --- Front ---
+    "front_bumper":          1.00,
+    "grille":                0.70,
+    "hood":                  1.30,  # Engine-bay access premium
+    "windshield":            1.50,  # OEM glass + ADAS recalibration
+    "front_left_headlight":  1.00,
+    "front_right_headlight": 1.00,
+    "front_left_fender":     1.10,
+    "front_right_fender":    1.10,
+    "front_left_door":       1.10,
+    "front_right_door":      1.10,
+    "left_side_mirror":      0.80,
+    "right_side_mirror":     0.80,
+    # --- Rear ---
+    "rear_bumper":           1.05,  # Sensors / parking assist
+    "trunk":                 1.20,  # Boot lid alignment + gas struts
+    "rear_window":           1.40,  # Heated + demister elements
+    "rear_left_taillight":   0.90,
+    "rear_right_taillight":  0.90,
+    "rear_left_fender":      1.15,  # Quarter panel (structural)
+    "rear_right_fender":     1.15,
+    "rear_left_door":        1.10,
+    "rear_right_door":       1.10,
+    # --- Top ---
+    "roof":                  1.20,
+    # --- Wheels ---
+    "front_left_wheel":      0.90,
+    "front_right_wheel":     0.90,
+    "rear_left_wheel":       0.90,
+    "rear_right_wheel":      0.90,
+    # --- Structural ---
+    "vehicle_body":          1.10,
+    "unknown":               1.00,
 }
 
 # Labor cost multipliers (as percentage of parts cost)

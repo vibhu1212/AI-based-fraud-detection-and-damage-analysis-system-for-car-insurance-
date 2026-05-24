@@ -38,8 +38,7 @@ def verify_models():
     # OCR reader
     ocr_reader = _load_ocr_reader()
     if ocr_reader:
-        ocr_type = "PaddleOCR" if hasattr(ocr_reader, 'ocr') else "EasyOCR"
-        print(f"✓ OCR reader loaded ({ocr_type})")
+        print(f"✓ OCR reader loaded (PaddleOCR)")
     else:
         print("⚠ OCR reader not loaded (will fallback to YOLO)")
     
@@ -88,7 +87,7 @@ def verify_configuration():
     # Check critical constants
     checks = [
         ('FACE_CONFIDENCE', 0.20),
-        ('PLATE_CONFIDENCE', 0.10),
+        ('PLATE_CONFIDENCE', 0.08),
         ('PLATE_IMGSZ', 1280),
         ('NMS_IOU_THRESHOLD', 0.5),
     ]

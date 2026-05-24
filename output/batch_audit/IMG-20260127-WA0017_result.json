@@ -1,0 +1,73 @@
+{
+  "filename": "IMG-20260127-WA0017.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 369.3,
+    "brightness": 142.0
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 369.3,
+    "exposure_score": 142.0,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "TRUCK",
+    "confidence": 0.52,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 14,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "grille",
+      "hood",
+      "front_left_fender",
+      "front_right_fender",
+      "front_left_door",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_left_headlight"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 2,
+    "severity_level": "severe",
+    "severity_score": 0.762,
+    "damage_types": [
+      "glass_damage",
+      "dent"
+    ],
+    "parts_hit": [
+      "rear_window",
+      "roof"
+    ],
+    "avg_confidence": 0.604,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "roof",
+        "conf": 0.841,
+        "area_pct": 43.82
+      },
+      {
+        "type": "glass_damage",
+        "part": "rear_window",
+        "conf": 0.367,
+        "area_pct": 36.86
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 158988.96,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "medium",
+    "damage_count": 2
+  },
+  "processing_ms": 170.4
+}

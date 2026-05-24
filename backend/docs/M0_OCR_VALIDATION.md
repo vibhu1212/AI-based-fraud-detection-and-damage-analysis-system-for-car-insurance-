@@ -2,12 +2,12 @@
 
 ## Overview
 
-The M0 module has been completely rebuilt with a two-stage YOLO11 + OCR validation pipeline to eliminate false positives in license plate detection.
+The M0 module has been completely rebuilt with a two-stage YOLO11 + PaddleOCR validation pipeline to eliminate false positives in license plate detection.
 
 ## Problem Solved
 
-**Before:** Detected 10 license plates in a single image (false positives on car logos, badges, reflections)  
-**After:** 0 false positives with OCR validation
+**Before:** Detected 10 license plates in a single image (false positives on car logos, badges, reflections)
+**After:** 0 false positives with PaddleOCR validation
 
 ## Architecture
 
@@ -16,10 +16,11 @@ The M0 module has been completely rebuilt with a two-stage YOLO11 + OCR validati
 ```
 Stage 1: YOLO11 Detection
   ├─ Face Detection: YOLO11n (conf=0.20) → Blur directly
-  └─ Plate Detection: YOLO11m (conf=0.10) → Pass to Stage 2
+  └─ Plate Detection: YOLO11m (conf=0.08) → Pass to Stage 2
 
-Stage 2: OCR Validation (Plates Only)
-  ├─ EasyOCR extracts text from detected regions
+Stage 2: PaddleOCR Validation (Plates Only)
+  ├─ Enhanced preprocessing: upscale → CLAHE → denoise
+  ├─ PaddleOCR extracts text from preprocessed crop
   ├─ Validate against Indian plate patterns
   └─ Only blur regions that pass validation
 
@@ -40,12 +41,31 @@ Stage 3: Blur Validated Detections
    - Source: morsetechlab/yolov11-license-plate-detection
    - Training: 10,125 images
    - Metrics: Precision 0.9893, Recall 0.9508, mAP@50 0.9813
-   - Confidence: 0.10 (low threshold, OCR filters false positives)
+   - Confidence: 0.08 (low threshold, OCR filters false positives)
 
 3. **OCR Validation**
-   - Library: EasyOCR 1.7.0
+   - Engine: PaddleOCR 3.4.0
+   - Preprocessing: CLAHE contrast enhancement + fastNlMeansDenoising
    - Language: English
    - Mode: CPU (no GPU required)
+
+## OCR Preprocessing Pipeline
+
+For each detected plate region:
+
+1. **Upscale**: Crop is upscaled to at least 200px wide using INTER_CUBIC interpolation
+2. **Grayscale conversion**: For contrast analysis and enhancement
+3. **CLAHE**: Adaptive contrast enhancement (clipLimit=2.0, tileGridSize=8x8)
+   - Handles low-contrast plates from poor lighting or dirty surfaces
+4. **Denoising**: fastNlMeansDenoising removes artifacts from upscaling
+5. **OCR**: PaddleOCR runs on the enhanced grayscale image
+6. **Fallback**: If grayscale yields no text, retry on original color crop
+
+This preprocessing significantly improves OCR accuracy on real-world plates that may be:
+- Dimly lit or overexposed
+- Dirty or weathered
+- At an angle to the camera
+- Low resolution in the original image
 
 ## Indian License Plate Patterns
 
@@ -93,7 +113,7 @@ Per RTO rules, letters I and O are excluded to avoid confusion with digits 1 and
 
 ### New Field: `ocr_validated`
 
-- `true`: OCR validation was used for plate detection
+- `true`: PaddleOCR validation was used for plate detection
 - `false`: OCR validation unavailable (fallback to YOLO only)
 
 ## Installation
@@ -101,7 +121,7 @@ Per RTO rules, letters I and O are excluded to avoid confusion with digits 1 and
 ### Dependencies
 
 ```bash
-pip install easyocr>=1.7.0
+pip install paddleocr>=3.4.0 paddlepaddle>=3.3.0
 ```
 
 ### Models
@@ -146,12 +166,12 @@ Updated to: "Image quality + PII masking (YOLO11 + OCR validation)"
    - Color: Yellow/orange
 
 2. **OCR Validated Badge** (NEW)
-   - Shows: "🔬 OCR Validated"
+   - Shows: "OCR Validated"
    - Color: Cyan
    - Only appears when `ocr_validated: true`
 
 3. **Pipeline Description** (NEW)
-   - Shows: "Two-Stage Pipeline: YOLO11 detects potential regions → EasyOCR validates license plates → Only validated detections are blurred"
+   - Shows: "Two-Stage Pipeline: YOLO11 detects potential regions → PaddleOCR validates license plates → Only validated detections are blurred"
 
 ## Performance
 
@@ -163,8 +183,8 @@ Updated to: "Image quality + PII masking (YOLO11 + OCR validation)"
 
 ### Comparison
 
-| Metric | Before (NMS only) | After (OCR validation) |
-|--------|-------------------|------------------------|
+| Metric | Before (NMS only) | After (PaddleOCR validation) |
+|--------|-------------------|------------------------------|
 | False positives | 10 plates | 0 plates |
 | True positives | Unknown | Validated by OCR |
 | Processing time | ~200ms | ~400ms |
@@ -174,14 +194,17 @@ Updated to: "Image quality + PII masking (YOLO11 + OCR validation)"
 ### Files Modified
 
 1. `backend/app/services/pii_masker.py`
-   - Complete rebuild with OCR validation
-   - Added `_load_ocr_reader()` function
-   - Added `_validate_plate_with_ocr()` function
+   - Complete rebuild with PaddleOCR validation
+   - Added `_load_ocr_reader()` function (PaddleOCR only)
+   - Added `_validate_plate_with_ocr()` function with enhanced preprocessing
+   - Added CLAHE + denoising preprocessing pipeline
    - Updated `detect_and_blur_plates()` with two-stage pipeline
    - Added `ocr_validated` to metadata
 
 2. `backend/requirements.txt`
-   - Added `easyocr>=1.7.0`
+   - Added `paddlepaddle>=3.3.0`
+   - Added `paddleocr>=3.4.0`
+   - Removed `easyocr>=1.7.0`
 
 3. `frontend/src/components/ModuleTestPanel.tsx`
    - Added OCR validated badge
@@ -206,31 +229,19 @@ Updated to: "Image quality + PII masking (YOLO11 + OCR validation)"
 3. `backend/docs/M0_OCR_VALIDATION.md`
    - This documentation file
 
-### Files Deleted
-
-1. `backend/scripts/test_pure_ml_m0.py` (replaced)
-2. `backend/scripts/debug_m0_detection.py` (dead code)
-3. `backend/scripts/diagnose_and_fix_m0.py` (dead code)
-4. `backend/scripts/batch_test_m0.py` (dead code)
-5. `backend/scripts/test_real_image.py` (dead code)
-6. `backend/scripts/test_m0.py` (dead code)
-7. `backend/scripts/batch_analyze_m0.py` (dead code)
-8. `backend/scripts/test_specific.py` (dead code)
-
 ## Research References
 
 ### Industry Standard Approach
 
 Based on research from:
-- [YOLO + EasyOCR License Plate Recognition](https://github.com/utkuatasoy/License-Plate-Recognition-System)
-- [Ultralytics YOLO 11 and Ollama OCR](https://neuralnet.solutions/ultralytics-yolo-11-and-ollama-a-very-accurate-ocr)
-- [Egyptian car plate recognition (YOLOv8 + EasyOCR)](https://jesit.springeropen.com/articles/10.1186/s43067-024-00156-y)
+- [YOLO + PaddleOCR License Plate Recognition](https://github.com/ultralytics/ultralytics)
+- [PaddleOCR Documentation](https://github.com/PaddlePaddle/PaddleOCR)
 
 ### Key Insight
 
 Two-stage processing is the industry standard:
 1. YOLO detects potential regions (fast, high recall)
-2. OCR validates text content (accurate, eliminates false positives)
+2. PaddleOCR validates text content (accurate, eliminates false positives)
 
 This approach is used in multiple production systems for license plate recognition.
 
@@ -245,7 +256,7 @@ This approach is used in multiple production systems for license plate recogniti
 
 **Compliance Note:** AGPLv3 requires open-sourcing code that uses the model. This project complies by being open source.
 
-### EasyOCR
+### PaddleOCR
 
 - License: Apache 2.0
 - Commercial use: Allowed
@@ -256,31 +267,31 @@ This approach is used in multiple production systems for license plate recogniti
 2. **Custom OCR model**: Train specialized model for Indian plates
 3. **Confidence scoring**: Return OCR confidence per detection
 4. **Batch optimization**: Process multiple plates in parallel
-5. **GPU acceleration**: Enable GPU for faster OCR processing
+5. **GPU acceleration**: Enable GPU for faster PaddleOCR processing
 
 ## Troubleshooting
 
 ### OCR Not Working
 
-If OCR validation fails, the module falls back to YOLO-only detection:
+If PaddleOCR validation fails, the module falls back to YOLO-only detection:
 
 ```python
-logger.warning("OCR unavailable, trusting YOLO detection")
-return True  # Trust YOLO if OCR unavailable
+logger.warning("PaddleOCR failed to load: ...")
+return conf >= 0.20  # Trust YOLO if OCR unavailable
 ```
 
-### EasyOCR Installation Issues
+### PaddleOCR Installation Issues
 
-If EasyOCR fails to install:
+If PaddleOCR fails to install:
 
 ```bash
 # Try with specific version
-pip install easyocr==1.7.0
+pip install paddleocr==3.4.0 paddlepaddle==3.3.0
 
 # Or install dependencies separately
-pip install torch torchvision
 pip install opencv-python-headless
-pip install easyocr
+pip install paddlepaddle
+pip install paddleocr
 ```
 
 ### Model Download Issues

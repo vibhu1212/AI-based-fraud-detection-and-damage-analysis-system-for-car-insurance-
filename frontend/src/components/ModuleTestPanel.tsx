@@ -735,7 +735,7 @@ export default function ModuleTestPanel({ module }: Props) {
                   )}
                 </div>
                 <div style={{ marginBottom: 12, padding: '10px 14px', background: 'rgba(124,58,237,0.05)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-                  <strong style={{ color: 'var(--text-primary)' }}>Two-Stage Pipeline:</strong> YOLO11 detects potential regions → EasyOCR validates license plates → Only validated detections are blurred
+                  <strong style={{ color: 'var(--text-primary)' }}>Two-Stage Pipeline:</strong> YOLO11 detects potential regions → PaddleOCR validates license plates → Only validated detections are blurred
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                   <div>

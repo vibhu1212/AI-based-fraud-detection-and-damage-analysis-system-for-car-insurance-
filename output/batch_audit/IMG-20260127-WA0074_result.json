@@ -1,0 +1,65 @@
+{
+  "filename": "IMG-20260127-WA0074.jpg",
+  "image_stats": {
+    "width": 1600,
+    "height": 1200,
+    "blur": 1492.8,
+    "brightness": 129.9
+  },
+  "M0_quality": {
+    "passed": true,
+    "blur_score": 1492.8,
+    "exposure_score": 129.9,
+    "failure_reasons": []
+  },
+  "M2_vehicle": {
+    "type": "MOTORCYCLE",
+    "confidence": 0.622,
+    "make": "unknown",
+    "model": ""
+  },
+  "M3_parts": {
+    "count": 14,
+    "view": "front",
+    "names": [
+      "front_bumper",
+      "grille",
+      "hood",
+      "front_left_fender",
+      "front_right_fender",
+      "front_left_door",
+      "front_right_door",
+      "windshield",
+      "roof",
+      "front_left_headlight"
+    ]
+  },
+  "M4_damage": {
+    "damage_count": 1,
+    "severity_level": "severe",
+    "severity_score": 0.663,
+    "damage_types": [
+      "dent"
+    ],
+    "parts_hit": [
+      "door"
+    ],
+    "avg_confidence": 0.803,
+    "model_used": "yolo_enhanced",
+    "damages_detail": [
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.803,
+        "area_pct": 49.36
+      }
+    ]
+  },
+  "M6_cost": {
+    "total_cost": 15649.92,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "high",
+    "damage_count": 1
+  },
+  "processing_ms": 177.1
+}

@@ -1,6 +1,9 @@
 """
 Download all base AI models required by the InsurAI pipeline.
 Uses Ultralytics for base YOLO models and HuggingFace Hub for fine-tuned models.
+
+PaddleOCR models are initialized separately via scripts/init_paddleocr_models.py
+called from start.sh / start.bat on first run.
 """
 import os
 import shutil
