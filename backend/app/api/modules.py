@@ -481,7 +481,7 @@ def _run_m5(data: bytes) -> dict:
 
 def _run_m6(data: bytes) -> dict:
     """M6 — ICVE Cost Estimation. Runs M4 internally, then costs each damage."""
-    from app.services.cost_estimator_v3 import EnhancedCostEstimator, VehicleInfo
+    from app.services.cost_estimator_v3 import EnhancedCostEstimator
     from app.services.damage_analyzer_enhanced import DamageAnalyzerEnhanced as DamageAnalyzer
     from app.services.part_segmenter import PartSegmenter
     from app.services.depth_estimator import DepthEstimator
@@ -507,10 +507,10 @@ def _run_m6(data: bytes) -> dict:
 
     # ── Step 3: Cost estimation per damage ──
     estimator = EnhancedCostEstimator()
-    vehicle = VehicleInfo(
-        brand="Maruti Suzuki", model="Swift", segment="hatchback",
-        age_years=3.0, vehicle_type="car",
-    )
+    vehicle = {
+        "brand": "Maruti Suzuki", "model": "Swift", "segment": "hatchback",
+        "age_years": 3.0, "vehicle_type": "car",
+    }
 
     part_map = {
         "front_bumper": "front-bumper", "rear_bumper": "rear-bumper",

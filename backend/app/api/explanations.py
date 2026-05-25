@@ -130,7 +130,10 @@ async def get_claim_explanations(
         None
     )
     if fraud_artifact and fraud_artifact.artifact_json:
-        fraud_score = fraud_artifact.artifact_json.get("similarity_score", 0.1)
+        fraud_score = fraud_artifact.artifact_json.get(
+            "fraud_score",
+            fraud_artifact.artifact_json.get("similarity_score", 0.1)
+        )
         explanation = confidence_explainer.explain(
             ModelType.FRAUD_DETECTION,
             fraud_score,

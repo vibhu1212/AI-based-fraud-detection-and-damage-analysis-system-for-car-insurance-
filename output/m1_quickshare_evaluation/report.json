@@ -1,0 +1,1313 @@
+{
+  "summary": {
+    "images_evaluated": 99,
+    "visual_tamper_positive": 0,
+    "pred_none": 99,
+    "pred_suspicious": 0,
+    "pred_high": 0,
+    "mean_score": 0.13,
+    "median_score": 0.12,
+    "max_score": {
+      "file": "IMG-20260127-WA0029.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.254,
+      "evidence_quality": "limited",
+      "ela_score": 0.431,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    }
+  },
+  "rows": [
+    {
+      "file": "IMG-20260127-WA0001.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.095,
+      "evidence_quality": "limited",
+      "ela_score": 0.078,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0002.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.125,
+      "evidence_quality": "limited",
+      "ela_score": 0.145,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0003.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.088,
+      "evidence_quality": "limited",
+      "ela_score": 0.063,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0004.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.108,
+      "evidence_quality": "limited",
+      "ela_score": 0.106,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0005.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.123,
+      "evidence_quality": "limited",
+      "ela_score": 0.141,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0006.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.081,
+      "evidence_quality": "limited",
+      "ela_score": 0.046,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0007.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.205,
+      "evidence_quality": "limited",
+      "ela_score": 0.322,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0008.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.085,
+      "evidence_quality": "limited",
+      "ela_score": 0.056,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0009.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.141,
+      "evidence_quality": "limited",
+      "ela_score": 0.181,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0010.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.099,
+      "evidence_quality": "limited",
+      "ela_score": 0.087,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0011.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.11,
+      "evidence_quality": "limited",
+      "ela_score": 0.111,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0012.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.142,
+      "evidence_quality": "limited",
+      "ela_score": 0.183,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0013.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.112,
+      "evidence_quality": "limited",
+      "ela_score": 0.116,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0014.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.132,
+      "evidence_quality": "limited",
+      "ela_score": 0.16,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0015.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.112,
+      "evidence_quality": "limited",
+      "ela_score": 0.115,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0016.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.123,
+      "evidence_quality": "limited",
+      "ela_score": 0.14,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0017.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.106,
+      "evidence_quality": "limited",
+      "ela_score": 0.102,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0018.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.127,
+      "evidence_quality": "limited",
+      "ela_score": 0.149,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0019.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.077,
+      "evidence_quality": "limited",
+      "ela_score": 0.038,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0020.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.123,
+      "evidence_quality": "limited",
+      "ela_score": 0.141,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0021.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.087,
+      "evidence_quality": "limited",
+      "ela_score": 0.059,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0022.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.135,
+      "evidence_quality": "limited",
+      "ela_score": 0.168,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0023.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.106,
+      "evidence_quality": "limited",
+      "ela_score": 0.103,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0024.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.087,
+      "evidence_quality": "limited",
+      "ela_score": 0.06,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0025.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.12,
+      "evidence_quality": "limited",
+      "ela_score": 0.133,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0026.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.198,
+      "evidence_quality": "limited",
+      "ela_score": 0.306,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0027.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.117,
+      "evidence_quality": "limited",
+      "ela_score": 0.126,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0028.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.086,
+      "evidence_quality": "limited",
+      "ela_score": 0.059,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0029.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.254,
+      "evidence_quality": "limited",
+      "ela_score": 0.431,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0030.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.106,
+      "evidence_quality": "limited",
+      "ela_score": 0.103,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0031.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.163,
+      "evidence_quality": "limited",
+      "ela_score": 0.229,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0032.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.145,
+      "evidence_quality": "limited",
+      "ela_score": 0.189,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0033.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.145,
+      "evidence_quality": "limited",
+      "ela_score": 0.188,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0034.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.203,
+      "evidence_quality": "limited",
+      "ela_score": 0.317,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0035.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.085,
+      "evidence_quality": "limited",
+      "ela_score": 0.056,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0036.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.138,
+      "evidence_quality": "limited",
+      "ela_score": 0.174,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0037.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.117,
+      "evidence_quality": "limited",
+      "ela_score": 0.127,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0038.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.111,
+      "evidence_quality": "limited",
+      "ela_score": 0.113,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0039.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.214,
+      "evidence_quality": "limited",
+      "ela_score": 0.343,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0040.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.135,
+      "evidence_quality": "limited",
+      "ela_score": 0.167,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0041.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.067,
+      "evidence_quality": "limited",
+      "ela_score": 0.016,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0042.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.082,
+      "evidence_quality": "limited",
+      "ela_score": 0.05,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0043.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.101,
+      "evidence_quality": "limited",
+      "ela_score": 0.09,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0044.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.118,
+      "evidence_quality": "limited",
+      "ela_score": 0.129,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0045.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.092,
+      "evidence_quality": "limited",
+      "ela_score": 0.07,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0046.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.138,
+      "evidence_quality": "limited",
+      "ela_score": 0.174,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0047.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.115,
+      "evidence_quality": "limited",
+      "ela_score": 0.122,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0048.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.2,
+      "evidence_quality": "limited",
+      "ela_score": 0.311,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0049.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.134,
+      "evidence_quality": "limited",
+      "ela_score": 0.163,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0050.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.111,
+      "evidence_quality": "limited",
+      "ela_score": 0.113,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0051.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.144,
+      "evidence_quality": "limited",
+      "ela_score": 0.186,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0052.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.101,
+      "evidence_quality": "limited",
+      "ela_score": 0.091,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0053.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.136,
+      "evidence_quality": "limited",
+      "ela_score": 0.168,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0054.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.122,
+      "evidence_quality": "limited",
+      "ela_score": 0.139,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0055.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.184,
+      "evidence_quality": "limited",
+      "ela_score": 0.276,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0056.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.152,
+      "evidence_quality": "limited",
+      "ela_score": 0.204,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0057.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.131,
+      "evidence_quality": "limited",
+      "ela_score": 0.157,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0058.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.118,
+      "evidence_quality": "limited",
+      "ela_score": 0.128,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0059.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.098,
+      "evidence_quality": "limited",
+      "ela_score": 0.085,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0060.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.081,
+      "evidence_quality": "limited",
+      "ela_score": 0.047,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0061.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.22,
+      "evidence_quality": "limited",
+      "ela_score": 0.355,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0062.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.218,
+      "evidence_quality": "limited",
+      "ela_score": 0.351,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0063.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.171,
+      "evidence_quality": "limited",
+      "ela_score": 0.246,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0064.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.102,
+      "evidence_quality": "limited",
+      "ela_score": 0.094,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0065.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.075,
+      "evidence_quality": "limited",
+      "ela_score": 0.034,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0066.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.118,
+      "evidence_quality": "limited",
+      "ela_score": 0.128,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0067.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.087,
+      "evidence_quality": "limited",
+      "ela_score": 0.06,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0068.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.1,
+      "evidence_quality": "limited",
+      "ela_score": 0.09,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0069.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.176,
+      "evidence_quality": "limited",
+      "ela_score": 0.258,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0070.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.231,
+      "evidence_quality": "limited",
+      "ela_score": 0.379,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0071.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.106,
+      "evidence_quality": "limited",
+      "ela_score": 0.102,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0072.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.249,
+      "evidence_quality": "limited",
+      "ela_score": 0.421,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0073.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.09,
+      "evidence_quality": "limited",
+      "ela_score": 0.066,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0074.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.166,
+      "evidence_quality": "limited",
+      "ela_score": 0.235,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0075.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.183,
+      "evidence_quality": "limited",
+      "ela_score": 0.274,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0076.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.114,
+      "evidence_quality": "limited",
+      "ela_score": 0.12,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0077.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.091,
+      "evidence_quality": "limited",
+      "ela_score": 0.068,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0078.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.143,
+      "evidence_quality": "limited",
+      "ela_score": 0.185,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0079.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.106,
+      "evidence_quality": "limited",
+      "ela_score": 0.102,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0080.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.154,
+      "evidence_quality": "limited",
+      "ela_score": 0.209,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0081.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.154,
+      "evidence_quality": "limited",
+      "ela_score": 0.209,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0082.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.186,
+      "evidence_quality": "limited",
+      "ela_score": 0.281,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0083.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.086,
+      "evidence_quality": "limited",
+      "ela_score": 0.057,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0084.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.132,
+      "evidence_quality": "limited",
+      "ela_score": 0.16,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0085.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.123,
+      "evidence_quality": "limited",
+      "ela_score": 0.139,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0086.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.075,
+      "evidence_quality": "limited",
+      "ela_score": 0.033,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0087.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.131,
+      "evidence_quality": "limited",
+      "ela_score": 0.157,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0088.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.118,
+      "evidence_quality": "limited",
+      "ela_score": 0.129,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0089.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.116,
+      "evidence_quality": "limited",
+      "ela_score": 0.124,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0090.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.093,
+      "evidence_quality": "limited",
+      "ela_score": 0.074,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0091.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.158,
+      "evidence_quality": "limited",
+      "ela_score": 0.217,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0092.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.183,
+      "evidence_quality": "limited",
+      "ela_score": 0.273,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0093.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.122,
+      "evidence_quality": "limited",
+      "ela_score": 0.137,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0094.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.147,
+      "evidence_quality": "limited",
+      "ela_score": 0.193,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0095.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.09,
+      "evidence_quality": "limited",
+      "ela_score": 0.066,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0096.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.169,
+      "evidence_quality": "limited",
+      "ela_score": 0.242,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0097.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.181,
+      "evidence_quality": "limited",
+      "ela_score": 0.269,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0098.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.095,
+      "evidence_quality": "limited",
+      "ela_score": 0.077,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    },
+    {
+      "file": "IMG-20260127-WA0099.jpg",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.107,
+      "evidence_quality": "limited",
+      "ela_score": 0.104,
+      "metadata_risk": 0.02,
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ],
+      "anomalies": []
+    }
+  ]
+}

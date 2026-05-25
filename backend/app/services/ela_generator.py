@@ -1,6 +1,7 @@
 import io
 import cv2
 import numpy as np
+from typing import Dict
 from PIL import Image, ImageChops, ImageEnhance
 
 class ELAGenerator:
@@ -36,34 +37,41 @@ class ELAGenerator:
         max_diff = max([ex[1] for ex in extrema])
         
         if max_diff == 0:
-            scale_factor = 1.0
+            enhancement = 1.0
         else:
             scale_factor = 255.0 / max_diff
+            enhancement = max(1.0, min(scale_factor * (self.scale / 10.0), 40.0))
 
-        # Enhance brightness (scale differences to be visible)
+        # Use bounded dynamic scaling so ELA output stays comparable across images.
         enhancer = ImageEnhance.Brightness(ela_img)
-        ela_img = enhancer.enhance(self.scale) # use fixed scale or dynamic
+        ela_img = enhancer.enhance(enhancement)
 
         # Convert back to BGR for OpenCV
         ela_cv = cv2.cvtColor(np.array(ela_img), cv2.COLOR_RGB2BGR)
         return ela_cv
 
-    def calculate_tamper_score(self, ela_image: np.ndarray) -> float:
-        """
-        Calculates a heuristic tamper score based on the ELA intensity profile.
-        A very uniform ELA map has low standard deviation. Spikes/hotspots increase intensity variance.
-        """
-        # Convert to grayscale for simplicity
+    def extract_features(self, image: np.ndarray, ela_image: np.ndarray) -> Dict[str, float]:
+        """Extract edge-aware ELA features for downstream scoring."""
         gray = cv2.cvtColor(ela_image, cv2.COLOR_BGR2GRAY)
-        
-        # Calculate standard deviation and max
-        _, std_dev = cv2.meanStdDev(gray)
-        max_val = float(np.max(gray))
-        
-        std_val = float(std_dev[0][0])
-        
-        # Heuristic scoring: High variance + High max value = Likely tampered
-        score = (std_val * 0.5 + max_val * 0.5) / 255.0
-        
-        # Clip between 0 and 1
-        return min(max(score * 1.5, 0.0), 1.0)
+        src_gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        edges = cv2.Canny(src_gray, 80, 160)
+        edges = cv2.dilate(edges, np.ones((5, 5), np.uint8), iterations=1) > 0
+
+        hotspots_threshold = float(np.quantile(gray, 0.99))
+        hotspots = gray >= hotspots_threshold
+        hotspot_count = int(hotspots.sum())
+
+        smooth_mask = ~edges
+        smooth_values = gray[smooth_mask] if np.any(smooth_mask) else gray.reshape(-1)
+
+        return {
+            "ela_mean": float(gray.mean()),
+            "ela_std": float(gray.std()),
+            "ela_max": float(gray.max()),
+            "ela_p95": float(np.quantile(gray, 0.95)),
+            "ela_p99": float(np.quantile(gray, 0.99)),
+            "smooth_region_mean": float(smooth_values.mean()) if smooth_values.size else float(gray.mean()),
+            "hotspot_ratio": hotspot_count / float(gray.size),
+            "hotspot_non_edge_ratio": float(np.logical_and(hotspots, smooth_mask).mean()),
+            "hotspot_edge_overlap": float(np.logical_and(hotspots, edges).sum() / max(hotspot_count, 1)),
+        }

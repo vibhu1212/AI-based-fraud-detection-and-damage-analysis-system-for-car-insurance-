@@ -1,0 +1,4 @@
+file,status,visual_label,prediction,fraud_score,method,evidence_quality,ela_score,metadata_risk,anomalies,warnings,error
+IMG-20260127-WA0001.jpg,ok,no_obvious_digital_tampering,none,0.095,ela_heuristic,limited,0.078,0.02,,No EXIF metadata found. This is common after messaging-app compression or screenshots.,
+IMG-20260127-WA0002.jpg,ok,no_obvious_digital_tampering,none,0.125,ela_heuristic,limited,0.145,0.02,,No EXIF metadata found. This is common after messaging-app compression or screenshots.,
+IMG-20260127-WA0003.jpg,ok,no_obvious_digital_tampering,none,0.088,ela_heuristic,limited,0.063,0.02,,No EXIF metadata found. This is common after messaging-app compression or screenshots.,

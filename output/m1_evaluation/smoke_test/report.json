@@ -1,0 +1,76 @@
+{
+  "summary": {
+    "run_name": "smoke_test",
+    "timestamp_utc": "2026-05-25T08:51:02.799430Z",
+    "images_evaluated": 3,
+    "successful": 3,
+    "errors": 0,
+    "pred_none": 3,
+    "pred_suspicious": 0,
+    "pred_high": 0,
+    "mean_score": 0.103,
+    "median_score": 0.095,
+    "max_score": {
+      "file": "IMG-20260127-WA0002.jpg",
+      "status": "ok",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.125,
+      "method": "ela_heuristic",
+      "evidence_quality": "limited",
+      "ela_score": 0.145,
+      "metadata_risk": 0.02,
+      "anomalies": [],
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ]
+    }
+  },
+  "rows": [
+    {
+      "file": "IMG-20260127-WA0001.jpg",
+      "status": "ok",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.095,
+      "method": "ela_heuristic",
+      "evidence_quality": "limited",
+      "ela_score": 0.078,
+      "metadata_risk": 0.02,
+      "anomalies": [],
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ]
+    },
+    {
+      "file": "IMG-20260127-WA0002.jpg",
+      "status": "ok",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.125,
+      "method": "ela_heuristic",
+      "evidence_quality": "limited",
+      "ela_score": 0.145,
+      "metadata_risk": 0.02,
+      "anomalies": [],
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ]
+    },
+    {
+      "file": "IMG-20260127-WA0003.jpg",
+      "status": "ok",
+      "visual_label": "no_obvious_digital_tampering",
+      "prediction": "none",
+      "fraud_score": 0.088,
+      "method": "ela_heuristic",
+      "evidence_quality": "limited",
+      "ela_score": 0.063,
+      "metadata_risk": 0.02,
+      "anomalies": [],
+      "warnings": [
+        "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+      ]
+    }
+  ]
+}

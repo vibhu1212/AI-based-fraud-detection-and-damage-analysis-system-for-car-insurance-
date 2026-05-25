@@ -36,6 +36,18 @@ from typing import Dict, List, Tuple, Optional
 # Suppress warnings
 warnings.filterwarnings('ignore', category=UserWarning, module='torch.utils.data.dataloader')
 
+# Patch PyTorch weights_only loading issue for YOLO models (PyTorch 2.6+)
+try:
+    import torch
+    _orig_load = torch.load
+    def _patched_load(*args, **kwargs):
+        if 'weights_only' not in kwargs:
+            kwargs['weights_only'] = False
+        return _orig_load(*args, **kwargs)
+    torch.load = _patched_load
+except Exception:
+    pass
+
 logger = logging.getLogger(__name__)
 
 # Configuration
@@ -167,7 +179,7 @@ def _load_ocr_reader():
             warnings.simplefilter("ignore")
 
             try:
-                from paddleocr import PaddleOCR
+                from paddleocr import PaddleOCR  # type: ignore
                 _ocr_reader = PaddleOCR(
                     use_angle_cls=True,
                     lang='en',
@@ -260,6 +272,9 @@ def detect_damage_regions(image: np.ndarray) -> List[Tuple[int, int, int, int]]:
 def check_damage_overlap(pii_box: Tuple[int, int, int, int], damage_boxes: List[Tuple[int, int, int, int]]) -> bool:
     """
     Check if PII box overlaps significantly with any damage region.
+    Uses Intersection over Area of the PII box (IoA) rather than IoU,
+    so that if a small PII box is enclosed by a massive damage region,
+    the overlap is recognized.
     
     Args:
         pii_box: PII bounding box (x, y, w, h)
@@ -271,11 +286,29 @@ def check_damage_overlap(pii_box: Tuple[int, int, int, int], damage_boxes: List[
     if not damage_boxes:
         return False
     
-    for damage_box in damage_boxes:
-        iou = _calculate_iou(pii_box, damage_box)
-        if iou > DAMAGE_OVERLAP_THRESHOLD:
-            logger.info(f"PII overlaps with damage (IoU={iou:.3f}), preserving damage area")
-            return True
+    px, py, pw, ph = pii_box
+    px2, py2 = px + pw, py + ph
+    pii_area = pw * ph
+    
+    if pii_area <= 0:
+        return False
+    
+    for dx, dy, dw, dh in damage_boxes:
+        dx2, dy2 = dx + dw, dy + dh
+        
+        # Calculate intersection
+        x_left = max(px, dx)
+        y_top = max(py, dy)
+        x_right = min(px2, dx2)
+        y_bottom = min(py2, dy2)
+        
+        if x_right > x_left and y_bottom > y_top:
+            intersection = (x_right - x_left) * (y_bottom - y_top)
+            ioa = intersection / pii_area
+            
+            if ioa > DAMAGE_OVERLAP_THRESHOLD:
+                logger.info(f"PII overlaps with damage (IoA={ioa:.3f}), preserving damage area")
+                return True
     
     return False
 
@@ -438,13 +471,35 @@ def _validate_plate_with_ocr(
             return False
 
         # Normalise combined text
-        raw_text = ' '.join(ocr_results)
+        raw_text = ' '.join(ocr_results) if ocr_results else ''
         text = raw_text.upper()
         text_clean = (
             text.replace(' ', '').replace('-', '').replace('_', '')
                 .replace('O', '0').replace('I', '1').replace('|', '1')
         )
-        logger.debug(f"OCR text: '{raw_text}' → normalised: '{text_clean}' [{x},{y},{w},{h}]")
+        
+        alnum = "".join(c for c in text_clean if c.isalnum()) if text_clean else ""
+        digits = sum(1 for c in alnum if c.isdigit()) if alnum else 0
+        density = digits / len(alnum) if alnum else 0.0
+        
+        logger.debug(f"OCR text: '{raw_text}' → normalised: '{text_clean}' (alnum='{alnum}', density={density:.2f}) [{x},{y},{w},{h}]")
+
+        # High confidence override: if YOLO is extremely confident, trust it
+        # UNLESS the OCR text is clearly a long sign/banner (density < 0.15 or length > 20)
+        if conf >= 0.35:
+            if alnum and (len(alnum) > 20 or density < 0.15):
+                logger.debug(f"YOLO override rejected: conf={conf:.2f} but text is clearly a sign: '{alnum}'")
+                return False
+            logger.info(f"✓ YOLO override trusted: conf={conf:.2f}")
+            return True
+
+        if not ocr_results:
+            # No text extracted from this region and conf is not extremely high
+            if conf >= 0.30:
+                logger.debug(f"No OCR text, trusting YOLO (conf={conf:.2f}): ({x},{y},{w},{h})")
+                return True
+            logger.debug(f"No OCR text + low conf ({conf:.2f}), rejecting: ({x},{y},{w},{h})")
+            return False
 
         # Try strict Indian plate regex first (highest confidence)
         for pattern in INDIAN_PLATE_PATTERNS:
@@ -452,12 +507,14 @@ def _validate_plate_with_ocr(
                 logger.info(f"✓ Plate validated (regex): '{text_clean}'")
                 return True
 
-        # Partial match: at least 5 alphanumeric chars that look plate-like
-        # (letters + digits mix, no purely lowercase/symbol strings)
-        alnum = re.sub(r'[^A-Z0-9]', '', text_clean)
-        if len(alnum) >= 5 and re.search(r'[A-Z]', alnum) and re.search(r'[0-9]', alnum):
-            logger.info(f"✓ Plate validated (partial): '{alnum}'")
-            return True
+        # Partial match: at least 4 alphanumeric chars (RTO starts, e.g. UK17)
+        # Must contain letters and digits, and digit density must be >= 25% (prevents WAGONR / logos)
+        if len(alnum) >= 4 and re.search(r'[A-Z]', alnum) and re.search(r'[0-9]', alnum):
+            if density >= 0.25 and len(alnum) <= 20:
+                logger.info(f"✓ Plate validated (partial): '{alnum}' (density={density:.2f})")
+                return True
+            else:
+                logger.debug(f"Plate rejected (bad density {density:.2f} or length {len(alnum)}): '{alnum}'")
 
         # Short or non-alphanumeric text — reject
         logger.debug(f"Plate rejected (text not plate-like): '{text_clean}'")
@@ -469,7 +526,7 @@ def _validate_plate_with_ocr(
         return conf >= 0.20
 
 
-def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -> Tuple[np.ndarray, List[Tuple], int, int]:
+def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -> Tuple[np.ndarray, List[Tuple], int, int, List[Dict]]:
     """
     Detect and blur faces with NMS deduplication and damage awareness.
     
@@ -478,11 +535,11 @@ def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -
         damage_boxes: List of damage bounding boxes to avoid
     
     Returns:
-        (image, faces_found, faces_blurred, faces_skipped)
+        (image, faces_found, faces_blurred, faces_skipped, faces_details)
     """
     face_model = _load_face_model()
     if face_model is None:
-        return image, [], 0, 0
+        return image, [], 0, 0, []
     
     if damage_boxes is None:
         damage_boxes = []
@@ -501,6 +558,13 @@ def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -
             bw, bh = x2 - x1, y2 - y1
             conf = float(box.conf[0])
             
+            # Filter out abnormally large face detections with low confidence (likely false positives)
+            face_area = bw * bh
+            img_area = w_img * h_img
+            if face_area > 0.04 * img_area and conf < 0.50:
+                logger.warning(f"Face box rejected as likely false positive (too large & low confidence): {bw}x{bh}, conf={conf:.2f}")
+                continue
+            
             boxes.append((x1, y1, bw, bh))
             confidences.append(conf)
         
@@ -513,6 +577,7 @@ def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -
         faces_found = []
         faces_blurred = 0
         faces_skipped = 0
+        faces_details = []
         
         for idx in keep_indices:
             x1, y1, bw, bh = boxes[idx]
@@ -532,20 +597,32 @@ def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -
             if check_damage_overlap(face_box, damage_boxes):
                 logger.info(f"Face skipped (overlaps damage): conf={conf:.3f}, bbox=({fx},{fy},{fw},{fh})")
                 faces_skipped += 1
+                faces_details.append({
+                    "box": [fx, fy, fw, fh],
+                    "confidence": conf,
+                    "status": "skipped",
+                    "reason": "damage_overlay"
+                })
                 continue
             
             image = _blur_region(image, fx, fy, fw, fh)
             faces_blurred += 1
+            faces_details.append({
+                "box": [fx, fy, fw, fh],
+                "confidence": conf,
+                "status": "blurred",
+                "reason": "success"
+            })
             logger.info(f"Face blurred: conf={conf:.3f}, bbox=({fx},{fy},{fw},{fh})")
     
     except Exception as e:
         logger.error(f"Face detection error: {e}")
-        return image, [], 0, 0
+        return image, [], 0, 0, []
     
-    return image, faces_found, faces_blurred, faces_skipped
+    return image, faces_found, faces_blurred, faces_skipped, faces_details
 
 
-def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None) -> Tuple[np.ndarray, List[Tuple], int, int]:
+def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None, original_image: np.ndarray = None) -> Tuple[np.ndarray, List[Tuple], int, int, List[Dict]]:
     """
     Two-stage license plate detection with OCR validation and damage awareness.
     
@@ -559,21 +636,25 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None) 
     Args:
         image: Input image
         damage_boxes: List of damage bounding boxes to avoid
+        original_image: Optional unblurred original image to use for detection and OCR (prevents face blur artifacts)
     
     Returns:
-        (image, plates_found, plates_blurred, plates_skipped)
+        (image, plates_found, plates_blurred, plates_skipped, plates_details)
     """
     plate_model = _load_plate_model()
     if plate_model is None:
-        return image, [], 0, 0
+        return image, [], 0, 0, []
     
     if damage_boxes is None:
         damage_boxes = []
+        
+    if original_image is None:
+        original_image = image.copy()
     
     h_img, w_img = image.shape[:2]
     
     try:
-        results = plate_model(image, verbose=False, conf=PLATE_CONFIDENCE, imgsz=PLATE_IMGSZ)
+        results = plate_model(original_image, verbose=False, conf=PLATE_CONFIDENCE, imgsz=PLATE_IMGSZ)
         
         logger.info(f"Plate detection config: imgsz={PLATE_IMGSZ}, conf={PLATE_CONFIDENCE}")
         
@@ -602,21 +683,15 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None) 
         rejected = 0
         plates_blurred = 0
         plates_skipped = 0
+        plates_details = []
         
         for idx in keep_indices:
             x1, y1, bw, bh = boxes[idx]
             conf = confidences[idx]
 
             # Stage 2: OCR validation (now passes conf for confidence-gated trust)
-            is_valid = _validate_plate_with_ocr(image, x1, y1, bw, bh, conf=conf)
+            is_valid = _validate_plate_with_ocr(original_image, x1, y1, bw, bh, conf=conf)
 
-            if not is_valid:
-                logger.debug(f"Rejected: conf={conf:.3f}, bbox=({x1},{y1},{bw},{bh}) - validation failed")
-                rejected += 1
-                continue
-            
-            validated += 1
-            
             # Add padding
             pad_x = int(bw * 0.10)
             pad_y = int(bh * 0.20)
@@ -624,29 +699,155 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None) 
             py = max(0, y1 - pad_y)
             pw = min(w_img - px, bw + 2 * pad_x)
             ph = min(h_img - py, bh + 2 * pad_y)
-            
             plate_box = (px, py, pw, ph)
+
+            if not is_valid:
+                logger.debug(f"Rejected: conf={conf:.3f}, bbox=({x1},{y1},{bw},{bh}) - validation failed")
+                rejected += 1
+                plates_details.append({
+                    "box": [px, py, pw, ph],
+                    "confidence": conf,
+                    "status": "rejected",
+                    "reason": "ocr_validation_failed"
+                })
+                continue
+            
+            validated += 1
             plates_found.append(plate_box)
             
             # Stage 3: Check if plate overlaps with damage
             if check_damage_overlap(plate_box, damage_boxes):
                 logger.info(f"Plate skipped (overlaps damage): conf={conf:.3f}, bbox=({px},{py},{pw},{ph})")
                 plates_skipped += 1
+                plates_details.append({
+                    "box": [px, py, pw, ph],
+                    "confidence": conf,
+                    "status": "skipped",
+                    "reason": "damage_overlay"
+                })
                 continue
             
             # Stage 4: Blur only if no damage overlap
             image = _blur_region(image, px, py, pw, ph)
             plates_blurred += 1
+            plates_details.append({
+                "box": [px, py, pw, ph],
+                "confidence": conf,
+                "status": "blurred",
+                "reason": "success"
+            })
             logger.info(f"✓ Plate blurred: conf={conf:.3f}, bbox=({px},{py},{pw},{ph})")
         
         logger.info(f"OCR validation: {validated} valid, {rejected} rejected")
         logger.info(f"Damage awareness: {plates_blurred} blurred, {plates_skipped} skipped (overlap)")
+        
+        # Fallback for tilted/rotated images: if no validated plates were found in the standard orientation
+        if plates_blurred + plates_skipped == 0:
+            center = (w_img // 2, h_img // 2)
+            for angle in [-30, 30]:
+                logger.info(f"Tilted plate fallback: running plate search at {angle} degrees...")
+                M = cv2.getRotationMatrix2D(center, angle, 1.0)
+                rotated = cv2.warpAffine(original_image, M, (w_img, h_img))
+                
+                rotated_results = plate_model(rotated, verbose=False, conf=PLATE_CONFIDENCE, imgsz=PLATE_IMGSZ)
+                
+                if len(rotated_results[0].boxes) == 0:
+                    continue
+                
+                fallback_boxes = []
+                fallback_confidences = []
+                for box in rotated_results[0].boxes:
+                    rx1, ry1, rx2, ry2 = map(int, box.xyxy[0])
+                    rbw, rbh = rx2 - rx1, ry2 - ry1
+                    rconf = float(box.conf[0])
+                    fallback_boxes.append((rx1, ry1, rbw, rbh))
+                    fallback_confidences.append(rconf)
+                    
+                fallback_keep = _apply_nms(fallback_boxes, fallback_confidences, NMS_IOU_THRESHOLD)
+                
+                for f_idx in fallback_keep:
+                    rx1, ry1, rbw, rbh = fallback_boxes[f_idx]
+                    rconf = fallback_confidences[f_idx]
+                    
+                    # Validate with OCR on rotated crop
+                    is_valid = _validate_plate_with_ocr(rotated, rx1, ry1, rbw, rbh, conf=rconf)
+                    
+                    # Pad
+                    pad_x = int(rbw * 0.10)
+                    pad_y = int(rbh * 0.20)
+                    rpx = max(0, rx1 - pad_x)
+                    rpy = max(0, ry1 - pad_y)
+                    rpw = min(w_img - rpx, rbw + 2 * pad_x)
+                    rph = min(h_img - rpy, rbh + 2 * pad_y)
+                    
+                    # Map corners back to original image
+                    pts = np.array([
+                        [rpx, rpy],
+                        [rpx + rpw, rpy],
+                        [rpx + rpw, rpy + rph],
+                        [rpx, rpy + rph]
+                    ], dtype=np.float32)
+                    
+                    M_inv = cv2.getRotationMatrix2D(center, -angle, 1.0)
+                    pts_orig = cv2.transform(pts.reshape(-1, 1, 2), M_inv).reshape(-1, 2)
+                    pts_orig_int = pts_orig.astype(np.int32)
+                    
+                    # Standard horizontal bbox for metadata representation
+                    x_min = max(0, int(np.min(pts_orig[:, 0])))
+                    y_min = max(0, int(np.min(pts_orig[:, 1])))
+                    x_max = min(w_img, int(np.max(pts_orig[:, 0])))
+                    y_max = min(h_img, int(np.max(pts_orig[:, 1])))
+                    orig_bbox = (x_min, y_min, x_max - x_min, y_max - y_min)
+                    
+                    if not is_valid:
+                        logger.debug(f"Tilted plate at angle {angle} rejected: conf={rconf:.3f}, bbox={orig_bbox}")
+                        plates_details.append({
+                            "box": list(orig_bbox),
+                            "confidence": rconf,
+                            "status": "rejected",
+                            "reason": "ocr_validation_failed"
+                        })
+                        continue
+                    
+                    plates_found.append(orig_bbox)
+                    
+                    # Check overlap with damage boxes
+                    if check_damage_overlap(orig_bbox, damage_boxes):
+                        logger.info(f"Tilted plate skipped due to damage overlap: conf={rconf:.3f}, bbox={orig_bbox}")
+                        plates_skipped += 1
+                        plates_details.append({
+                            "box": list(orig_bbox),
+                            "confidence": rconf,
+                            "status": "skipped",
+                            "reason": "damage_overlay"
+                        })
+                        continue
+                    
+                    # Mask-blur the polygon in the original image
+                    mask = np.zeros((h_img, w_img), dtype=np.uint8)
+                    cv2.fillPoly(mask, [pts_orig_int], 255)
+                    
+                    blurred_img = cv2.GaussianBlur(image, BLUR_KERNEL, 0)
+                    image = np.where(mask[:, :, None] == 255, blurred_img, image)
+                    plates_blurred += 1
+                    
+                    plates_details.append({
+                        "box": list(orig_bbox),
+                        "confidence": rconf,
+                        "status": "blurred",
+                        "reason": "success"
+                    })
+                    logger.info(f"✓ Tilted plate successfully blurred at angle {angle}: conf={rconf:.3f}, bbox={orig_bbox}")
+                
+                # If we successfully found and blurred/skipped any tilted plates, stop checking other angles
+                if plates_blurred + plates_skipped > 0:
+                    break
     
     except Exception as e:
         logger.error(f"Plate detection error: {e}")
-        return image, [], 0, 0
+        return image, [], 0, 0, []
     
-    return image, plates_found, plates_blurred, plates_skipped
+    return image, plates_found, plates_blurred, plates_skipped, plates_details
 
 
 def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.ndarray, Dict]:
@@ -701,10 +902,11 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
         logger.info(f"Damage awareness: {len(damage_boxes)} damage region(s) detected")
     
     # Stage 1: Face detection (trust YOLO, check damage overlap)
-    result, faces_boxes, faces_blurred, faces_skipped = detect_and_blur_faces(result, damage_boxes)
+    result, faces_boxes, faces_blurred, faces_skipped, faces_details = detect_and_blur_faces(result, damage_boxes)
     
     # Stage 2: Plate detection with OCR validation and damage awareness
-    result, plates_boxes, plates_blurred, plates_skipped = detect_and_blur_plates(result, damage_boxes)
+    # Pass original unblurred image to prevent face blurs from breaking OCR on plates!
+    result, plates_boxes, plates_blurred, plates_skipped, plates_details = detect_and_blur_plates(result, damage_boxes, original_image=image)
     
     metadata = {
         "faces_detected": len(faces_boxes),
@@ -720,6 +922,8 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
         "pii_found": len(faces_boxes) > 0 or len(plates_boxes) > 0,
         "ocr_validated": True,  # Indicates OCR validation was used
         "damage_aware": enable_damage_awareness and len(damage_boxes) > 0,
+        "faces_details": faces_details,
+        "plates_details": plates_details,
     }
     
     logger.info(f"✓ PII redaction complete: {faces_blurred}/{len(faces_boxes)} faces, {plates_blurred}/{len(plates_boxes)} plates (OCR validated, damage-aware)")

@@ -1,8 +1,7 @@
 """
 Pipeline Orchestrator — Chains modules sequentially with error handling.
 
-Execution order: M0 → M2 → M3 → M4 → M6 → M7
-(M1 Fraud and M5 3D Depth are deferred to later phases)
+Execution order: M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7
 """
 import cv2
 import numpy as np
@@ -44,6 +43,7 @@ class PipelineOrchestrator:
     def run(
         self,
         image: np.ndarray,
+        image_bytes: Optional[bytes] = None,
         modules: Optional[List[str]] = None,
         config: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
@@ -52,6 +52,7 @@ class PipelineOrchestrator:
 
         Args:
             image: BGR image (numpy array)
+            image_bytes: Original encoded image bytes when available
             modules: Optional list of module IDs to run (default: all)
             config: Optional configuration overrides
 
@@ -69,6 +70,9 @@ class PipelineOrchestrator:
             "modules_failed": [],
             "errors": [],
         }
+
+        original_image = image.copy()
+        original_bytes = image_bytes
 
         # Module outputs accumulate here
         context: Dict[str, Any] = {}
@@ -124,12 +128,10 @@ class PipelineOrchestrator:
                 from app.services.fraud_detector import FraudDetector
                 
                 detector = FraudDetector()
-                # OpenCV handles image saving as bytes automatically underneath in modules.py
-                # but to pass bytes we encode the processed_image back to JPEG bytes to pass to exif analyzer
-                _, img_encoded = cv2.imencode('.jpg', processed_image)
-                img_bytes = img_encoded.tobytes()
-                
-                fraud_result = detector.analyze(processed_image, img_bytes)
+                # M1 must inspect the original evidence, not the redacted/re-encoded
+                # image produced by M0, otherwise metadata is destroyed and the
+                # redaction itself can create false tamper artifacts.
+                fraud_result = detector.analyze(original_image, original_bytes)
                 
                 context["m1"] = {
                     **fraud_result,

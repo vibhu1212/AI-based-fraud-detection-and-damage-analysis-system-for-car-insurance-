@@ -27,7 +27,9 @@ function M1FraudRenderer({ out, preview }: { out: Record<string, unknown>; previ
   const method = out.method as string ?? 'heuristic'
   const exifValid = Boolean(out.exif_valid ?? true)
   const anomalies = (out.exif_anomalies ?? []) as string[]
+  const warnings = (out.exif_warnings ?? []) as string[]
   const metadata = (out.metadata ?? {}) as Record<string, string>
+  const evidenceQuality = out.evidence_quality as string ?? 'standard'
 
   const scoreColor = fraudScore < 0.4 ? 'var(--accent-green)' : fraudScore < 0.7 ? 'var(--accent-orange)' : 'var(--accent-red)'
 
@@ -42,6 +44,11 @@ function M1FraudRenderer({ out, preview }: { out: Record<string, unknown>; previ
         {!exifValid && (
           <span style={{ fontSize: 11, background: 'rgba(239,68,68,0.12)', color: 'var(--accent-red)', padding: '3px 10px', borderRadius: 12, fontWeight: 600 }}>
             ⚠️ EXIF Anomalies Detected
+          </span>
+        )}
+        {evidenceQuality === 'limited' && exifValid && (
+          <span style={{ fontSize: 11, background: 'rgba(245,158,11,0.12)', color: 'var(--accent-orange)', padding: '3px 10px', borderRadius: 12, fontWeight: 600 }}>
+            Metadata Limited
           </span>
         )}
       </div>
@@ -63,10 +70,10 @@ function M1FraudRenderer({ out, preview }: { out: Record<string, unknown>; previ
           <h4 style={{ margin: '0 0 8px 0', fontSize: 18, color: scoreColor }}>{fraudType.replace(/_/g, ' ').toUpperCase()}</h4>
           <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
             {fraudScore > 0.7 
-              ? "High probability of digital manipulation detected. The image compression artifacts or EXIF data suggest tampering." 
+              ? "High probability of digital manipulation detected. Artifact patterns or metadata traces suggest tampering." 
               : fraudScore > 0.4 
-                ? "Suspicious artifacts detected. Manual review recommended to cross-check compression boundaries."
-                : "Image appears authentic. No obvious signs of digital manipulation or missing EXIF data."}
+                ? "Suspicious forensic indicators detected. Manual review recommended."
+                : "No strong signs of digital manipulation. Missing metadata alone is treated as weak evidence."}
           </p>
         </div>
       </div>
@@ -105,6 +112,14 @@ function M1FraudRenderer({ out, preview }: { out: Record<string, unknown>; previ
             <h5 style={{ margin: '0 0 8px 0', color: 'var(--accent-red)', fontSize: 13 }}>Anomalies Found:</h5>
             <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--text-secondary)', fontSize: 13 }}>
               {anomalies.map((a, i) => <li key={i}>{a}</li>)}
+            </ul>
+          </div>
+        )}
+        {warnings.length > 0 && (
+          <div style={{ marginBottom: 16, padding: '12px 16px', background: 'rgba(245,158,11,0.1)', borderLeft: '4px solid var(--accent-orange)', borderRadius: '0 8px 8px 0' }}>
+            <h5 style={{ margin: '0 0 8px 0', color: 'var(--accent-orange)', fontSize: 13 }}>Context / Limitations:</h5>
+            <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--text-secondary)', fontSize: 13 }}>
+              {warnings.map((a, i) => <li key={i}>{a}</li>)}
             </ul>
           </div>
         )}

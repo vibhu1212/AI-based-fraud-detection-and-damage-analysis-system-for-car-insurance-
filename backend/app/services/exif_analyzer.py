@@ -1,6 +1,6 @@
 import io
 import logging
-from typing import Dict, List, Tuple
+from typing import Any, Dict
 from PIL import Image, ExifTags
 
 logger = logging.getLogger(__name__)
@@ -14,16 +14,24 @@ class ExifAnalyzer:
     # Signatures of common photo editing software
     SUSPICIOUS_SOFTWARE = ["Adobe Photoshop", "GIMP", "Canva", "Pixlr", "Lightroom"]
 
-    def analyze(self, image_bytes: bytes) -> Tuple[bool, List[str], Dict[str, str]]:
+    def analyze(self, image_bytes: bytes) -> Dict[str, Any]:
         """
         Analyze image bytes for EXIF anomalies.
-        Returns:
-            is_valid (bool): False if tampering software is detected.
-            anomalies (List[str]): List of warning strings.
-            metadata (Dict): Extracted human-readable metadata.
+        Missing EXIF is treated as weak evidence quality rather than fraud by
+        itself because re-shared images often have metadata stripped.
         """
         anomalies = []
+        warnings = []
         metadata = {}
+        signals = {
+            "has_exif": False,
+            "metadata_stripped": False,
+            "datetime_present": False,
+            "gps_present": False,
+            "software": "",
+            "edited_with_software": False,
+            "parse_error": False,
+        }
         is_valid = True
         
         try:
@@ -32,8 +40,18 @@ class ExifAnalyzer:
             # Check for EXIF data
             raw_exif = img.getexif()
             if not raw_exif:
-                anomalies.append("No EXIF metadata found. Image might be compressed, stripped, or generated.")
-                return is_valid, anomalies, metadata
+                signals["metadata_stripped"] = True
+                warnings.append(
+                    "No EXIF metadata found. This is common after messaging-app compression or screenshots."
+                )
+                return {
+                    "is_valid": is_valid,
+                    "anomalies": anomalies,
+                    "warnings": warnings,
+                    "metadata": metadata,
+                    "signals": signals,
+                }
+            signals["has_exif"] = True
                 
             # Decode EXIF
             for tag_id, value in raw_exif.items():
@@ -48,28 +66,41 @@ class ExifAnalyzer:
                 
             # Analysis 1: Suspicious Software Traces
             software = metadata.get("Software", "")
+            signals["software"] = software
             if software:
                 for suspicious in self.SUSPICIOUS_SOFTWARE:
                     if suspicious.lower() in software.lower():
                         anomalies.append(f"Image edited with visual editing tool: {software}")
                         is_valid = False
+                        signals["edited_with_software"] = True
+                        break
             
             # Analysis 2: Missing DateTime
             if "DateTime" in metadata or "DateTimeOriginal" in metadata:
                 dt = metadata.get("DateTimeOriginal", metadata.get("DateTime"))
                 metadata["ParsedDate"] = dt
+                signals["datetime_present"] = True
             else:
-                anomalies.append("Missing DateTimeOriginal tag.")
+                warnings.append("EXIF timestamp is missing.")
                 
             # Analysis 3: Missing GPS
             # Note: PIL stores GPS data in a sub-IFD, this is a basic check for the GPS dictionary pointer
             if 34853 not in raw_exif: # 34853 is the tag for GPSInfo
-                anomalies.append("No GPS Location metadata found.")
+                warnings.append("GPS location metadata is missing.")
             else:
                 metadata["HasGPS"] = "True"
+                signals["gps_present"] = True
                 
         except Exception as e:
             logger.warning(f"EXIF extraction error: {e}")
             anomalies.append(f"Failed to parse image EXIF data: {e}")
+            signals["parse_error"] = True
+            is_valid = False
             
-        return is_valid, anomalies, metadata
+        return {
+            "is_valid": is_valid,
+            "anomalies": anomalies,
+            "warnings": warnings,
+            "metadata": metadata,
+            "signals": signals,
+        }

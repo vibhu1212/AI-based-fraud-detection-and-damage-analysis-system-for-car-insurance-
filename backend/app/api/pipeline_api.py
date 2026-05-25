@@ -82,7 +82,7 @@ async def run_pipeline(
         try:
             img = _read_image(data)
             orchestrator = PipelineOrchestrator()
-            result = orchestrator.run(img, modules=module_list)
+            result = orchestrator.run(img, image_bytes=data, modules=module_list)
             result["filename"] = file.filename
             results.append(_sanitize(result))
         except Exception as e:
