@@ -350,6 +350,16 @@ body {
   background: rgba(239, 68, 68, 0.2);
 }
 
+.btn-danger:disabled,
+.btn-danger[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-danger[aria-disabled="true"]:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
 /* ============ RESULTS ============ */
 .results-panel {
   background: var(--bg-card);
