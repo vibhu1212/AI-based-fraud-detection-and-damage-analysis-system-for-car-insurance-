@@ -72,6 +72,41 @@ class SurveyorAssignmentService:
         ).scalar()
         
         return workload or 0
+
+    def get_surveyors_workloads(self, surveyor_ids: List[str]) -> dict:
+        """
+        Calculate workloads for multiple surveyors in a single query
+        to avoid N+1 query bottlenecks.
+
+        Args:
+            surveyor_ids: List of surveyor user IDs
+
+        Returns:
+            Dictionary mapping surveyor_id to workload count
+        """
+        active_statuses = [
+            ClaimStatus.DRAFT_READY,
+            ClaimStatus.SURVEYOR_REVIEW,
+            ClaimStatus.NEEDS_MORE_INFO
+        ]
+
+        results = self.db.query(
+            Claim.assigned_surveyor_id,
+            func.count(Claim.id)
+        ).filter(
+            and_(
+                Claim.assigned_surveyor_id.in_(surveyor_ids),
+                Claim.status.in_(active_statuses)
+            )
+        ).group_by(Claim.assigned_surveyor_id).all()
+
+        # Initialize all to 0, then update with results
+        workloads = {sid: 0 for sid in surveyor_ids}
+        for sid, count in results:
+            if sid in workloads:
+                workloads[sid] = count
+
+        return workloads
     
     def round_robin_assign(self, senior_only: bool = False) -> Optional[str]:
         """
@@ -87,17 +122,17 @@ class SurveyorAssignmentService:
         
         if not surveyors:
             return None
+
+        # ⚡ Bolt Optimization: Batch calculate workloads using GROUP BY to prevent N+1 queries
+        surveyor_ids = [s.id for s in surveyors]
+        workloads_dict = self.get_surveyors_workloads(surveyor_ids)
         
-        # Calculate workload for each surveyor
         surveyor_workloads = [
-            (surveyor.id, self.get_surveyor_workload(surveyor.id))
-            for surveyor in surveyors
+            (sid, count) for sid, count in workloads_dict.items()
         ]
         
-        # Sort by workload (ascending) and return surveyor with least workload
-        surveyor_workloads.sort(key=lambda x: x[1])
-        
-        return surveyor_workloads[0][0]
+        # ⚡ Bolt Optimization: Use min() instead of sort() to find minimum workload in O(N) time instead of O(N log N)
+        return min(surveyor_workloads, key=lambda x: x[1])[0]
     
     def assign_to_senior_surveyor(self) -> Optional[str]:
         """
