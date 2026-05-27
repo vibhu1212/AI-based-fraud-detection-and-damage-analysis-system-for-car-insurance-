@@ -13,3 +13,7 @@
 ## 2025-05-10 - Eager Loading Before `.count()` Overhead
 **Learning:** In SQLAlchemy endpoints with pagination, applying eager loads (like `joinedload` or `selectinload`) to a base query *before* calculating the `.count()` introduces unnecessary overhead. The database still parses and applies joins/subqueries internally for the count, wasting CPU/memory for data that isn't actually returned.
 **Action:** Always wait to apply `.options(...)` containing eager loads until *after* the `.count()` calculation is performed on the lightweight base query, and just before executing the final paginated `.offset().limit().all()` query.
+
+## 2025-05-15 - Optimize Redundant Iterations in Data Transformation
+**Learning:** Using multiple list comprehensions to filter and map a list of objects creates multiple intermediate arrays and processes the same dataset $O(N \times M)$ times. When transformation functions (`to_claim_summary`) are also called in subsequent list comprehensions, the overhead compounds significantly.
+**Action:** When grouping or transforming arrays into multiple separate filtered collections, use a single-pass $O(N)$ loop with pre-initialized lists to group and map data simultaneously, preventing intermediate list allocations and redundant iterations.

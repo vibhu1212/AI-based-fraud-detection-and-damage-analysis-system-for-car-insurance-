@@ -162,25 +162,14 @@ async def get_customer_dashboard(
     total_claims = len(all_claims)
     
     # Pending statuses: CREATED, SUBMITTED, ANALYZING, DRAFT_READY, SURVEYOR_REVIEW, NEEDS_MORE_INFO
-    pending_statuses = [
+    pending_statuses = {
         ClaimStatus.CREATED,
         ClaimStatus.SUBMITTED,
         ClaimStatus.ANALYZING,
         ClaimStatus.DRAFT_READY,
         ClaimStatus.SURVEYOR_REVIEW,
         ClaimStatus.NEEDS_MORE_INFO
-    ]
-    
-    pending_claims = [c for c in all_claims if c.status in pending_statuses]
-    approved_claims = [c for c in all_claims if c.status == ClaimStatus.APPROVED]
-    rejected_claims = [c for c in all_claims if c.status == ClaimStatus.REJECTED]
-    
-    stats = DashboardStats(
-        total_claims=total_claims,
-        pending_claims=len(pending_claims),
-        approved_claims=len(approved_claims),
-        rejected_claims=len(rejected_claims)
-    )
+    }
     
     # Helper function to convert claim to summary
     def to_claim_summary(claim: Claim) -> ClaimSummary:
@@ -206,14 +195,49 @@ async def get_customer_dashboard(
             estimated_amount=estimated_amount,
             has_updates=has_updates
         )
+
+    # ⚡ Bolt Optimization: Use a single-pass O(N) loop to group and transform claims,
+    # preventing multiple list creations and redundant mapping function calls.
+    recent_claims = []
+    pending_claims_summary = []
+    approved_claims_summary = []
+    rejected_claims_summary = []
     
-    # Get recent claims (last 10)
-    recent_claims = [to_claim_summary(c) for c in all_claims[:10]]
-    
-    # Group claims by status
-    pending_claims_summary = [to_claim_summary(c) for c in pending_claims]
-    approved_claims_summary = [to_claim_summary(c) for c in approved_claims]
-    rejected_claims_summary = [to_claim_summary(c) for c in rejected_claims]
+    pending_count = 0
+    approved_count = 0
+    rejected_count = 0
+
+    for idx, claim in enumerate(all_claims):
+        summary = None
+
+        # Only transform if we need it for recent_claims
+        if idx < 10:
+            summary = to_claim_summary(claim)
+            recent_claims.append(summary)
+
+        # Check statuses and transform only if necessary
+        if claim.status in pending_statuses:
+            if summary is None:
+                summary = to_claim_summary(claim)
+            pending_claims_summary.append(summary)
+            pending_count += 1
+        elif claim.status == ClaimStatus.APPROVED:
+            if summary is None:
+                summary = to_claim_summary(claim)
+            approved_claims_summary.append(summary)
+            approved_count += 1
+        elif claim.status == ClaimStatus.REJECTED:
+            if summary is None:
+                summary = to_claim_summary(claim)
+            rejected_claims_summary.append(summary)
+            rejected_count += 1
+
+    stats = DashboardStats(
+        total_claims=total_claims,
+        pending_claims=pending_count,
+        approved_claims=approved_count,
+        rejected_claims=rejected_count
+    )
     
     return CustomerDashboardResponse(
         stats=stats,
