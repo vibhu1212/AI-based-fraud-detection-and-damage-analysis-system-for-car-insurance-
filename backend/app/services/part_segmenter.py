@@ -159,18 +159,10 @@ class PartSegmenter:
             import torch # type: ignore
             from ultralytics import YOLO # type: ignore
 
-            # Patch torch.load for compatibility
-            original_load = torch.load
-            def patched_load(*args, **kwargs):
-                kwargs['weights_only'] = False
-                return original_load(*args, **kwargs)
-            torch.load = patched_load
-
             self.model = YOLO(str(path))
             self.model_type = "yolo_seg"
             logger.info(f"Loaded YOLO segmentation model: {path}")
 
-            torch.load = original_load
         except Exception as e:
             logger.warning(f"Failed to load model {path}: {e}")
             self.model = None

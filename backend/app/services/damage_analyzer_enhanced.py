@@ -183,12 +183,6 @@ class DamageAnalyzerEnhanced:
                     import torch
                     from ultralytics import YOLO
 
-                    original_load = torch.load
-                    def patched_load(*args, **kwargs):
-                        kwargs['weights_only'] = False
-                        return original_load(*args, **kwargs)
-                    torch.load = patched_load
-
                     self.yolo_model = YOLO(str(path))
                     self.active_model = "yolo"
                     
@@ -200,7 +194,6 @@ class DamageAnalyzerEnhanced:
                     if hasattr(self.yolo_model, 'names'):
                         logger.info(f"  Classes: {list(self.yolo_model.names.values())}")
 
-                    torch.load = original_load
                     return
                 except Exception as e:
                     logger.warning(f"Failed to load YOLO model {path}: {e}")

@@ -36,18 +36,6 @@ from typing import Dict, List, Tuple, Optional
 # Suppress warnings
 warnings.filterwarnings('ignore', category=UserWarning, module='torch.utils.data.dataloader')
 
-# Patch PyTorch weights_only loading issue for YOLO models (PyTorch 2.6+)
-try:
-    import torch
-    _orig_load = torch.load
-    def _patched_load(*args, **kwargs):
-        if 'weights_only' not in kwargs:
-            kwargs['weights_only'] = False
-        return _orig_load(*args, **kwargs)
-    torch.load = _patched_load
-except Exception:
-    pass
-
 logger = logging.getLogger(__name__)
 
 # Configuration
