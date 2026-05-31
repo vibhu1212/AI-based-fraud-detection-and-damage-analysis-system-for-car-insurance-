@@ -13,3 +13,7 @@
 ## 2025-05-10 - Eager Loading Before `.count()` Overhead
 **Learning:** In SQLAlchemy endpoints with pagination, applying eager loads (like `joinedload` or `selectinload`) to a base query *before* calculating the `.count()` introduces unnecessary overhead. The database still parses and applies joins/subqueries internally for the count, wasting CPU/memory for data that isn't actually returned.
 **Action:** Always wait to apply `.options(...)` containing eager loads until *after* the `.count()` calculation is performed on the lightweight base query, and just before executing the final paginated `.offset().limit().all()` query.
+
+## 2025-05-31 - Safe Parameter Chunking and Dictionary Type Mismatch on UUIDs
+**Learning:** When separating heavy eager-loaded query relationships (`selectinload`) into targeted standalone secondary queries, using `.in_(list_of_ids)` can crash the database if the array exceeds SQL maximum variable limits. Additionally, when using dictionary mappings to reconstruct relationships (e.g., `map[id] = data`), SQLAlchemy might return UUID objects which fail strict equality lookups when queried using string representations (`map.get(str(id))`).
+**Action:** Always batch arrays into chunks (e.g., 500) before passing them to `.in_()`, and explicitly cast identifier keys (like UUIDs) to strings upon dictionary insertion to guarantee reliable lookups.
