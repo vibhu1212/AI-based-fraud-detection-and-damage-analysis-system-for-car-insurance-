@@ -600,7 +600,20 @@ export default function ModuleTestPanel({ module }: Props) {
         <div className="card-header">
           <h3>📤 Input Images</h3>
           {images.length > 0 && (
-            <button className="btn btn-danger" onClick={clearAll} disabled={isProcessing}>Clear All</button>
+            <button
+              className="btn btn-danger"
+              onClick={(e) => {
+                if (isProcessing) {
+                  e.preventDefault();
+                  return;
+                }
+                clearAll();
+              }}
+              aria-disabled={isProcessing}
+              title={isProcessing ? "Cannot clear images while processing" : "Clear all images"}
+            >
+              Clear All
+            </button>
           )}
         </div>
         <div
