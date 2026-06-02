@@ -72,6 +72,39 @@ class SurveyorAssignmentService:
         ).scalar()
         
         return workload or 0
+
+    def get_surveyors_workloads(self, surveyor_ids: List[str]) -> dict[str, int]:
+        """
+        Calculate workloads for multiple surveyors in a single query
+        to avoid N+1 query problems.
+
+        Args:
+            surveyor_ids: List of Surveyor user IDs
+
+        Returns:
+            Dictionary mapping surveyor ID to workload
+        """
+        active_statuses = [
+            ClaimStatus.DRAFT_READY,
+            ClaimStatus.SURVEYOR_REVIEW,
+            ClaimStatus.NEEDS_MORE_INFO
+        ]
+
+        results = self.db.query(Claim.assigned_surveyor_id, func.count(Claim.id)).filter(
+            and_(
+                Claim.assigned_surveyor_id.in_(surveyor_ids),
+                Claim.status.in_(active_statuses)
+            )
+        ).group_by(Claim.assigned_surveyor_id).all()
+
+        workloads = {surveyor_id: count for surveyor_id, count in results if surveyor_id}
+
+        # Ensure all requested IDs have an entry
+        for sid in surveyor_ids:
+            if sid not in workloads:
+                workloads[sid] = 0
+
+        return workloads
     
     def round_robin_assign(self, senior_only: bool = False) -> Optional[str]:
         """
@@ -88,10 +121,13 @@ class SurveyorAssignmentService:
         if not surveyors:
             return None
         
-        # Calculate workload for each surveyor
+        # Calculate workload for each surveyor using a single GROUP BY query
+        # This optimization replaces an N+1 query loop with a single database call
+        surveyor_ids = [surveyor.id for surveyor in surveyors]
+        workloads = self.get_surveyors_workloads(surveyor_ids)
+
         surveyor_workloads = [
-            (surveyor.id, self.get_surveyor_workload(surveyor.id))
-            for surveyor in surveyors
+            (sid, workloads[sid]) for sid in surveyor_ids
         ]
         
         # Sort by workload (ascending) and return surveyor with least workload
