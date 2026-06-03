@@ -104,15 +104,8 @@ class DamageDetector:
     def _load_model(self):
         """Load YOLOv8 model (will use trained model when available)"""
         try:
-            # Patch torch.load for YOLOv8 compatibility
+            # 🛡️ Sentinel: Removed insecure torch.load monkey-patch to enforce weights_only=True (CWE-502)
             import torch
-            original_load = torch.load
-            
-            def patched_load(*args, **kwargs):
-                kwargs['weights_only'] = False
-                return original_load(*args, **kwargs)
-            
-            torch.load = patched_load
             
             # Check for trained model first - use absolute path from backend directory
             trained_model_path = Path("backend/yolov8_car_damage.pt")
@@ -126,9 +119,6 @@ class DamageDetector:
             else:
                 logger.info(f"Trained model not found at {trained_model_path}, using base model: yolov8n.pt")
                 model = YOLO("yolov8n.pt")
-            
-            # Restore original torch.load
-            torch.load = original_load
             
             return model
         except Exception as e:
