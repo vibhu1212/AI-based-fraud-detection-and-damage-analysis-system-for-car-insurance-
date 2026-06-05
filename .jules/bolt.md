@@ -13,3 +13,6 @@
 ## 2025-05-10 - Eager Loading Before `.count()` Overhead
 **Learning:** In SQLAlchemy endpoints with pagination, applying eager loads (like `joinedload` or `selectinload`) to a base query *before* calculating the `.count()` introduces unnecessary overhead. The database still parses and applies joins/subqueries internally for the count, wasting CPU/memory for data that isn't actually returned.
 **Action:** Always wait to apply `.options(...)` containing eager loads until *after* the `.count()` calculation is performed on the lightweight base query, and just before executing the final paginated `.offset().limit().all()` query.
+## 2024-06-05 - Resolving N+1 query in surveyor assignment
+**Learning:** When fixing N+1 query bottlenecks in public service methods, preserve the original method signature and route its internal logic to call the newly created batch processing method. This maintains API stability while allowing internal processes to utilize the optimized batch method.
+**Action:** Always implement a batch method (using `GROUP BY`) when an entity's count/aggregation is evaluated repeatedly. Refactor the existing singular method to fetch its result from the batch method if possible, preserving its signature.
