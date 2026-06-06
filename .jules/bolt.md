@@ -13,3 +13,7 @@
 ## 2025-05-10 - Eager Loading Before `.count()` Overhead
 **Learning:** In SQLAlchemy endpoints with pagination, applying eager loads (like `joinedload` or `selectinload`) to a base query *before* calculating the `.count()` introduces unnecessary overhead. The database still parses and applies joins/subqueries internally for the count, wasting CPU/memory for data that isn't actually returned.
 **Action:** Always wait to apply `.options(...)` containing eager loads until *after* the `.count()` calculation is performed on the lightweight base query, and just before executing the final paginated `.offset().limit().all()` query.
+
+## 2024-05-18 - N+1 Queries in Surveyor Assignment
+**Learning:** Calling database count queries inside a loop to determine workload per surveyor leads to N+1 performance bottlenecks during round-robin assignments.
+**Action:** Always batch fetch aggregation counts (e.g., workloads) using `GROUP BY` and `.in_()` over a list of entity IDs to retrieve all necessary data in a single query before proceeding with assignment logic.
