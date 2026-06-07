@@ -6,12 +6,12 @@ from unittest.mock import MagicMock
 # Mock pydantic_settings which is missing in env
 sys.modules['pydantic_settings'] = MagicMock()
 
+from app.config import settings
 from app.services.storage import StorageService
 
 @pytest.fixture
 def storage_service(tmp_path):
-    import app.config
-    app.config.settings.STORAGE_PATH = str(tmp_path)
+    settings.STORAGE_PATH = str(tmp_path)
     return StorageService()
 
 def test_get_safe_path_valid(storage_service, tmp_path):
