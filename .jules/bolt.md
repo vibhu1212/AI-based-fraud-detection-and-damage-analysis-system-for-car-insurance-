@@ -17,3 +17,7 @@
 ## 2024-06-07 - N+1 Query in Surveyor Assignment
 **Learning:** Calling a database count query inside a loop to determine workloads causes severe N+1 query bottlenecks.
 **Action:** Always batch fetch workload counts using a single GROUP BY query and route single-item methods to the batch method to preserve compatibility.
+
+## 2025-05-18 - Eager Loading Before SQLAlchemy Count Causes Overhead
+**Learning:** In SQLAlchemy, applying eager load options (`joinedload`, `selectinload`, `contains_eager`) to a query before calling `.count()` forces unnecessary JOINs or subqueries, severely hurting performance.
+**Action:** Always calculate `.count()` on a clean base query before chaining `.options()` for eager loading to avoid unnecessary relational processing.

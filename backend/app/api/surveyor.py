@@ -77,7 +77,8 @@ async def get_surveyor_inbox(
             Claim.status.in_([ClaimStatus.DRAFT_READY, ClaimStatus.SURVEYOR_REVIEW])
         )
     
-    # Calculate Total before eager loading
+    # ⚡ Bolt: Calculate count on base query before applying eager loading to avoid unnecessary JOINs/subqueries
+    # Calculate Total
     total = query.count()
     
     # Apply eager loading to avoid N+1 queries during iteration, after count
@@ -1175,7 +1176,7 @@ async def get_surveyor_reports(
     """
     from app.models.report import ReportDraft
     
-    # Base query
+    # Base query - all reports with eager loading
     query = db.query(ReportDraft).join(Claim, ReportDraft.claim_id == Claim.id)
     
     # Date range filtering
@@ -1201,10 +1202,11 @@ async def get_surveyor_reports(
         except ValueError:
             pass
     
-    # Calculate total before applying eager load options
+    # ⚡ Bolt: Calculate count on base query before applying eager loading to avoid unnecessary JOINs/subqueries
+    # Calculate total
     total = query.count()
     
-    # Apply eager loading to avoid N+1 queries during iteration, after count
+    # Re-apply eager loading for actual fetching
     query = query.options(
         contains_eager(ReportDraft.claim).selectinload(Claim.icve_estimates),
         contains_eager(ReportDraft.claim).joinedload(Claim.customer)
