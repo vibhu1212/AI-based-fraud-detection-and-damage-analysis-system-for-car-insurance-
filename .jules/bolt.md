@@ -21,3 +21,7 @@
 ## 2025-05-18 - Eager Loading Before SQLAlchemy Count Causes Overhead
 **Learning:** In SQLAlchemy, applying eager load options (`joinedload`, `selectinload`, `contains_eager`) to a query before calling `.count()` forces unnecessary JOINs or subqueries, severely hurting performance.
 **Action:** Always calculate `.count()` on a clean base query before chaining `.options()` for eager loading to avoid unnecessary relational processing.
+
+## 2025-05-15 - Correlating Arrays by ID via Nested Loops
+**Learning:** In the module testing API (`backend/app/api/modules.py`), correlating arrays of detections (like `damages`) with associated metadata arrays (like `per_damage_depths` from M5) using nested loops to match `damage_index` introduces an O(N*M) complexity bottleneck, which severely impacts performance when processing images with many detected damages.
+**Action:** Always pre-build a dictionary (hash map) keyed by the matching identifier (e.g., `damage_index`) outside the primary loop to enable O(1) lookups, reducing overall complexity to O(N + M).
