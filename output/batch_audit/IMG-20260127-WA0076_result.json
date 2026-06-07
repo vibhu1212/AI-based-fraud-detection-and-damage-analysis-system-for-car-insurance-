@@ -13,53 +13,42 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.828,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "front",
-    "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_left_fender",
-      "front_left_door",
-      "front_right_door",
-      "windshield",
-      "roof",
-      "front_left_headlight",
-      "left_side_mirror"
-    ]
+    "count": 0,
+    "view": "?",
+    "names": []
   },
   "M4_damage": {
     "damage_count": 1,
-    "severity_level": "moderate",
-    "severity_score": 0.544,
+    "severity_level": "minor",
+    "severity_score": 0.263,
     "damage_types": [
-      "crack"
+      "scratch"
     ],
     "parts_hit": [
-      "side_mirror"
+      "unknown"
     ],
-    "avg_confidence": 0.261,
-    "model_used": "yolo_enhanced",
+    "avg_confidence": 0.26,
+    "model_used": "yolo_enhanced+heuristic_fallback",
     "damages_detail": [
       {
-        "type": "crack",
-        "part": "side_mirror",
-        "conf": 0.261,
-        "area_pct": 24.05
+        "type": "scratch",
+        "part": "unknown",
+        "conf": 0.26,
+        "area_pct": 0.42
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 10838.52,
-    "severity_markup_pct": 15.0,
+    "total_cost": 2835.0,
+    "severity_markup_pct": 5.0,
     "confidence_level": "low",
     "damage_count": 1
   },
-  "processing_ms": 153.8
+  "processing_ms": 412.3
 }

@@ -14,73 +14,65 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.519,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 9,
+    "view": "?",
     "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
+      "rear_left_wheel",
+      "front_right_door",
+      "rear_right_wheel",
+      "front_left_door",
       "rear_window",
-      "roof",
+      "rear_bumper",
       "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "left_side_mirror",
+      "rear_bumper"
     ]
   },
   "M4_damage": {
-    "damage_count": 4,
+    "damage_count": 3,
     "severity_level": "severe",
-    "severity_score": 0.613,
+    "severity_score": 0.631,
     "damage_types": [
-      "glass_damage",
-      "dent"
+      "dent",
+      "glass_damage"
     ],
     "parts_hit": [
-      "quarter_panel",
-      "rear_window",
-      "door"
+      "door",
+      "rear_window"
     ],
-    "avg_confidence": 0.429,
+    "avg_confidence": 0.579,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.654,
-        "area_pct": 7.58
+        "conf": 0.795,
+        "area_pct": 9.5
       },
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.415,
-        "area_pct": 9.35
+        "conf": 0.68,
+        "area_pct": 8.35
       },
       {
         "type": "glass_damage",
         "part": "rear_window",
-        "conf": 0.393,
-        "area_pct": 3.13
-      },
-      {
-        "type": "dent",
-        "part": "quarter_panel",
-        "conf": 0.255,
-        "area_pct": 5.62
+        "conf": 0.261,
+        "area_pct": 2.75
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 56670.64,
+    "total_cost": 52510.64,
     "severity_markup_pct": 30.0,
-    "confidence_level": "low",
-    "damage_count": 4
+    "confidence_level": "medium",
+    "damage_count": 3
   },
-  "processing_ms": 208.2
+  "processing_ms": 483.0
 }

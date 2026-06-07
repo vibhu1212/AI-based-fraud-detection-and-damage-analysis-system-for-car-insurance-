@@ -111,10 +111,18 @@ async def pipeline_health():
     try:
         from app.services.fraud_detector import FraudDetector
         fd = FraudDetector()
+        runtime = fd.get_runtime_status()
         module_status["M1"] = {
             "name": "Fraud Detection (Forensics)",
             "available": True,
-            "model": "EfficientNet-B4" if fd.model is not None else "ELA Heuristic",
+            "model": runtime.get("model_name", "ELA Heuristic") if runtime.get("model_available") else "ELA Heuristic",
+            "model_available": runtime.get("model_available", False),
+            "model_loaded": runtime.get("model_loaded", False),
+            "model_enabled": runtime.get("model_enabled", False),
+            "runtime_mode": runtime.get("runtime_mode", "heuristic_only"),
+            "promotion_status": runtime.get("promotion_status"),
+            "generalization_risk": runtime.get("generalization_risk"),
+            "source_run": runtime.get("source_run"),
         }
     except Exception:
         module_status["M1"] = {"name": "Fraud Detection", "available": False, "model": "error"}

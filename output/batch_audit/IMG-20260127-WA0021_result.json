@@ -14,41 +14,47 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.64,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
-    "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
-    ]
+    "count": 0,
+    "view": "?",
+    "names": []
   },
   "M4_damage": {
-    "damage_count": 0,
-    "severity_level": "none",
-    "severity_score": 0.0,
-    "damage_types": [],
-    "parts_hit": [],
-    "avg_confidence": 0.0,
-    "model_used": "yolo_enhanced",
-    "damages_detail": []
+    "damage_count": 2,
+    "severity_level": "moderate",
+    "severity_score": 0.303,
+    "damage_types": [
+      "scratch"
+    ],
+    "parts_hit": [
+      "unknown"
+    ],
+    "avg_confidence": 0.26,
+    "model_used": "yolo_enhanced+heuristic_fallback",
+    "damages_detail": [
+      {
+        "type": "scratch",
+        "part": "unknown",
+        "conf": 0.26,
+        "area_pct": 1.58
+      },
+      {
+        "type": "scratch",
+        "part": "unknown",
+        "conf": 0.26,
+        "area_pct": 0.94
+      }
+    ]
   },
   "M6_cost": {
-    "total_cost": 0.0,
+    "total_cost": 7503.75,
     "severity_markup_pct": 15.0,
-    "confidence_level": "high",
-    "damage_count": 0
+    "confidence_level": "low",
+    "damage_count": 2
   },
-  "processing_ms": 111.2
+  "processing_ms": 298.1
 }

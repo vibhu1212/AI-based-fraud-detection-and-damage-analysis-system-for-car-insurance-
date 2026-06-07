@@ -1,0 +1,182 @@
+{
+  "root": "backend/datasets/raw/fraud/casia2",
+  "total_files": 17737,
+  "label_counts": {
+    "authentic": 7491,
+    "tampered": 5123,
+    "unknown": 5123
+  },
+  "extension_counts": {
+    ".jpg": 9501,
+    ".bmp": 54,
+    ".tif": 3059,
+    ".png": 5123
+  },
+  "corrupt_file_count": 0,
+  "corrupt_files": [],
+  "top_dimensions": [
+    [
+      "384x256",
+      10009
+    ],
+    [
+      "256x384",
+      3043
+    ],
+    [
+      "640x480",
+      379
+    ],
+    [
+      "800x600",
+      361
+    ],
+    [
+      "600x450",
+      156
+    ],
+    [
+      "500x375",
+      154
+    ],
+    [
+      "600x402",
+      152
+    ],
+    [
+      "561x390",
+      131
+    ],
+    [
+      "800x518",
+      120
+    ],
+    [
+      "800x521",
+      89
+    ],
+    [
+      "550x316",
+      58
+    ],
+    [
+      "600x400",
+      50
+    ],
+    [
+      "800x572",
+      49
+    ],
+    [
+      "240x160",
+      48
+    ],
+    [
+      "540x405",
+      48
+    ],
+    [
+      "240x180",
+      45
+    ],
+    [
+      "800x519",
+      38
+    ],
+    [
+      "550x314",
+      36
+    ],
+    [
+      "720x480",
+      36
+    ],
+    [
+      "550x317",
+      34
+    ]
+  ],
+  "exact_duplicate_group_count": 210,
+  "exact_duplicate_examples": [
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10164.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20040.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_sec_00044.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ind_00095.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_30181.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ind_00029.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_30026.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_00001.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_30418.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_00038.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10214.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20014.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20031.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10155.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10136.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20012.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_20017.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_10130.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20037.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10161.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_pla_30265.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_pla_00020.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_sec_00043.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_30686.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_10126.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_20013.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_20025.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_cha_10200.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10144.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20020.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10169.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20045.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_30288.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_00017.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_20006.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_ani_10224.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_30035.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_00006.jpg"
+    ],
+    [
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_00018.jpg",
+      "backend/datasets/raw/fraud/casia2/CASIA2/Au/Au_nat_30290.jpg"
+    ]
+  ]
+}

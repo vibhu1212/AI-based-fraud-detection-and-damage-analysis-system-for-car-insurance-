@@ -19,55 +19,55 @@
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 10,
+    "view": "?",
     "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
+      "windshield",
+      "front_right_wheel",
+      "windshield",
+      "front_bumper",
       "rear_left_door",
+      "rear_right_door",
+      "front_right_wheel",
+      "rear_left_door",
+      "front_left_door",
       "rear_right_door"
     ]
   },
   "M4_damage": {
     "damage_count": 2,
     "severity_level": "severe",
-    "severity_score": 0.606,
+    "severity_score": 0.628,
     "damage_types": [
-      "glass_damage",
-      "dent"
+      "dent",
+      "glass_damage"
     ],
     "parts_hit": [
       "windshield",
       "front_bumper"
     ],
-    "avg_confidence": 0.41,
+    "avg_confidence": 0.398,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
-        "type": "dent",
-        "part": "front_bumper",
-        "conf": 0.421,
-        "area_pct": 12.26
-      },
-      {
         "type": "glass_damage",
         "part": "windshield",
-        "conf": 0.398,
-        "area_pct": 10.47
+        "conf": 0.506,
+        "area_pct": 10.76
+      },
+      {
+        "type": "dent",
+        "part": "front_bumper",
+        "conf": 0.29,
+        "area_pct": 12.81
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 39468.0,
+    "total_cost": 49296.0,
     "severity_markup_pct": 30.0,
     "confidence_level": "low",
     "damage_count": 2
   },
-  "processing_ms": 165.5
+  "processing_ms": 316.5
 }

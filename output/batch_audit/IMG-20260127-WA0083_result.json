@@ -14,52 +14,47 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.989,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 14,
-    "view": "front",
+    "count": 5,
+    "view": "?",
     "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_left_fender",
-      "front_right_fender",
-      "front_left_door",
-      "front_right_door",
-      "windshield",
-      "roof",
-      "front_left_headlight"
+      "rear_right_taillight",
+      "rear_left_taillight",
+      "rear_bumper",
+      "trunk",
+      "right_side_mirror"
     ]
   },
   "M4_damage": {
     "damage_count": 1,
     "severity_level": "severe",
-    "severity_score": 0.726,
+    "severity_score": 0.644,
     "damage_types": [
       "glass_damage"
     ],
     "parts_hit": [
       "rear_window"
     ],
-    "avg_confidence": 0.746,
+    "avg_confidence": 0.513,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "glass_damage",
         "part": "rear_window",
-        "conf": 0.746,
-        "area_pct": 8.72
+        "conf": 0.513,
+        "area_pct": 8.76
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 43570.8,
+    "total_cost": 36691.2,
     "severity_markup_pct": 30.0,
     "confidence_level": "medium",
     "damage_count": 1
   },
-  "processing_ms": 172.2
+  "processing_ms": 274.8
 }

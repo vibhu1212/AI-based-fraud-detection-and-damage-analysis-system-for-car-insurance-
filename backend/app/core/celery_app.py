@@ -14,17 +14,8 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     include=[
-        "app.tasks.test",
-        "app.tasks.pipeline",  # Added pipeline tasks
-        "app.tasks.quality_gate",
-        "app.tasks.vin_ocr",
-        "app.tasks.damage_detection",
-        "app.tasks.damage_hashing",
-        "app.tasks.duplicate_detection",
-        "app.tasks.damage_segmentation",
-        "app.tasks.pii_redaction",
-        "app.tasks.icve_calculation",
-        "app.tasks.assignment"  # Added assignment tasks
+        "app.tasks.icve_calculation_v2",
+        "app.tasks.pdf_generation",
     ],
     task_routes={
         "app.tasks.*": {"queue": "main-queue"},

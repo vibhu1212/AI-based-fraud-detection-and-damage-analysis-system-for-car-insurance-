@@ -14,25 +14,14 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.52,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "front",
-    "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_left_fender",
-      "front_right_fender",
-      "front_left_door",
-      "front_right_door",
-      "front_left_headlight",
-      "front_right_headlight",
-      "right_side_mirror"
-    ]
+    "count": 0,
+    "view": "?",
+    "names": []
   },
   "M4_damage": {
     "damage_count": 0,
@@ -50,5 +39,5 @@
     "confidence_level": "high",
     "damage_count": 0
   },
-  "processing_ms": 145.4
+  "processing_ms": 342.5
 }

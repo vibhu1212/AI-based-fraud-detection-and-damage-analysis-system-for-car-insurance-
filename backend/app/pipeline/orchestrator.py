@@ -243,8 +243,36 @@ class PipelineOrchestrator:
                 result["damages"] = m4_result.get("damages", [])
                 result["severity"] = m4_result.get("severity", {})
                 result["modules_executed"].append("M4")
+
+                # Intelligent structural internal part prediction (M3 + M4 combination)
+                if "M3" in result["modules_executed"] and "M3" in modules:
+                    logger.info("[Pipeline] Running M3 post-processing: Intelligent Internal Part Inference")
+                    try:
+                        from app.services.part_segmenter import PartSegmenter
+                        seg_inferrer = PartSegmenter()
+                        inferred_parts = seg_inferrer.infer_internal_parts(
+                            result.get("parts", []),
+                            result.get("damages", []),
+                            processed_image.shape[:2]
+                        )
+                        # Re-assign damages to parts including inferred ones
+                        result["damages"] = analyzer._assign_parts_to_damages(result["damages"], inferred_parts)
+                        m4_result["damages"] = result["damages"]
+                        
+                        # Update parts lists in both context and result
+                        result["parts"] = inferred_parts
+                        context["m3"]["parts"] = inferred_parts
+                        context["m3"]["total_parts_detected"] = len(inferred_parts)
+                        
+                        # Re-compute overall severity since critical parts affected may have changed!
+                        result["severity"] = analyzer._compute_overall_severity_enhanced(result["damages"], processed_image)
+                        m4_result["severity"] = result["severity"]
+                        logger.info(f"[Pipeline] Internal Part Inference complete: total parts={len(inferred_parts)}")
+                    except Exception as inf_e:
+                        logger.error(f"[Pipeline] Internal part inference post-processing failed: {inf_e}")
+
                 logger.info(f"[Pipeline] M4 complete: {m4_result.get('total_damages')} damages, "
-                            f"severity={m4_result.get('severity', {}).get('severity_level')}, "
+                            f"severity={result.get('severity', {}).get('severity_level')}, "
                             f"model={m4_result.get('model_used')}")
 
             except Exception as e:

@@ -13,53 +13,52 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "VAN",
-    "confidence": 0.465,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 2,
+    "view": "?",
     "names": [
-      "rear_bumper",
       "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "rear_right_taillight"
     ]
   },
   "M4_damage": {
-    "damage_count": 1,
+    "damage_count": 2,
     "severity_level": "severe",
-    "severity_score": 0.637,
+    "severity_score": 0.639,
     "damage_types": [
       "dent"
     ],
     "parts_hit": [
+      "quarter_panel",
       "door"
     ],
-    "avg_confidence": 0.764,
+    "avg_confidence": 0.576,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.764,
-        "area_pct": 28.02
+        "conf": 0.742,
+        "area_pct": 28.64
+      },
+      {
+        "type": "dent",
+        "part": "quarter_panel",
+        "conf": 0.409,
+        "area_pct": 14.56
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 26557.44,
+    "total_cost": 32115.2,
     "severity_markup_pct": 30.0,
-    "confidence_level": "high",
-    "damage_count": 1
+    "confidence_level": "medium",
+    "damage_count": 2
   },
-  "processing_ms": 164.2
+  "processing_ms": 254.7
 }

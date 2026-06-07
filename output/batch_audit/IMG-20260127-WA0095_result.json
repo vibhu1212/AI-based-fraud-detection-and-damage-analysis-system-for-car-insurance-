@@ -14,44 +14,33 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.639,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 12,
-    "view": "front",
-    "names": [
-      "front_bumper",
-      "hood",
-      "front_left_fender",
-      "front_right_fender",
-      "front_left_door",
-      "front_right_door",
-      "windshield",
-      "roof",
-      "front_left_headlight",
-      "front_right_headlight"
-    ]
+    "count": 0,
+    "view": "?",
+    "names": []
   },
   "M4_damage": {
     "damage_count": 1,
     "severity_level": "severe",
-    "severity_score": 0.756,
+    "severity_score": 0.747,
     "damage_types": [
       "crack"
     ],
     "parts_hit": [
       "side_mirror"
     ],
-    "avg_confidence": 0.931,
+    "avg_confidence": 0.934,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "crack",
         "part": "side_mirror",
-        "conf": 0.931,
-        "area_pct": 27.49
+        "conf": 0.934,
+        "area_pct": 26.38
       }
     ]
   },
@@ -61,5 +50,5 @@
     "confidence_level": "high",
     "damage_count": 1
   },
-  "processing_ms": 161.3
+  "processing_ms": 521.9
 }

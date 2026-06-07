@@ -14,44 +14,35 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.834,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 1,
+    "view": "?",
     "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "rear_right_wheel"
     ]
   },
   "M4_damage": {
     "damage_count": 1,
     "severity_level": "moderate",
-    "severity_score": 0.516,
+    "severity_score": 0.515,
     "damage_types": [
       "dent"
     ],
     "parts_hit": [
       "door"
     ],
-    "avg_confidence": 0.288,
+    "avg_confidence": 0.284,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.288,
-        "area_pct": 48.2
+        "conf": 0.284,
+        "area_pct": 47.26
       }
     ]
   },
@@ -61,5 +52,5 @@
     "confidence_level": "low",
     "damage_count": 1
   },
-  "processing_ms": 150.2
+  "processing_ms": 279.2
 }

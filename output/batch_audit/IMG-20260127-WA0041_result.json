@@ -13,67 +13,63 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "VAN",
-    "confidence": 0.722,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 14,
-    "view": "front",
+    "count": 6,
+    "view": "?",
     "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_left_fender",
-      "front_right_fender",
-      "front_left_door",
+      "front_left_wheel",
       "front_right_door",
-      "windshield",
-      "roof",
-      "front_left_headlight"
+      "front_left_door",
+      "rear_right_door",
+      "front_right_wheel",
+      "front_bumper"
     ]
   },
   "M4_damage": {
     "damage_count": 3,
     "severity_level": "moderate",
-    "severity_score": 0.542,
+    "severity_score": 0.556,
     "damage_types": [
       "dent"
     ],
     "parts_hit": [
-      "front_bumper",
       "door",
-      "fender"
+      "fender",
+      "front_bumper"
     ],
-    "avg_confidence": 0.547,
+    "avg_confidence": 0.609,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "fender",
-        "conf": 0.595,
-        "area_pct": 6.92
+        "conf": 0.655,
+        "area_pct": 6.86
       },
       {
         "type": "dent",
         "part": "front_bumper",
-        "conf": 0.563,
-        "area_pct": 1.97
+        "conf": 0.626,
+        "area_pct": 1.99
       },
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.482,
-        "area_pct": 10.12
+        "conf": 0.546,
+        "area_pct": 9.91
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 36741.12,
+    "total_cost": 33561.6,
     "severity_markup_pct": 15.0,
     "confidence_level": "medium",
     "damage_count": 3
   },
-  "processing_ms": 184.5
+  "processing_ms": 351.9
 }

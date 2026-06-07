@@ -13,53 +13,34 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.316,
+    "type": "CAR",
+    "confidence": 0.983,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 2,
+    "view": "?",
     "names": [
       "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "hood"
     ]
   },
   "M4_damage": {
-    "damage_count": 1,
-    "severity_level": "moderate",
-    "severity_score": 0.424,
-    "damage_types": [
-      "dent"
-    ],
-    "parts_hit": [
-      "fender"
-    ],
-    "avg_confidence": 0.331,
+    "damage_count": 0,
+    "severity_level": "none",
+    "severity_score": 0.0,
+    "damage_types": [],
+    "parts_hit": [],
+    "avg_confidence": 0.0,
     "model_used": "yolo_enhanced",
-    "damages_detail": [
-      {
-        "type": "dent",
-        "part": "fender",
-        "conf": 0.331,
-        "area_pct": 8.8
-      }
-    ]
+    "damages_detail": []
   },
   "M6_cost": {
-    "total_cost": 4857.6,
+    "total_cost": 0.0,
     "severity_markup_pct": 15.0,
-    "confidence_level": "low",
-    "damage_count": 1
+    "confidence_level": "high",
+    "damage_count": 0
   },
-  "processing_ms": 217.2
+  "processing_ms": 480.1
 }

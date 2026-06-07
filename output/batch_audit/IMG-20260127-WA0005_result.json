@@ -13,59 +13,51 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "VAN",
-    "confidence": 0.46,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "front",
+    "count": 2,
+    "view": "?",
     "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_left_fender",
-      "front_left_door",
-      "windshield",
-      "roof",
-      "front_left_headlight",
-      "left_side_mirror",
-      "right_side_mirror"
+      "rear_window",
+      "rear_window"
     ]
   },
   "M4_damage": {
     "damage_count": 2,
     "severity_level": "severe",
-    "severity_score": 0.73,
+    "severity_score": 0.719,
     "damage_types": [
       "dent"
     ],
     "parts_hit": [
       "door"
     ],
-    "avg_confidence": 0.788,
+    "avg_confidence": 0.765,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.79,
-        "area_pct": 46.36
+        "conf": 0.819,
+        "area_pct": 46.35
       },
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.786,
-        "area_pct": 32.7
+        "conf": 0.711,
+        "area_pct": 25.58
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 68290.56,
+    "total_cost": 50585.6,
     "severity_markup_pct": 30.0,
     "confidence_level": "high",
     "damage_count": 2
   },
-  "processing_ms": 152.6
+  "processing_ms": 231.9
 }

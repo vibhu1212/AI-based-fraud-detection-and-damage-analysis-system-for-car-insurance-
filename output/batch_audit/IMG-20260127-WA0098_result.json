@@ -13,67 +13,62 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "VAN",
-    "confidence": 0.784,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 5,
+    "view": "?",
     "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "rear_left_wheel",
+      "front_left_door",
+      "front_right_door",
+      "rear_right_wheel",
+      "rear_left_taillight"
     ]
   },
   "M4_damage": {
     "damage_count": 3,
-    "severity_level": "moderate",
-    "severity_score": 0.559,
+    "severity_level": "severe",
+    "severity_score": 0.663,
     "damage_types": [
-      "deformation",
-      "dent"
+      "dent",
+      "deformation"
     ],
     "parts_hit": [
-      "running_board",
-      "door"
+      "door",
+      "running_board"
     ],
-    "avg_confidence": 0.418,
+    "avg_confidence": 0.682,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.653,
-        "area_pct": 11.37
-      },
-      {
-        "type": "deformation",
-        "part": "running_board",
-        "conf": 0.337,
-        "area_pct": 2.55
+        "conf": 0.793,
+        "area_pct": 11.02
       },
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.263,
-        "area_pct": 9.75
+        "conf": 0.765,
+        "area_pct": 9.98
+      },
+      {
+        "type": "deformation",
+        "part": "running_board",
+        "conf": 0.488,
+        "area_pct": 2.54
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 56400.6,
-    "severity_markup_pct": 15.0,
-    "confidence_level": "low",
+    "total_cost": 61451.0,
+    "severity_markup_pct": 30.0,
+    "confidence_level": "medium",
     "damage_count": 3
   },
-  "processing_ms": 167.9
+  "processing_ms": 356.8
 }

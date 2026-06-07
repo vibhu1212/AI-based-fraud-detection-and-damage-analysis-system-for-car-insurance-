@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import logging
 import base64
+import os
+import json
 from pathlib import Path
 from typing import Dict, Any, Optional
 from PIL import Image
@@ -11,7 +13,6 @@ from app.services.exif_analyzer import ExifAnalyzer
 
 logger = logging.getLogger(__name__)
 
-# To support EfficientNet when trained
 try:
     import torch
     from torchvision import models, transforms
@@ -20,69 +21,172 @@ except ImportError:
     models = None
     transforms = None
 
+
 class FraudDetector:
     """
     M1 Fraud Detection Module orchestrator.
     Executes EXIF analysis and ELA generation.
-    Checks for the trained EfficientNet-B4 model; falls back to heuristic scoring if missing.
+    Loads a promoted EfficientNet-B4 model only when explicitly enabled.
     """
+
     _cached_model = None
+    _cached_model_available = False
+    _cached_model_metadata: Dict[str, Any] = {}
+    _cached_model_error: Optional[str] = None
     _model_checked = False
     _inference_transform = None
-    
+
     def __init__(self):
         self.ela_gen = ELAGenerator(quality=90, scale=15.0)
         self.exif_analyzer = ExifAnalyzer()
         self.model = self._try_load_model()
-        
+
+    @classmethod
+    def reset_cache(cls) -> None:
+        cls._cached_model = None
+        cls._cached_model_available = False
+        cls._cached_model_metadata = {}
+        cls._cached_model_error = None
+        cls._model_checked = False
+        cls._inference_transform = None
+
+    @classmethod
+    def get_runtime_status(cls) -> Dict[str, Any]:
+        metadata = dict(cls._cached_model_metadata)
+        return {
+            "model_available": cls._cached_model_available,
+            "model_loaded": cls._cached_model is not None,
+            "model_enabled": cls._cached_model is not None,
+            "load_error": cls._cached_model_error,
+            "runtime_mode": (
+                metadata.get("deployment_mode", "model_assist")
+                if cls._cached_model is not None
+                else "heuristic_only"
+            ),
+            **metadata,
+        }
+
+    def _load_sidecar_metadata(self, candidate: Path) -> Dict[str, Any]:
+        sidecar_path = candidate.with_name(f"{candidate.name}.metadata.json")
+        if not sidecar_path.exists():
+            return {}
+        try:
+            payload = json.loads(sidecar_path.read_text(encoding="utf-8"))
+            return payload if isinstance(payload, dict) else {}
+        except Exception as exc:
+            logger.warning("Could not load fraud-model metadata sidecar at %s: %s", sidecar_path, exc)
+            return {}
+
+    def _candidate_metadata(self, candidate: Path, sidecar: Dict[str, Any]) -> Dict[str, Any]:
+        metrics = sidecar.get("metrics", {}) if isinstance(sidecar.get("metrics"), dict) else {}
+        external_eval = metrics.get("external_eval", {}) if isinstance(metrics.get("external_eval"), dict) else {}
+        external_f1 = external_eval.get("f1")
+        generalization_risk = "unknown"
+        if isinstance(external_f1, (int, float)):
+            if external_f1 < 0.5:
+                generalization_risk = "high"
+            elif external_f1 < 0.75:
+                generalization_risk = "moderate"
+            else:
+                generalization_risk = "low"
+
+        return {
+            "source_path": str(candidate),
+            "source_name": candidate.name,
+            "promoted_model": "backend/models/" in str(candidate),
+            "model_name": sidecar.get("model_name", "efficientnet_b4"),
+            "deployment_mode": sidecar.get("deployment_mode", "model_assist"),
+            "promotion_status": sidecar.get("promotion_status", "experimental"),
+            "enabled_by_default": bool(sidecar.get("enabled_by_default", False)),
+            "notes": sidecar.get("notes", []),
+            "metrics": metrics,
+            "generalization_risk": sidecar.get("generalization_risk", generalization_risk),
+            "source_run": sidecar.get("source_run"),
+            "trained_on": sidecar.get("trained_on"),
+        }
+
     def _try_load_model(self):
-        """Attempts to load a trained PyTorch model for fraud classification."""
         if FraudDetector._model_checked:
             return FraudDetector._cached_model
 
-        if torch is None or models is None:
-            FraudDetector._model_checked = True
-            return None
-            
-        RUNS_DIR = Path(__file__).parent.parent.parent / "runs"
-        fraud_runs = RUNS_DIR / "fraud_detection"
-        candidates = []
-        
-        if fraud_runs.exists():
-            run_candidates = sorted(fraud_runs.glob("*/weights/best.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
-            candidates.extend(run_candidates)
-            
-        MODELS_DIR = Path(__file__).parent.parent.parent / "models"
-        candidates.extend([MODELS_DIR / "efficientnet_b4_fraud.pt"])
-        
+        runs_dir = Path(__file__).parent.parent.parent / "runs"
+        models_dir = Path(__file__).parent.parent.parent / "models"
+        candidates = [models_dir / "efficientnet_b4_fraud.pt"]
+
+        allow_run_checkpoints = os.getenv("FRAUD_DETECTOR_ALLOW_RUN_CHECKPOINTS", "0") == "1"
+        if allow_run_checkpoints:
+            fraud_runs = runs_dir / "fraud_detection"
+            if fraud_runs.exists():
+                candidates.extend(sorted(fraud_runs.glob("*/weights/best.pt"), key=lambda p: p.stat().st_mtime, reverse=True))
+
+        enable_override = os.getenv("FRAUD_DETECTOR_ENABLE_MODEL")
+
         for candidate in candidates:
-            if candidate.exists():
+            if not candidate.exists():
+                continue
+
+            sidecar = self._load_sidecar_metadata(candidate)
+            FraudDetector._cached_model_available = True
+            FraudDetector._cached_model_metadata = self._candidate_metadata(candidate, sidecar)
+
+            enabled_by_default = bool(FraudDetector._cached_model_metadata.get("enabled_by_default", False))
+            enable_model = enabled_by_default if enable_override is None else enable_override == "1"
+
+            if not enable_model:
+                logger.info("Fraud model candidate found at %s but runtime model usage is disabled", candidate)
+                FraudDetector._model_checked = True
+                return None
+
+            if torch is None or models is None:
+                FraudDetector._cached_model_error = "torchvision_unavailable"
+                FraudDetector._model_checked = True
+                return None
+
+            try:
+                model = None
                 try:
-                    model = None
-                    try:
-                        model = torch.jit.load(str(candidate), map_location="cpu")
-                    except Exception:
-                        state = torch.load(str(candidate), map_location="cpu")
-                        if isinstance(state, dict):
-                            state_dict = state.get("state_dict", state.get("model_state_dict", state))
-                            model = models.efficientnet_b4(weights=None)
-                            num_ftrs = model.classifier[1].in_features
-                            model.classifier[1] = torch.nn.Sequential(
-                                torch.nn.Dropout(p=0.4, inplace=True),
-                                torch.nn.Linear(num_ftrs, 2),
-                            )
-                            model.load_state_dict(state_dict, strict=False)
-                    if model:
-                        model.eval()
-                        logger.info(f"Loaded Fraud CNN model from {candidate}")
-                        FraudDetector._cached_model = model
-                        FraudDetector._model_checked = True
-                        return model
-                except Exception as e:
-                    logger.warning(f"Could not load fraud model at {candidate}: {e}")
-                    
-        logger.warning("No trained EfficientNet-B4 fraud model found. Using ELA/EXIF heuristic fallback.")
+                    model = torch.jit.load(str(candidate), map_location="cpu")
+                except Exception:
+                    state = torch.load(str(candidate), map_location="cpu")
+                    if isinstance(state, dict):
+                        state_dict = state.get("state_dict", state.get("model_state_dict", state))
+                        class_to_idx = state.get("class_to_idx", {}) if isinstance(state.get("class_to_idx"), dict) else {}
+                        tampered_class_idx = state.get("tampered_class_idx")
+                        image_size = state.get("image_size", 380)
+                        model = models.efficientnet_b4(weights=None)
+                        num_ftrs = model.classifier[1].in_features
+                        model.classifier[1] = torch.nn.Sequential(
+                            torch.nn.Dropout(p=0.4, inplace=True),
+                            torch.nn.Linear(num_ftrs, 2),
+                        )
+                        model.load_state_dict(state_dict, strict=False)
+                        FraudDetector._cached_model_metadata = {
+                            **FraudDetector._cached_model_metadata,
+                            "class_to_idx": class_to_idx,
+                            "tampered_class_idx": tampered_class_idx if tampered_class_idx is not None else class_to_idx.get("tampered", 1),
+                            "image_size": int(image_size) if image_size else 380,
+                        }
+                if model is not None:
+                    model.eval()
+                    logger.info("Loaded Fraud CNN model from %s", candidate)
+                    FraudDetector._cached_model = model
+                    FraudDetector._cached_model_error = None
+                    FraudDetector._inference_transform = None
+                    FraudDetector._model_checked = True
+                    return model
+            except Exception as exc:
+                FraudDetector._cached_model_error = str(exc)
+                logger.warning("Could not load fraud model at %s: %s", candidate, exc)
+
+        logger.warning(
+            "No promoted EfficientNet-B4 fraud model found. Using ELA/EXIF heuristic fallback. "
+            "Set FRAUD_DETECTOR_ALLOW_RUN_CHECKPOINTS=1 to allow direct loading from backend/runs during experiments."
+        )
         FraudDetector._cached_model = None
+        FraudDetector._cached_model_available = False
+        FraudDetector._cached_model_metadata = {}
+        FraudDetector._cached_model_error = None
+        FraudDetector._inference_transform = None
         FraudDetector._model_checked = True
         return None
 
@@ -109,9 +213,10 @@ class FraudDetector:
         try:
             rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
             pil_image = Image.fromarray(rgb)
+            image_size = int(FraudDetector._cached_model_metadata.get("image_size", 380))
             if FraudDetector._inference_transform is None:
                 FraudDetector._inference_transform = transforms.Compose([
-                    transforms.Resize((380, 380)),
+                    transforms.Resize((image_size, image_size)),
                     transforms.ToTensor(),
                     transforms.Normalize(
                         mean=[0.485, 0.456, 0.406],
@@ -127,12 +232,17 @@ class FraudDetector:
                     output = output.logits
                 if not isinstance(output, torch.Tensor):
                     return None
+                tampered_class_idx = int(FraudDetector._cached_model_metadata.get("tampered_class_idx", -1))
                 if output.ndim == 0:
                     probability = torch.sigmoid(output).item()
                 elif output.shape[-1] == 1:
                     probability = torch.sigmoid(output.squeeze()).item()
                 else:
-                    probability = torch.softmax(output, dim=-1)[0, -1].item()
+                    probabilities = torch.softmax(output, dim=-1)[0]
+                    if 0 <= tampered_class_idx < probabilities.shape[-1]:
+                        probability = probabilities[tampered_class_idx].item()
+                    else:
+                        probability = probabilities[-1].item()
             return float(np.clip(probability, 0.0, 1.0))
         except Exception as exc:
             logger.warning("Fraud model inference failed, falling back to heuristics: %s", exc)
@@ -152,10 +262,6 @@ class FraudDetector:
         return float(np.clip(risk, 0.0, 1.0))
 
     def analyze(self, image: np.ndarray, image_bytes: Optional[bytes]) -> Dict[str, Any]:
-        """
-        Run deepfake/tamper and EXIF analysis on the image.
-        Returns the structured fraud analysis result.
-        """
         if image is None or image.size == 0:
             raise ValueError("Image is empty")
 
@@ -166,55 +272,69 @@ class FraudDetector:
             image_bytes = img_encoded.tobytes()
 
         result: Dict[str, Any] = {"analysis_version": "m1-heuristic-v2"}
-        
-        # 1. EXIF Analysis
+
         exif_result = self.exif_analyzer.analyze(image_bytes)
         result["exif_valid"] = exif_result["is_valid"]
         result["exif_anomalies"] = exif_result["anomalies"]
         result["exif_warnings"] = exif_result["warnings"]
         result["metadata"] = exif_result["metadata"]
         result["metadata_signals"] = exif_result["signals"]
-        
-        # 2. ELA Generation (used for both heuristic and model)
+
         ela_img = self.ela_gen.generate_ela(image)
         ela_features = self.ela_gen.extract_features(image, ela_img)
+        ela_score = self._score_ela_features(ela_features)
+        heuristic_score = 0.05 + (0.45 * ela_score)
         result["ela_image_b64"] = self._image_to_b64(ela_img)
         result["ela_features"] = {key: round(value, 4) for key, value in ela_features.items()}
-        
-        # 3. Fraud Scoring
+
+        runtime_status = self.get_runtime_status()
+        result["model_runtime"] = runtime_status
+
         used_model_score = False
+        model_score = None
         if self.model is not None:
             model_score = self._infer_model_score(image)
             if model_score is not None:
-                ela_score = self._score_ela_features(ela_features)
-                score = (0.7 * model_score) + (0.2 * ela_score)
-                method = "efficientnet_b4"
+                deployment_mode = runtime_status.get("deployment_mode", "model_assist")
+                if deployment_mode == "model_only":
+                    score = (0.8 * model_score) + (0.15 * ela_score)
+                    method = "efficientnet_b4_model_only"
+                else:
+                    assist_weight = 0.20 if exif_result["signals"]["has_exif"] else 0.08
+                    score = heuristic_score + (assist_weight * (model_score - 0.5))
+                    if model_score > 0.9 and ela_score > 0.35:
+                        score += 0.08
+                    method = "efficientnet_b4_model_assist"
                 used_model_score = True
             else:
-                ela_score = self._score_ela_features(ela_features)
-                score = 0.05 + (0.45 * ela_score)
+                score = heuristic_score
                 method = "ela_heuristic_model_fallback"
         else:
-            ela_score = self._score_ela_features(ela_features)
-            score = 0.05 + (0.45 * ela_score)
-            method = "ela_heuristic"
+            score = heuristic_score
+            method = "ela_heuristic_available_but_disabled" if runtime_status["model_available"] else "ela_heuristic"
 
         metadata_risk = self._metadata_risk(exif_result)
-        score = score + (0.50 * metadata_risk)
+        score = float(np.clip(score + (0.50 * metadata_risk), 0.0, 1.0))
         if metadata_risk == 0.0 and not used_model_score:
             score = min(score, 0.39)
+        if used_model_score:
+            result["analysis_version"] = "m1-efficientnet-assist-v1"
 
         result["fraud_score"] = round(score, 3)
         result["method"] = method
-        result["evidence_quality"] = (
-            "limited" if exif_result["signals"]["metadata_stripped"] else "standard"
+        result["evidence_quality"] = "limited" if exif_result["signals"]["metadata_stripped"] else "standard"
+        result["decision_policy"] = (
+            "model_assist_with_metadata_guardrails"
+            if used_model_score
+            else "heuristic_default_with_metadata_guardrails"
         )
         result["decision_factors"] = {
+            "heuristic_score": round(heuristic_score, 3),
             "ela_score": round(ela_score, 3),
+            "model_score": round(model_score, 3) if model_score is not None else None,
             "metadata_risk": round(metadata_risk, 3),
         }
-        
-        # Threshold logic
+
         if score > 0.7:
             result["fraud_type"] = "high_probability_tampering"
         elif score > 0.45 or result["exif_anomalies"]:
@@ -223,11 +343,12 @@ class FraudDetector:
             result["fraud_type"] = "none"
 
         logger.info(
-            "M1 analysis complete: score=%.3f type=%s ela_score=%.3f metadata_risk=%.3f",
+            "M1 analysis complete: score=%.3f type=%s method=%s heuristic=%.3f model=%s metadata_risk=%.3f",
             result["fraud_score"],
             result["fraud_type"],
-            ela_score,
+            method,
+            heuristic_score,
+            model_score,
             metadata_risk,
         )
-            
         return result

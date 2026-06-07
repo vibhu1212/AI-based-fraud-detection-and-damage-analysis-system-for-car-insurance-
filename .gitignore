@@ -73,3 +73,7 @@ datasets/
 data/
 *.npz
 __pycache__/
+.claude
+.openclaude
+.pytest_cache
+testsprite_tests/

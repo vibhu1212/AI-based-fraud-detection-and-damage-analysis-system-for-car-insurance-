@@ -15,21 +15,16 @@
     ]
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.913,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 6,
-    "view": "rear",
+    "count": 1,
+    "view": "?",
     "names": [
-      "trunk",
-      "rear_window",
-      "roof",
-      "rear_left_door",
-      "rear_right_door",
-      "vehicle_body"
+      "front_bumper"
     ]
   },
   "M4_damage": {
@@ -48,5 +43,5 @@
     "confidence_level": "high",
     "damage_count": 0
   },
-  "processing_ms": 155.8
+  "processing_ms": 302.6
 }

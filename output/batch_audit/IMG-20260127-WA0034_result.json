@@ -15,24 +15,17 @@
     ]
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.856,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 9,
-    "view": "front",
+    "count": 2,
+    "view": "?",
     "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_right_fender",
-      "front_right_door",
-      "windshield",
-      "roof",
-      "front_right_headlight",
-      "vehicle_body"
+      "rear_window",
+      "windshield"
     ]
   },
   "M4_damage": {
@@ -51,5 +44,5 @@
     "confidence_level": "high",
     "damage_count": 0
   },
-  "processing_ms": 139.2
+  "processing_ms": 289.3
 }

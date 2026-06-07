@@ -13,22 +13,17 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.645,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 7,
-    "view": "front",
+    "count": 2,
+    "view": "?",
     "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_right_fender",
-      "front_right_door",
-      "front_right_headlight",
-      "vehicle_body"
+      "trunk",
+      "hood"
     ]
   },
   "M4_damage": {
@@ -47,5 +42,5 @@
     "confidence_level": "high",
     "damage_count": 0
   },
-  "processing_ms": 171.5
+  "processing_ms": 300.8
 }

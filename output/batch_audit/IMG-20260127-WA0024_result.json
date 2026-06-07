@@ -14,67 +14,72 @@
   },
   "M2_vehicle": {
     "type": "CAR",
-    "confidence": 0.966,
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 8,
+    "view": "?",
     "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
       "rear_window",
-      "roof",
-      "rear_left_taillight",
+      "right_side_mirror",
+      "rear_window",
       "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "trunk",
+      "rear_left_wheel",
+      "rear_bumper",
+      "rear_left_taillight"
     ]
   },
   "M4_damage": {
-    "damage_count": 3,
+    "damage_count": 4,
     "severity_level": "severe",
-    "severity_score": 0.612,
+    "severity_score": 0.637,
     "damage_types": [
-      "glass_damage",
-      "dent"
+      "dent",
+      "glass_damage"
     ],
     "parts_hit": [
       "quarter_panel",
+      "door",
       "rear_window",
-      "door"
+      "rear_bumper"
     ],
-    "avg_confidence": 0.478,
+    "avg_confidence": 0.469,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.691,
-        "area_pct": 3.29
+        "conf": 0.633,
+        "area_pct": 3.36
+      },
+      {
+        "type": "dent",
+        "part": "rear_bumper",
+        "conf": 0.527,
+        "area_pct": 17.32
       },
       {
         "type": "dent",
         "part": "quarter_panel",
-        "conf": 0.394,
-        "area_pct": 5.8
+        "conf": 0.391,
+        "area_pct": 6.35
       },
       {
         "type": "glass_damage",
         "part": "rear_window",
-        "conf": 0.348,
-        "area_pct": 11.18
+        "conf": 0.327,
+        "area_pct": 10.81
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 48817.6,
+    "total_cost": 68386.24,
     "severity_markup_pct": 30.0,
     "confidence_level": "low",
-    "damage_count": 3
+    "damage_count": 4
   },
-  "processing_ms": 158.5
+  "processing_ms": 349.2
 }

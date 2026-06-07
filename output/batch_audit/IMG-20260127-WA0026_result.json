@@ -13,68 +13,63 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.955,
+    "type": "CAR",
+    "confidence": 0.999,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 13,
-    "view": "front",
+    "count": 5,
+    "view": "?",
     "names": [
-      "front_bumper",
-      "grille",
-      "hood",
-      "front_left_fender",
-      "front_right_fender",
-      "front_left_door",
-      "front_right_door",
       "windshield",
-      "roof",
+      "rear_left_door",
+      "rear_right_door",
+      "front_left_wheel",
       "front_left_headlight"
     ]
   },
   "M4_damage": {
     "damage_count": 3,
     "severity_level": "severe",
-    "severity_score": 0.692,
+    "severity_score": 0.693,
     "damage_types": [
-      "glass_damage",
-      "dent"
+      "dent",
+      "glass_damage"
     ],
     "parts_hit": [
       "quarter_panel",
       "rear_window",
       "trunk"
     ],
-    "avg_confidence": 0.582,
+    "avg_confidence": 0.633,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "quarter_panel",
-        "conf": 0.743,
-        "area_pct": 10.31
-      },
-      {
-        "type": "glass_damage",
-        "part": "rear_window",
-        "conf": 0.582,
-        "area_pct": 15.54
+        "conf": 0.78,
+        "area_pct": 11.17
       },
       {
         "type": "dent",
         "part": "trunk",
-        "conf": 0.42,
-        "area_pct": 14.33
+        "conf": 0.639,
+        "area_pct": 16.41
+      },
+      {
+        "type": "glass_damage",
+        "part": "rear_window",
+        "conf": 0.479,
+        "area_pct": 13.23
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 43536.06,
+    "total_cost": 65690.56,
     "severity_markup_pct": 30.0,
     "confidence_level": "medium",
     "damage_count": 3
   },
-  "processing_ms": 149.2
+  "processing_ms": 354.6
 }

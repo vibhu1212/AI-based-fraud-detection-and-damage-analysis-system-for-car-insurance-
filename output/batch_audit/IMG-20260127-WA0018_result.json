@@ -13,60 +13,49 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "MOTORCYCLE",
-    "confidence": 0.533,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
-    "names": [
-      "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
-      "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
-    ]
+    "count": 0,
+    "view": "?",
+    "names": []
   },
   "M4_damage": {
     "damage_count": 2,
     "severity_level": "severe",
-    "severity_score": 0.66,
+    "severity_score": 0.659,
     "damage_types": [
       "dent"
     ],
     "parts_hit": [
-      "front_bumper",
-      "fender"
+      "fender",
+      "front_bumper"
     ],
-    "avg_confidence": 0.683,
+    "avg_confidence": 0.608,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "fender",
-        "conf": 0.75,
-        "area_pct": 38.93
+        "conf": 0.792,
+        "area_pct": 39.09
       },
       {
         "type": "dent",
         "part": "front_bumper",
-        "conf": 0.616,
-        "area_pct": 20.45
+        "conf": 0.423,
+        "area_pct": 18.91
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 25900.16,
+    "total_cost": 42432.0,
     "severity_markup_pct": 30.0,
     "confidence_level": "medium",
     "damage_count": 2
   },
-  "processing_ms": 174.4
+  "processing_ms": 258.2
 }

@@ -13,61 +13,77 @@
     "failure_reasons": []
   },
   "M2_vehicle": {
-    "type": "VAN",
-    "confidence": 0.893,
+    "type": "CAR",
+    "confidence": 1.0,
     "make": "unknown",
     "model": ""
   },
   "M3_parts": {
-    "count": 11,
-    "view": "rear",
+    "count": 6,
+    "view": "?",
     "names": [
       "rear_bumper",
-      "trunk",
-      "rear_left_fender",
-      "rear_right_fender",
       "rear_window",
-      "roof",
-      "rear_left_taillight",
-      "rear_right_taillight",
-      "rear_left_door",
-      "rear_right_door"
+      "rear_left_wheel",
+      "left_side_mirror",
+      "right_side_mirror",
+      "rear_left_wheel"
     ]
   },
   "M4_damage": {
-    "damage_count": 2,
-    "severity_level": "moderate",
-    "severity_score": 0.578,
+    "damage_count": 5,
+    "severity_level": "severe",
+    "severity_score": 0.644,
     "damage_types": [
-      "crack",
-      "dent"
+      "dent",
+      "crack"
     ],
     "parts_hit": [
-      "rear_left_taillight",
-      "door"
+      "quarter_panel",
+      "door",
+      "rear_bumper",
+      "rear_left_taillight"
     ],
-    "avg_confidence": 0.565,
+    "avg_confidence": 0.524,
     "model_used": "yolo_enhanced",
     "damages_detail": [
       {
         "type": "dent",
         "part": "door",
-        "conf": 0.787,
-        "area_pct": 8.28
+        "conf": 0.822,
+        "area_pct": 8.26
+      },
+      {
+        "type": "dent",
+        "part": "door",
+        "conf": 0.583,
+        "area_pct": 5.01
+      },
+      {
+        "type": "dent",
+        "part": "quarter_panel",
+        "conf": 0.56,
+        "area_pct": 8.62
       },
       {
         "type": "crack",
         "part": "rear_left_taillight",
-        "conf": 0.343,
-        "area_pct": 1.75
+        "conf": 0.36,
+        "area_pct": 1.62
+      },
+      {
+        "type": "dent",
+        "part": "rear_bumper",
+        "conf": 0.295,
+        "area_pct": 12.23
       }
     ]
   },
   "M6_cost": {
-    "total_cost": 29702.57,
-    "severity_markup_pct": 15.0,
+    "total_cost": 65087.88,
+    "severity_markup_pct": 30.0,
     "confidence_level": "medium",
-    "damage_count": 2
+    "damage_count": 5
   },
-  "processing_ms": 176.9
+  "processing_ms": 302.9
 }

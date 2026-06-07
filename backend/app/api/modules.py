@@ -166,47 +166,144 @@ def _run_m3(data: bytes) -> dict:
     overlay = img.copy()
     parts = result.get("parts", [])
     
-    # Color palette for parts
+    # Color palette for parts (high-fidelity tailored colors)
     colors = [
-        (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0),
-        (255, 0, 255), (0, 255, 255), (128, 0, 255), (255, 128, 0),
-        (0, 128, 255), (128, 255, 0), (255, 0, 128), (0, 255, 128),
+        (230, 25, 75),   # Red
+        (60, 180, 75),   # Green
+        (255, 225, 25),  # Yellow
+        (0, 130, 200),   # Blue
+        (245, 130, 48),  # Orange
+        (145, 30, 180),  # Purple
+        (70, 240, 240),  # Cyan
+        (240, 50, 230),  # Magenta
+        (210, 245, 60),  # Lime
+        (250, 190, 212), # Pink
+        (0, 128, 128),   # Teal
+        (220, 190, 255), # Lavender
+        (170, 110, 40),  # Brown
+        (255, 250, 200), # Beige
+        (128, 0, 0),     # Maroon
+        (170, 255, 195), # Mint
+        (128, 128, 0),   # Olive
+        (255, 215, 180), # Coral
+        (0, 0, 128),     # Navy
     ]
     
     for idx, part in enumerate(parts):
+        polygon = part.get("polygon")
         bbox = part.get("bounding_box", [])
+        color = colors[idx % len(colors)]
+        
+        # Get coordinates for bounding box and polygon drawing
         if len(bbox) >= 4:
             x1, y1, x2, y2 = map(int, bbox)
-            color = colors[idx % len(colors)]
-            
-            # Draw semi-transparent rectangle
+        elif polygon and len(polygon) > 0:
+            xs, ys = [], []
+            contours_list = [polygon] if isinstance(polygon[0][0], (int, float)) else polygon
+            for contour in contours_list:
+                for p in contour:
+                    xs.append(p[0])
+                    ys.append(p[1])
+            if xs and ys:
+                x1, y1, x2, y2 = int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+            else:
+                continue
+        else:
+            continue
+
+        # Draw precise polygon mask if available
+        if polygon and len(polygon) > 0:
+            contours_list = [polygon] if isinstance(polygon[0][0], (int, float)) else polygon
+            overlay_temp = overlay.copy()
+            for contour in contours_list:
+                if len(contour) >= 3:
+                    pts = np.array(contour, dtype=np.int32).reshape((-1, 1, 2))
+                    cv2.fillPoly(overlay_temp, [pts], color)
+            cv2.addWeighted(overlay_temp, 0.4, overlay, 0.6, 0, overlay)
+            for contour in contours_list:
+                if len(contour) >= 3:
+                    pts = np.array(contour, dtype=np.int32).reshape((-1, 1, 2))
+                    cv2.polylines(overlay, [pts], True, color, 2, lineType=cv2.LINE_AA)
+        else:
             overlay_temp = overlay.copy()
             cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
             cv2.addWeighted(overlay_temp, 0.3, overlay, 0.7, 0, overlay)
-            
-            # Draw border
             cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2)
             
-            # Draw label with background
-            label = f"{part.get('name', 'unknown')}"
-            conf = part.get('confidence', 0)
-            label_full = f"{label} {conf:.0%}"
-            
-            font_scale = 0.5
-            thickness = 1
-            (tw, th), _ = cv2.getTextSize(label_full, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness)
-            
-            # Label background
-            cv2.rectangle(overlay, (x1, y1 - th - 8), (x1 + tw + 4, y1), color, -1)
-            cv2.putText(overlay, label_full, (x1 + 2, y1 - 4),
-                       cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), thickness)
+        # Draw label text at premium spatial-density heuristic position
+        part_name = part.get('name', 'unknown')
+        is_inferred = part.get("inferred", False)
+        label = f"{part_name}"
+        if is_inferred:
+            label += " (est.)"
+        conf = part.get('confidence', 0)
+        label_full = f"{label} {conf:.0%}"
+        
+        font_scale = 0.45
+        thickness = 1
+        (tw, th), _ = cv2.getTextSize(label_full, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness)
+        
+        # Heuristic spatial-density label positioning
+        cx, cy = int((x1 + x2) / 2), int((y1 + y2) / 2)
+        if polygon and len(polygon) > 0:
+            try:
+                contours_list = [polygon] if isinstance(polygon[0][0], (int, float)) else polygon
+                best_contour = None
+                max_area = -1
+                for contour in contours_list:
+                    if len(contour) >= 3:
+                        pts = np.array(contour, dtype=np.int32).reshape((-1, 1, 2))
+                        area = cv2.contourArea(pts)
+                        if area > max_area:
+                            max_area = area
+                            best_contour = pts
+                            
+                if best_contour is not None and max_area > 100:
+                    pts_flat = best_contour.reshape(-1, 2)
+                    h_bbox = y2 - y1
+                    if part_name in ["windshield", "rear_window", "roof"]:
+                        threshold_y = y1 + int(h_bbox * 0.35)
+                        filtered_pts = pts_flat[pts_flat[:, 1] < threshold_y]
+                    elif part_name in ["front_bumper", "rear_bumper", "front_left_wheel", "front_right_wheel", "rear_left_wheel", "rear_right_wheel"]:
+                        threshold_y = y1 + int(h_bbox * 0.50)
+                        filtered_pts = pts_flat[pts_flat[:, 1] > threshold_y]
+                    else:
+                        filtered_pts = pts_flat
+                        
+                    if len(filtered_pts) >= 3:
+                        M = cv2.moments(filtered_pts.reshape((-1, 1, 2)))
+                        if M["m00"] > 0:
+                            cx = int(M["m10"] / M["m00"])
+                            cy = int(M["m01"] / M["m00"])
+                        else:
+                            cx = int(np.mean(filtered_pts[:, 0]))
+                            cy = int(np.mean(filtered_pts[:, 1]))
+                    else:
+                        M = cv2.moments(best_contour)
+                        if M["m00"] > 0:
+                            cx = int(M["m10"] / M["m00"])
+                            cy = int(M["m01"] / M["m00"])
+            except Exception:
+                pass
+                
+        # Center label box at (cx, cy)
+        lx = int(cx - tw / 2)
+        ly = int(cy + th / 2)
+        
+        h_img, w_img = overlay.shape[:2]
+        lx = max(10, min(lx, w_img - tw - 10))
+        ly = max(th + 10, min(ly, h_img - 10))
+        
+        cv2.rectangle(overlay, (lx - 4, ly - th - 6), (lx + tw + 4, ly + 2), color, -1)
+        cv2.putText(overlay, label_full, (lx, ly - 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), thickness, lineType=cv2.LINE_AA)
     
-    # Add header with stats
+    # Add header bar
     h, w = overlay.shape[:2]
-    cv2.rectangle(overlay, (0, 0), (w, 40), (0, 0, 0), -1)
+    cv2.rectangle(overlay, (0, 0), (w, 40), (20, 20, 20), -1)
     header_text = f"Parts Detected: {len(parts)} | Model: {result.get('model_used', 'unknown')}"
-    cv2.putText(overlay, header_text, (10, 25),
-               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+    cv2.putText(overlay, header_text, (15, 25),
+               cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1, lineType=cv2.LINE_AA)
     
     result["overlay_image_b64"] = _image_to_b64(overlay)
     result["status"] = "success"
@@ -214,7 +311,7 @@ def _run_m3(data: bytes) -> dict:
 
 
 def _run_m4(data: bytes) -> dict:
-    """M4 — Damage Detection + Classification + Severity with overlay visualization."""
+    """M4 — Damage Segmentation + Classification + Severity with polygon overlay."""
     from app.services.damage_analyzer_enhanced import DamageAnalyzerEnhanced
     from app.services.part_segmenter import PartSegmenter
 
@@ -227,98 +324,106 @@ def _run_m4(data: bytes) -> dict:
     # Run damage analysis
     analyzer = DamageAnalyzerEnhanced()
     result = analyzer.analyze(img, parts=parts_result.get("parts", []))
-    
-    # Generate overlay visualization
+
+    # Generate overlay visualization with polygon masks
     overlay = img.copy()
     damages = result.get("damages", [])
     severity_info = result.get("severity", {})
-    
-    # Color map for damage types
+
+    # Color map for damage classes
     damage_colors = {
-        "dent": (0, 165, 255),       # Orange
-        "scratch": (0, 255, 255),     # Yellow
-        "crack": (0, 0, 255),         # Red
-        "shatter": (128, 0, 128),     # Purple
-        "glass shatter": (128, 0, 128),
-        "deformation": (255, 0, 255), # Magenta
-        "paint_damage": (255, 255, 0),# Cyan
-        "glass_damage": (255, 0, 0),  # Blue
-        "lamp broken": (0, 128, 255), # Light orange
-        "tire flat": (128, 128, 0),   # Olive
+        "broken-part":      (0, 0, 255),      # Red
+        "major-damage":     (128, 0, 128),     # Purple
+        "windscreen-damage":(255, 0, 0),       # Blue
+        "dent":             (0, 165, 255),     # Orange
+        "paint-damage":     (255, 255, 0),     # Cyan
+        "light-damage":     (0, 255, 0),       # Green
+        "scratch":          (0, 255, 255),     # Yellow
     }
     default_color = (128, 128, 128)
-    
-    # Severity colors for border thickness
+
     severity_colors = {
-        "minor": (0, 255, 0),      # Green
-        "moderate": (0, 165, 255),  # Orange
-        "severe": (0, 0, 255),      # Red
-        "totalled": (128, 0, 128),  # Purple
+        "negligible": (0, 255, 0),
+        "minor":      (0, 255, 0),
+        "moderate":   (0, 165, 255),
+        "severe":     (0, 0, 255),
     }
-    
+
     for idx, dmg in enumerate(damages):
+        polygon = dmg.get("polygon", [])
         bbox = dmg.get("bounding_box", [])
-        if len(bbox) >= 4:
+        damage_class = dmg.get("damage_class", dmg.get("damage_type", "unknown"))
+        confidence = dmg.get("confidence", 0)
+        part_name = dmg.get("part_name", "unknown")
+        dmg_type = dmg.get("damage_type", "unknown")
+
+        color = damage_colors.get(damage_class, default_color)
+
+        # Draw polygon mask (filled semi-transparent)
+        if polygon and len(polygon) >= 3:
+            pts = np.array(polygon, dtype=np.int32).reshape((-1, 1, 2))
+            overlay_temp = overlay.copy()
+            cv2.fillPoly(overlay_temp, [pts], color)
+            cv2.addWeighted(overlay_temp, 0.25, overlay, 0.75, 0, overlay)
+            cv2.polylines(overlay, [pts], isClosed=True, color=color, thickness=2)
+
+            # Label at polygon centroid
+            M = cv2.moments(pts)
+            if M["m00"] > 0:
+                cx = int(M["m10"] / M["m00"])
+                cy = int(M["m01"] / M["m00"])
+            elif bbox and len(bbox) >= 4:
+                cx = (bbox[0] + bbox[2]) // 2
+                cy = (bbox[1] + bbox[3]) // 2
+            else:
+                cx, cy = 50, 50 + idx * 30
+
+        elif bbox and len(bbox) >= 4:
+            # Fallback: draw bbox if no polygon
             x1, y1, x2, y2 = map(int, bbox)
-            damage_type = dmg.get("damage_type", "unknown")
-            dmg_severity = dmg.get("severity", "moderate")
-            confidence = dmg.get("confidence", 0)
-            
-            color = damage_colors.get(damage_type, default_color)
-            thickness = 3 if dmg_severity in ["severe", "totalled"] else 2
-            
-            # Draw semi-transparent fill
             overlay_temp = overlay.copy()
             cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
             cv2.addWeighted(overlay_temp, 0.2, overlay, 0.8, 0, overlay)
-            
-            # Draw border
-            cv2.rectangle(overlay, (x1, y1), (x2, y2), color, thickness)
-            
-            # Draw corner markers
-            corner_len = 15
-            cv2.line(overlay, (x1, y1), (x1 + corner_len, y1), color, thickness + 1)
-            cv2.line(overlay, (x1, y1), (x1, y1 + corner_len), color, thickness + 1)
-            cv2.line(overlay, (x2, y1), (x2 - corner_len, y1), color, thickness + 1)
-            cv2.line(overlay, (x2, y1), (x2, y1 + corner_len), color, thickness + 1)
-            
-            # Draw label
-            label = f"#{idx+1} {damage_type}"
-            label2 = f"{confidence:.0%} | {dmg.get('part', 'unknown')}"
-            
-            font_scale = 0.5
-            thickness_text = 1
-            
-            # Label 1 (above box)
-            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness_text)
-            cv2.rectangle(overlay, (x1, y1 - th - 8), (x1 + tw + 4, y1), color, -1)
-            cv2.putText(overlay, label, (x1 + 2, y1 - 4),
-                       cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), thickness_text)
-            
-            # Label 2 (below box)
-            (tw2, th2), _ = cv2.getTextSize(label2, cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.8, thickness_text)
-            cv2.rectangle(overlay, (x1, y2), (x1 + tw2 + 4, y2 + th2 + 8), color, -1)
-            cv2.putText(overlay, label2, (x1 + 2, y2 + th2 + 4),
-                       cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.8, (255, 255, 255), thickness_text)
-    
-    # Add header with stats
+            cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2)
+            cx = (x1 + x2) // 2
+            cy = (y1 + y2) // 2
+        else:
+            continue
+
+        # Draw label
+        label = f"#{idx+1} {dmg_type}"
+        label2 = f"{confidence:.0%} | {part_name}"
+        font_scale = 0.45
+
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 1)
+        lx = max(0, min(cx - tw // 2, overlay.shape[1] - tw - 4))
+        ly = max(th + 4, cy - 10)
+        cv2.rectangle(overlay, (lx, ly - th - 4), (lx + tw + 4, ly + 2), color, -1)
+        cv2.putText(overlay, label, (lx + 2, ly - 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 1)
+
+        (tw2, th2), _ = cv2.getTextSize(label2, cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, 1)
+        lx2 = max(0, min(cx - tw2 // 2, overlay.shape[1] - tw2 - 4))
+        ly2 = ly + 4
+        cv2.rectangle(overlay, (lx2, ly2), (lx2 + tw2 + 4, ly2 + th2 + 6), color, -1)
+        cv2.putText(overlay, label2, (lx2 + 2, ly2 + th2 + 3),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, (255, 255, 255), 1)
+
+    # Header bar with severity info
     h, w = overlay.shape[:2]
     severity_level = severity_info.get("severity_level", "unknown")
     severity_score = severity_info.get("severity_score", 0)
-    severity_color = severity_colors.get(severity_level, (128, 128, 128))
-    
-    # Header background
-    cv2.rectangle(overlay, (0, 0), (w, 50), (0, 0, 0), -1)
-    
-    # Severity indicator bar
-    cv2.rectangle(overlay, (10, 10), (10 + int(severity_score * 200), 30), severity_color, -1)
+    sev_color = severity_colors.get(severity_level, (128, 128, 128))
+
+    cv2.rectangle(overlay, (0, 0), (w, 45), (0, 0, 0), -1)
+    cv2.rectangle(overlay, (10, 10), (10 + int(severity_score * 200), 30), sev_color, -1)
     cv2.rectangle(overlay, (10, 10), (210, 30), (255, 255, 255), 2)
-    
-    # Text
-    header_text = f"Damages: {len(damages)} | Severity: {severity_level.upper()} ({severity_score:.2f})"
-    cv2.putText(overlay, header_text, (220, 28),
-               cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-    
+
+    model_used = result.get("model_used", "unknown")
+    header = f"Damages: {len(damages)} | Severity: {severity_level.upper()} ({severity_score:.2f}) | Model: {model_used}"
+    cv2.putText(overlay, header, (220, 28),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+
     result["overlay_image_b64"] = _image_to_b64(overlay)
     result["status"] = "success"
     return result
@@ -519,11 +624,22 @@ def _run_m6(data: bytes) -> dict:
         "rear_right_door": "doorouter", "windshield": "windscreen",
         "front_left_fender": "fender", "rear_left_fender": "quarter-panel",
         "vehicle_body": "front-bumper",
+        # IRDAI part names from M3
+        "front-bumper": "front-bumper", "rear-bumper": "rear-bumper",
+        "bonnet": "bonnet", "doorouter": "doorouter",
+        "windscreen": "windscreen", "fender": "fender",
+        "quarter-panel": "quarter-panel", "headlight": "headlight",
+        "taillight": "taillight", "side-mirror": "side-mirror",
+        "rocker-panel": "rocker-panel", "roof": "roof",
+        "boot": "boot", "pillar": "pillar",
     }
     dmg_map = {
         "dent": "dent", "scratch": "scratch", "crack": "crack",
         "shatter": "crack", "deformation": "dent", "paint_damage": "scratch",
         "glass_damage": "crack",
+        # IRDAI damage types from M4 segmentation model
+        "replacement_required": "dent", "complete_damage": "dent",
+        "glass_break": "crack", "partial_damage": "dent",
     }
 
     line_items = []
@@ -536,7 +652,7 @@ def _run_m6(data: bytes) -> dict:
     depth_lookup = {m5d.get("damage_index"): m5d.get("deformation_depth_mm", 0.0) for m5d in per_damage_depths if "damage_index" in m5d}
 
     for idx, dmg in enumerate(damages):
-        part_key = part_map.get(dmg.get("part", ""), "front-bumper")
+        part_key = part_map.get(dmg.get("part_name", dmg.get("part", "")), "front-bumper")
         dmg_key = dmg_map.get(dmg.get("damage_type", "dent"), "dent")
         sev = dmg.get("severity", "moderate")
 
@@ -562,7 +678,7 @@ def _run_m6(data: bytes) -> dict:
             cost = round(bd.claim_settlement_estimate * depth_mult)
             line_items.append({
                 "damage_index": idx,
-                "part": dmg.get("part", "unknown"),
+                "part": dmg.get("part_name", dmg.get("part", "unknown")),
                 "damage_type": dmg.get("damage_type", "unknown"),
                 "severity": sev,
                 "depth_mm": round(depth_mm, 2),
@@ -587,7 +703,7 @@ def _run_m6(data: bytes) -> dict:
             cost = round(fallback * depth_mult)
             line_items.append({
                 "damage_index": idx,
-                "part": dmg.get("part", "unknown"),
+                "part": dmg.get("part_name", dmg.get("part", "unknown")),
                 "damage_type": dmg.get("damage_type", "unknown"),
                 "severity": sev,
                 "depth_mm": round(depth_mm, 2),
