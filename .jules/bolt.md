@@ -25,3 +25,7 @@
 ## 2025-05-15 - Correlating Arrays by ID via Nested Loops
 **Learning:** In the module testing API (`backend/app/api/modules.py`), correlating arrays of detections (like `damages`) with associated metadata arrays (like `per_damage_depths` from M5) using nested loops to match `damage_index` introduces an O(N*M) complexity bottleneck, which severely impacts performance when processing images with many detected damages.
 **Action:** Always pre-build a dictionary (hash map) keyed by the matching identifier (e.g., `damage_index`) outside the primary loop to enable O(1) lookups, reducing overall complexity to O(N + M).
+
+## 2025-05-31 - Safe Parameter Chunking and Dictionary Type Mismatch on UUIDs
+**Learning:** When separating heavy eager-loaded query relationships (`selectinload`) into targeted standalone secondary queries, using `.in_(list_of_ids)` can crash the database if the array exceeds SQL maximum variable limits. Additionally, when using dictionary mappings to reconstruct relationships (e.g., `map[id] = data`), SQLAlchemy might return UUID objects which fail strict equality lookups when queried using string representations (`map.get(str(id))`).
+**Action:** Always batch arrays into chunks (e.g., 500) before passing them to `.in_()`, and explicitly cast identifier keys (like UUIDs) to strings upon dictionary insertion to guarantee reliable lookups.

@@ -153,12 +153,18 @@ async def get_customer_dashboard(
     """
     from datetime import datetime, timedelta
     
-    # Query all customer's claims
-    all_claims = db.query(Claim).options(selectinload(Claim.icve_estimates)).filter(
+    from sqlalchemy import desc
+
+    # ⚡ Bolt Optimization: Removed heavy selectinload(Claim.icve_estimates) to prevent
+    # instantiating massive ICVEEstimate ORM collections for all historical claims.
+    # Instead, we fetch claims directly and run a lightweight secondary query just for the estimate values.
+
+    # Query all customer's claims (without eager loading)
+    all_claims = db.query(Claim).filter(
         Claim.customer_id == str(current_user.id)
     ).order_by(Claim.created_at.desc()).all()
     
-    # Calculate statistics
+    # Calculate statistics based on the full fetched list
     total_claims = len(all_claims)
     
     # Pending statuses: CREATED, SUBMITTED, ANALYZING, DRAFT_READY, SURVEYOR_REVIEW, NEEDS_MORE_INFO
@@ -182,13 +188,29 @@ async def get_customer_dashboard(
         rejected_claims=len(rejected_claims)
     )
     
+    # ⚡ Bolt Optimization: Fetch only the total_estimate column for these claims in one go
+    estimates_map = {}
+    if all_claims:
+        claim_ids = [str(c.id) for c in all_claims]
+        # Fetch estimates in chunks to avoid hitting SQL parameter limits
+        chunk_size = 500
+        for i in range(0, len(claim_ids), chunk_size):
+            chunk = claim_ids[i:i + chunk_size]
+            # Query just the specific columns needed, ordered by latest
+            icves = db.query(ICVEEstimate.claim_id, ICVEEstimate.total_estimate).filter(
+                ICVEEstimate.claim_id.in_(chunk)
+            ).order_by(desc(ICVEEstimate.created_at)).all()
+
+            # Take the first (latest) estimate for each claim
+            for claim_id, total_est in icves:
+                str_claim_id = str(claim_id)
+                if str_claim_id not in estimates_map:
+                    estimates_map[str_claim_id] = total_est
+
     # Helper function to convert claim to summary
     def to_claim_summary(claim: Claim) -> ClaimSummary:
-        # Get ICVE estimate if available
-        estimated_amount = None
-        if claim.icve_estimates:
-            latest_estimate = claim.icve_estimates[0]  # Assuming relationship loads latest
-            estimated_amount = latest_estimate.total_estimate
+        # Get ICVE estimate from the map instead of ORM relationship
+        estimated_amount = estimates_map.get(str(claim.id))
         
         # Check for recent updates (within last 24 hours)
         has_updates = False
