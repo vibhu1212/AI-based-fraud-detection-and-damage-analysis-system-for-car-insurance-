@@ -92,14 +92,7 @@ class VehicleClassifier:
             logger.info(f"Model path exists: {self.model_path.exists()}")
             logger.info(f"Model path absolute: {self.model_path.absolute()}")
             
-            # Patch torch.load for YOLOv8 compatibility
-            original_load = torch.load
-            
-            def patched_load(*args, **kwargs):
-                kwargs['weights_only'] = False
-                return original_load(*args, **kwargs)
-            
-            torch.load = patched_load
+            # 🛡️ Sentinel: Removed insecure torch.load monkey-patch to enforce weights_only=True (CWE-502)
             
             # Check for trained model
             if self.model_path.exists():
@@ -111,9 +104,6 @@ class VehicleClassifier:
                 logger.error(f"Absolute path checked: {self.model_path.absolute()}")
                 logger.warning("Vehicle classification will not be available")
                 model = None
-            
-            # Restore original torch.load
-            torch.load = original_load
             
             return model
         except Exception as e:
