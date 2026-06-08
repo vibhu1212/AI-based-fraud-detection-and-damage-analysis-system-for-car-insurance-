@@ -703,8 +703,13 @@ export default function ModuleTestPanel({ module }: Props) {
                 <img src={src} alt={`Upload ${i + 1}`} />
                 <button
                   aria-label="Remove image"
+                  aria-disabled={isProcessing}
                   onClick={(e) => {
                     e.stopPropagation()
+                    if (isProcessing) {
+                      e.preventDefault()
+                      return
+                    }
                     setImages(prev => prev.filter((_, idx) => idx !== i))
                     setPreviews(prev => prev.filter((_, idx) => idx !== i))
                     setResults(prev => prev.filter((_, idx) => idx !== i))
@@ -716,7 +721,7 @@ export default function ModuleTestPanel({ module }: Props) {
                     width: 22, height: 22, cursor: 'pointer',
                     fontSize: 13, lineHeight: '22px', textAlign: 'center', padding: 0,
                   }}
-                  title="Remove image"
+                  title={isProcessing ? "Cannot remove image while processing" : "Remove image"}
                 >✕</button>
               </div>
             ))}
