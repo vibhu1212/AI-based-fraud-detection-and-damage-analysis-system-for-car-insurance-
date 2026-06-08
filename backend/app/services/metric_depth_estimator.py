@@ -84,6 +84,7 @@ class MetricDepthEstimator:
         except Exception as e:
             logger.warning(f"Failed to load ZoeDepth: {e}")
             logger.info("Trying alternative: Depth Anything V2 Metric")
+            self.model_type = "depth_anything_v2_metric"
             self._load_depth_anything_metric()
     
     def _load_depth_anything_metric(self):

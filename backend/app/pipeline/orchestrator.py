@@ -397,6 +397,7 @@ class PipelineOrchestrator:
                         severity=context.get("m4", {}).get("severity", {}),
                         cost_estimate=context.get("m6", {}),
                         volume_data=context.get("m5", {}),
+                        fraud_data=context.get("m1"),
                     )
                     logger.info("[Pipeline] M7 using enhanced version with LLM")
                     
@@ -414,6 +415,7 @@ class PipelineOrchestrator:
                         damages=context.get("m4", {}).get("damages", []),
                         severity=context.get("m4", {}).get("severity", {}),
                         cost_estimate=context.get("m6", {}),
+                        fraud_data=context.get("m1"),
                     )
 
                 context["m7"] = m7_result

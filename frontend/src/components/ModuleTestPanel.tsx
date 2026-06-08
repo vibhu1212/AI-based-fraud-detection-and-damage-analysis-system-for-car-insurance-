@@ -400,10 +400,10 @@ function M5DepthRenderer({ out, preview }: { out: Record<string, unknown>; previ
 
 
 // ── M6 Cost Renderer ───────────────────────────────────────────────
-function M6CostRenderer({ out }: { out: Record<string, unknown> }) {
-  const summary   = (out.summary ?? {}) as Record<string, unknown>
-  const lineItems = (out.line_items ?? []) as Array<Record<string, unknown>>
-  const vehicle   = (out.vehicle ?? {}) as Record<string, unknown>
+function M6CostRenderer({ out }: { out: any }) {
+  const summary   = (out.summary ?? {}) as any
+  const lineItems = (out.line_items ?? []) as any[]
+  const vehicle   = (out.vehicle ?? {}) as any
 
   const grandTotal  = Number(summary.grand_total_with_gst ?? 0)
   const totalGst    = Number(summary.total_gst ?? 0)
@@ -454,7 +454,6 @@ function M6CostRenderer({ out }: { out: Record<string, unknown> }) {
         </div>
       </div>
 
-      {/* Damages & cost breakdown */}
       <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
         <h4 style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>
           💰 Cost Breakdown — {dmgCount} damage{dmgCount !== 1 ? 's' : ''} detected
@@ -549,6 +548,19 @@ function M6CostRenderer({ out }: { out: Record<string, unknown> }) {
               </tfoot>
             </table>
           </div>
+        </div>
+      )}
+
+      {out.overlay_image_b64 && (
+        <div style={{ padding: '0 20px 20px', borderTop: '1px solid var(--border)' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, margin: '16px 0 12px', color: 'var(--text-secondary)' }}>
+            🔍 Annotated Damages Preview
+          </div>
+          <img 
+            src={`data:image/jpeg;base64,${out.overlay_image_b64}`} 
+            style={{ width: '100%', maxHeight: '450px', objectFit: 'contain', borderRadius: 'var(--radius)', border: '1px solid var(--border)', background: 'var(--bg-primary)' }} 
+            alt="Damage Overlay" 
+          />
         </div>
       )}
     </div>

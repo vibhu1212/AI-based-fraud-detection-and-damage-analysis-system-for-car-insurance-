@@ -64,6 +64,9 @@ interface PipelineResult {
     recommendations: string[]
     annotated_image_b64: string
     report_version: string
+    decision?: string
+    decision_reason?: string
+    recommendation?: string
   }
 }
 
@@ -292,6 +295,41 @@ export default function PipelineTestMode() {
                 </span>
               </div>
               <div style={{ padding: 16 }}>
+                {/* Unified Claim Decision */}
+                {(result.report.decision || result.report.recommendation) && (
+                  <div style={{ 
+                    marginBottom: 20, 
+                    padding: 16, 
+                    borderRadius: 8, 
+                    background: result.report.decision === 'APPROVED' ? 'rgba(34, 197, 94, 0.1)' : result.report.decision === 'REJECTED' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(251, 191, 36, 0.1)',
+                    borderLeft: `4px solid ${result.report.decision === 'APPROVED' ? 'var(--success)' : result.report.decision === 'REJECTED' ? 'var(--error)' : 'var(--warning)'}`
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+                      <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: result.report.decision === 'APPROVED' ? 'var(--success)' : result.report.decision === 'REJECTED' ? 'var(--error)' : 'var(--warning)' }}>
+                        ⚖️ CLAIM DECISION: {result.report.decision || 'PENDING'}
+                      </h4>
+                      {result.report.recommendation && (
+                        <span style={{ 
+                          fontSize: 11, 
+                          fontWeight: 700, 
+                          padding: '3px 8px', 
+                          borderRadius: 4, 
+                          background: 'rgba(255,255,255,0.15)',
+                          color: 'var(--text-primary)',
+                          border: '1px solid rgba(255,255,255,0.2)'
+                        }}>
+                          {result.report.recommendation.replace(/_/g, ' ')}
+                        </span>
+                      )}
+                    </div>
+                    {result.report.decision_reason && (
+                      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, opacity: 0.9 }}>
+                        <strong>Reason:</strong> {result.report.decision_reason}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <div style={{ marginBottom: 20 }}>
                   <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>
                     📝 Summary

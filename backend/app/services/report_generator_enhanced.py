@@ -46,6 +46,7 @@ class ReportGeneratorEnhanced:
         severity: Dict[str, Any],
         cost_estimate: Dict[str, Any],
         volume_data: Optional[Dict[str, Any]] = None,
+        fraud_data: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Generate a complete survey report with AI insights.
@@ -79,9 +80,20 @@ class ReportGeneratorEnhanced:
                 damages, severity
             )
 
+        # Calculate rule-based decision and reason
+        decision, reason = self._calculate_decision_and_reason(
+            quality_gate=quality_gate,
+            fraud_data=fraud_data,
+            severity=severity,
+            cost_estimate=cost_estimate
+        )
+        recommendation = self._get_recommendation_level(severity, len(damages))
+
         # 4. Add metadata
         report["summary"] = summary
         report["recommendations"] = recommendations
+        report["decision"] = decision
+        report["decision_reason"] = reason
         report["metadata"] = {
             "report_id": f"RPT-{datetime.now().strftime('%Y%m%d-%H%M%S')}",
             "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -97,10 +109,53 @@ class ReportGeneratorEnhanced:
             "annotated_image_b64": annotated_b64,
             "summary_text": summary,
             "recommendations": recommendations,
+            "decision": decision,
+            "decision_reason": reason,
+            "recommendation": recommendation,
             "report_version": self.version,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "inference_time_ms": elapsed,
         }
+
+    def _calculate_decision_and_reason(
+        self,
+        quality_gate: Dict[str, Any],
+        fraud_data: Optional[Dict[str, Any]],
+        severity: Dict[str, Any],
+        cost_estimate: Dict[str, Any]
+    ) -> tuple[str, str]:
+        """
+        Calculate final claim decision based on a multi-module rules engine.
+        Returns: (decision, reason)
+        """
+        # 1. Quality gate check (M0)
+        q_passed = quality_gate.get("passed", quality_gate.get("status") == "passed")
+        if not q_passed:
+            return "REJECTED", "Image failed M0 quality gate standards (e.g., too blurry or under-exposed)."
+
+        # 2. Fraud detection check (M1)
+        if fraud_data:
+            fraud_score = fraud_data.get("fraud_score", 0.0)
+            if fraud_score > 0.70:
+                return "REJECTED", f"High fraud risk detected (score: {fraud_score:.2f}) by M1 Tamper Analyzer."
+            elif fraud_score > 0.40:
+                return "NEEDS_MANUAL_SURVEY", f"Moderate fraud risk flags (score: {fraud_score:.2f}). Manual validation required."
+
+        # 3. Severity and Cost checks (M4, M6)
+        sev_level = severity.get("severity_level", "unknown").lower()
+        estimated_cost = cost_estimate.get("adjusted_total", cost_estimate.get("total_cost", 0))
+
+        if sev_level == "totalled":
+            return "NEEDS_MANUAL_SURVEY", "Vehicle is assessed as totalled/total loss. Professional surveyor assessment required."
+        elif sev_level == "severe":
+            return "NEEDS_MANUAL_SURVEY", f"Severe damages detected (estimated repair cost: INR {estimated_cost:,})."
+        elif estimated_cost > 50000:
+            return "NEEDS_MANUAL_SURVEY", f"Estimated repair cost exceeds auto-approval limit (INR {estimated_cost:,} > INR 50,000)."
+        elif sev_level == "moderate":
+            return "NEEDS_MANUAL_SURVEY", f"Moderate damage level requires standard physical verification (estimated cost: INR {estimated_cost:,})."
+
+        # 4. Auto-approval eligible (Minor/negligible severity, low cost, no fraud)
+        return "APPROVED", f"Fast-track auto-approval eligible. Minor damage severity with low repair estimate (INR {estimated_cost:,})."
 
     def _generate_annotated_image(
         self,

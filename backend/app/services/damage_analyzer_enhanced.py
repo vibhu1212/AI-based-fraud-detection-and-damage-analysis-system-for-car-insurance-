@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 import logging
 import time
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
@@ -55,15 +56,25 @@ IRDAI_DAMAGE_TYPE = {
 
 # ── Model paths ─────────────────────────────────────────────────────────────
 _MODEL_DIR = Path(__file__).resolve().parent.parent.parent / "models"
-_SEG_MODEL_PATH = _MODEL_DIR / "yolo11s_damage_seg.pt"
+_ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+
+# Active local training checkpoint path (M4)
+_LOCAL_TRAINING_BEST_PATH = _ROOT_DIR / "backend" / "runs" / "damage_seg" / "yolo11l_damage_seg_local" / "weights" / "best.pt"
+
+# Production segmentation paths
+_SEG_MODEL_PATH = _MODEL_DIR / "yolo11l_damage_seg.pt"
+_SEG_MODEL_PATH_FALLBACK = _MODEL_DIR / "yolo11s_damage_seg.pt"
 _PRETRAINED_MODEL_PATH = _MODEL_DIR / "yolov11n_damage_pretrained.pt"
 
-# During training, best.pt lives here (used as fallback)
-_TRAINING_WEIGHTS = (
-    Path(__file__).resolve().parent.parent.parent.parent
-    / "backend" / "runs" / "damage_segmentation"
-    / "yolo11s_damage_seg_v1" / "weights" / "best.pt"
-)
+# Thread lock and global cache for hot-reloading M4 models without request bottlenecks
+_cache_lock = threading.Lock()
+_MODEL_CACHE = {
+    "seg_model": None,
+    "det_model": None,
+    "model_type": None,
+    "loaded_model_path": None,
+    "loaded_mtime": None,
+}
 
 
 class DamageAnalyzerEnhanced:
@@ -86,52 +97,123 @@ class DamageAnalyzerEnhanced:
         self._det_model = None
         self._model_loaded = False
         self._model_type = None  # "seg", "det", or "heuristic"
+        self._loaded_model_path = None
+
+    @property
+    def active_model(self) -> str:
+        """Return the name/type of the actively loaded model."""
+        self._load_models()
+        if self._loaded_model_path:
+            return Path(self._loaded_model_path).name
+        return self._model_type or "heuristic"
+
+    def is_available(self) -> bool:
+        """Check if any segmentation or detection model weights are loaded successfully."""
+        self._load_models()
+        return self._model_type in ["seg", "det"]
 
     def _load_models(self):
-        """Lazy-load the best available model(s)."""
-        if self._model_loaded:
-            return
+        """Lazy-load and cache the best available model(s). Re-loads dynamically if training weights update."""
+        global _MODEL_CACHE
+        
+        with _cache_lock:
+            # Check if active training checkpoint exists
+            best_exists = _LOCAL_TRAINING_BEST_PATH.exists() and _LOCAL_TRAINING_BEST_PATH.stat().st_size > 100_000
+            current_mtime = _LOCAL_TRAINING_BEST_PATH.stat().st_mtime if best_exists else None
+            
+            # Decide if reload is needed
+            need_reload = False
+            if best_exists:
+                # If we haven't loaded from training path, or the modification time has changed
+                if (_MODEL_CACHE["loaded_model_path"] != str(_LOCAL_TRAINING_BEST_PATH) or 
+                    _MODEL_CACHE["loaded_mtime"] != current_mtime):
+                    need_reload = True
+                    logger.info("[M4] Active training weights updated or first load. Reloading...")
+            else:
+                # No training checkpoint exists. If we don't have anything cached, or the cached model was from the training path, load production/fallback
+                if _MODEL_CACHE["seg_model"] is None or _MODEL_CACHE["loaded_model_path"] == str(_LOCAL_TRAINING_BEST_PATH):
+                    need_reload = True
+                    logger.info("[M4] No active training weights. Loading production/fallback model...")
 
-        # 1. Try to load segmentation model (production path)
-        seg_loaded = False
-        if _SEG_MODEL_PATH.exists() and _SEG_MODEL_PATH.stat().st_size > 100_000:
-            try:
-                from ultralytics import YOLO
-                self._seg_model = YOLO(str(_SEG_MODEL_PATH))
-                seg_loaded = True
-                logger.info(f"[M4] Loaded segmentation model: {_SEG_MODEL_PATH.name}")
-            except Exception as e:
-                logger.warning(f"[M4] Failed to load seg model: {e}")
+            if not need_reload:
+                # Re-use cached models
+                self._seg_model = _MODEL_CACHE["seg_model"]
+                self._det_model = _MODEL_CACHE["det_model"]
+                self._model_type = _MODEL_CACHE["model_type"]
+                self._loaded_model_path = _MODEL_CACHE["loaded_model_path"]
+                self._model_loaded = True
+                return
 
-        # Fallback: use in-progress training checkpoint (best.pt)
-        if not seg_loaded and _TRAINING_WEIGHTS.exists() and _TRAINING_WEIGHTS.stat().st_size > 100_000:
-            try:
-                from ultralytics import YOLO
-                self._seg_model = YOLO(str(_TRAINING_WEIGHTS))
-                seg_loaded = True
-                logger.info(f"[M4] Loaded seg model from training checkpoint: {_TRAINING_WEIGHTS}")
-            except Exception as e:
-                logger.warning(f"[M4] Failed to load training checkpoint: {e}")
+            # Perform the actual loading
+            seg_loaded = False
+            loaded_path = None
+            seg_model = None
 
-        # 2. Try to load detection-only model
-        det_loaded = False
-        if _PRETRAINED_MODEL_PATH.exists():
-            try:
-                from ultralytics import YOLO
-                self._det_model = YOLO(str(_PRETRAINED_MODEL_PATH))
-                det_loaded = True
-                logger.info(f"[M4] Loaded detection-only model: {_PRETRAINED_MODEL_PATH.name}")
-            except Exception as e:
-                logger.warning(f"[M4] Failed to load det model: {e}")
+            # 1. Try to load the active local training checkpoint first
+            if best_exists:
+                try:
+                    from ultralytics import YOLO
+                    seg_model = YOLO(str(_LOCAL_TRAINING_BEST_PATH))
+                    seg_loaded = True
+                    loaded_path = str(_LOCAL_TRAINING_BEST_PATH)
+                    logger.info(f"[M4] Loaded active training checkpoint: {_LOCAL_TRAINING_BEST_PATH}")
+                except Exception as e:
+                    logger.warning(f"[M4] Failed to load active training checkpoint: {e}")
 
-        if seg_loaded:
-            self._model_type = "seg"
-        elif det_loaded:
-            self._model_type = "det"
-        else:
-            self._model_type = "heuristic"
+            # 2. Try to load production yolo11l-seg model
+            if not seg_loaded and _SEG_MODEL_PATH.exists() and _SEG_MODEL_PATH.stat().st_size > 100_000:
+                try:
+                    from ultralytics import YOLO
+                    seg_model = YOLO(str(_SEG_MODEL_PATH))
+                    seg_loaded = True
+                    loaded_path = str(_SEG_MODEL_PATH)
+                    logger.info(f"[M4] Loaded production seg model: {_SEG_MODEL_PATH.name}")
+                except Exception as e:
+                    logger.warning(f"[M4] Failed to load production seg model: {e}")
 
-        self._model_loaded = True
+            # 3. Try fallback yolo11s-seg model
+            if not seg_loaded and _SEG_MODEL_PATH_FALLBACK.exists() and _SEG_MODEL_PATH_FALLBACK.stat().st_size > 100_000:
+                try:
+                    from ultralytics import YOLO
+                    seg_model = YOLO(str(_SEG_MODEL_PATH_FALLBACK))
+                    seg_loaded = True
+                    loaded_path = str(_SEG_MODEL_PATH_FALLBACK)
+                    logger.info(f"[M4] Loaded fallback seg model: {_SEG_MODEL_PATH_FALLBACK.name}")
+                except Exception as e:
+                    logger.warning(f"[M4] Failed to load fallback seg model: {e}")
+
+            # 4. Try to load detection-only model as fallback
+            det_model = None
+            det_loaded = False
+            if _PRETRAINED_MODEL_PATH.exists():
+                try:
+                    from ultralytics import YOLO
+                    det_model = YOLO(str(_PRETRAINED_MODEL_PATH))
+                    det_loaded = True
+                    logger.info(f"[M4] Loaded detection-only model: {_PRETRAINED_MODEL_PATH.name}")
+                except Exception as e:
+                    logger.warning(f"[M4] Failed to load det model: {e}")
+
+            if seg_loaded:
+                model_type = "seg"
+            elif det_loaded:
+                model_type = "det"
+            else:
+                model_type = "heuristic"
+
+            # Update global cache
+            _MODEL_CACHE["seg_model"] = seg_model
+            _MODEL_CACHE["det_model"] = det_model
+            _MODEL_CACHE["model_type"] = model_type
+            _MODEL_CACHE["loaded_model_path"] = loaded_path
+            _MODEL_CACHE["loaded_mtime"] = current_mtime
+
+            # Update instance fields
+            self._seg_model = seg_model
+            self._det_model = det_model
+            self._model_type = model_type
+            self._loaded_model_path = loaded_path
+            self._model_loaded = True
 
     # ── Public API ──────────────────────────────────────────────────────────
 
@@ -199,7 +281,7 @@ class DamageAnalyzerEnhanced:
 
         # Associate damages with M3 parts
         if parts:
-            damages = self._assign_parts_to_damages(damages, parts)
+            damages = self._assign_parts_to_damages(damages, parts, image.shape[:2])
 
         # Add per-damage severity label and backward-compatible keys
         for d in damages:
@@ -413,28 +495,54 @@ class DamageAnalyzerEnhanced:
 
     # ── Part assignment ─────────────────────────────────────────────────────
 
+    def _normalize_polygon(self, poly) -> Optional[List[Tuple[int, int]]]:
+        """Convert polygons from M3/M4 formats (nested or flat lists) to a clean List[Tuple[int, int]]."""
+        if not poly:
+            return None
+        try:
+            # Handle nested list: [[ [x1, y1], [x2, y2], ... ]]
+            if len(poly) > 0:
+                first = poly[0]
+                if isinstance(first, list) and len(first) > 0 and isinstance(first[0], list):
+                    poly = first
+            
+            normalized = []
+            for pt in poly:
+                if len(pt) >= 2:
+                    normalized.append((int(pt[0]), int(pt[1])))
+            return normalized if len(normalized) >= 3 else None
+        except Exception as e:
+            logger.warning(f"[M4] Failed to normalize polygon: {e}")
+            return None
+
     def _assign_parts_to_damages(
-        self, damages: List[Dict], parts: List[Dict]
+        self,
+        damages: List[Dict],
+        parts: List[Dict],
+        img_shape: Optional[Tuple[int, int]] = None,
     ) -> List[Dict]:
-        """Associate each damage with the nearest vehicle part from M3."""
+        """Associate each damage with the nearest vehicle part from M3 and clip damage mask to part mask."""
         if not parts:
             return damages
 
+        h, w = img_shape if img_shape is not None else (None, None)
         for damage in damages:
             dmg_center = self._bbox_center(damage.get("bounding_box", []))
             if dmg_center is None:
                 continue
 
-            best_part = "unknown"
-            best_overlap = 0.0
+            best_part = None
+            best_part_poly = None
+            best_overlap = -1.0
 
             for part in parts:
                 part_name = part.get("name", "")
                 part_polygon = part.get("polygon")
+                part_polygon_norm = self._normalize_polygon(part_polygon)
 
                 # Check if damage center is inside part polygon
-                if part_polygon and len(part_polygon) >= 3:
-                    pts = np.array(part_polygon, dtype=np.int32)
+                if part_polygon_norm and len(part_polygon_norm) >= 3:
+                    pts = np.array(part_polygon_norm, dtype=np.int32)
                     inside = cv2.pointPolygonTest(
                         pts, (float(dmg_center[0]), float(dmg_center[1])), False
                     )
@@ -446,6 +554,7 @@ class DamageAnalyzerEnhanced:
                         if overlap > best_overlap:
                             best_overlap = overlap
                             best_part = part_name
+                            best_part_poly = part_polygon
                 else:
                     # Fallback: bbox overlap
                     overlap = self._compute_overlap(
@@ -454,16 +563,94 @@ class DamageAnalyzerEnhanced:
                     if overlap > best_overlap:
                         best_overlap = overlap
                         best_part = part_name
+                        best_part_poly = None
 
-            if best_part != "unknown":
-                damage["part_name"] = best_part
-            elif parts:
-                # Last resort: assign to closest part by center distance
-                damage["part_name"] = self._closest_part_by_distance(
-                    dmg_center, parts
-                )
+            # Last resort: assign to closest part by center distance if no overlap found
+            if best_part is None:
+                closest_name = "unknown"
+                min_dist = float("inf")
+                for part in parts:
+                    pc = part.get("center")
+                    if pc is None:
+                        pb = part.get("bounding_box", [])
+                        if pb and len(pb) >= 4:
+                            pc = ((pb[0] + pb[2]) // 2, (pb[1] + pb[3]) // 2)
+                    if pc is None:
+                        continue
+                    dist = ((dmg_center[0] - pc[0]) ** 2 + (dmg_center[1] - pc[1]) ** 2) ** 0.5
+                    if dist < min_dist:
+                        min_dist = dist
+                        closest_name = part.get("name", "unknown")
+                        best_part_poly = part.get("polygon")
+                best_part = closest_name
+
+            damage["part_name"] = best_part or "unknown"
+
+            # Perform polygon intersection clipping if shape is known
+            if h is not None and w is not None and best_part_poly:
+                best_part_poly_norm = self._normalize_polygon(best_part_poly)
+                if best_part_poly_norm and len(best_part_poly_norm) >= 3:
+                    dmg_poly = damage.get("polygon")
+                    if dmg_poly and len(dmg_poly) >= 3:
+                        clipped_poly = self._intersect_polygons(dmg_poly, best_part_poly_norm, h, w)
+                        if clipped_poly and len(clipped_poly) >= 3:
+                            damage["polygon"] = clipped_poly
+                            # Re-calculate bounding box from clipped polygon
+                            xs = [pt[0] for pt in clipped_poly]
+                            ys = [pt[1] for pt in clipped_poly]
+                            damage["bounding_box"] = [min(xs), min(ys), max(xs), max(ys)]
+                            # Re-calculate mask area
+                            damage["mask_area_px"] = int(cv2.contourArea(np.array(clipped_poly, dtype=np.int32)))
 
         return damages
+
+    def _intersect_polygons(self, dmg_poly, part_poly, h, w) -> Optional[List[Tuple[int, int]]]:
+        """Intersects two polygons using binary mask operations."""
+        try:
+            dmg_poly_norm = self._normalize_polygon(dmg_poly)
+            part_poly_norm = self._normalize_polygon(part_poly)
+            if not dmg_poly_norm or not part_poly_norm:
+                return None
+
+            # Create binary masks
+            mask_dmg = np.zeros((h, w), dtype=np.uint8)
+            mask_part = np.zeros((h, w), dtype=np.uint8)
+            
+            # Draw polygons (clipped to image boundaries to prevent cv2 out-of-bounds error)
+            pts_dmg = np.array(dmg_poly_norm, dtype=np.int32).reshape((-1, 1, 2))
+            pts_part = np.array(part_poly_norm, dtype=np.int32).reshape((-1, 1, 2))
+            
+            pts_dmg = np.clip(pts_dmg, 0, [w - 1, h - 1])
+            pts_part = np.clip(pts_part, 0, [w - 1, h - 1])
+            
+            cv2.fillPoly(mask_dmg, [pts_dmg], 255)
+            cv2.fillPoly(mask_part, [pts_part], 255)
+            
+            # Intersect
+            mask_intersect = cv2.bitwise_and(mask_dmg, mask_part)
+            
+            # Extract contours
+            contours, _ = cv2.findContours(
+                mask_intersect, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+            )
+            if not contours:
+                return None
+                
+            # Use largest contour
+            largest = max(contours, key=cv2.contourArea)
+            if cv2.contourArea(largest) < 5:
+                return None
+                
+            # Simplify contour
+            epsilon = 0.005 * cv2.arcLength(largest, True)
+            approx = cv2.approxPolyDP(largest, epsilon, True)
+            
+            poly = [(int(pt[0][0]), int(pt[0][1])) for pt in approx]
+            return poly if len(poly) >= 3 else None
+        except Exception as e:
+            logger.warning(f"[M4] Polygon intersection failed: {e}")
+            return None
+
 
     def _bbox_center(self, bbox):
         if not bbox or len(bbox) < 4:

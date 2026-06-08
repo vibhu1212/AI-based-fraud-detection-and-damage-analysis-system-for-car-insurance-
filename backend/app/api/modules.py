@@ -717,13 +717,109 @@ def _run_m6(data: bytes) -> dict:
             grand_total += fallback
             total_settlement += cost
 
+    # Generate overlay visualization with polygon masks
+    overlay = img.copy()
+    damage_colors = {
+        "broken-part":      (0, 0, 255),      # Red
+        "major-damage":     (128, 0, 128),     # Purple
+        "windscreen-damage":(255, 0, 0),       # Blue
+        "dent":             (0, 165, 255),     # Orange
+        "paint-damage":     (255, 255, 0),     # Cyan
+        "light-damage":     (0, 255, 0),       # Green
+        "scratch":          (0, 255, 255),     # Yellow
+    }
+    default_color = (128, 128, 128)
+
+    severity_colors = {
+        "negligible": (0, 255, 0),
+        "minor":      (0, 255, 0),
+        "moderate":   (0, 165, 255),
+        "severe":     (0, 0, 255),
+    }
+
+    for idx, dmg in enumerate(damages):
+        polygon = dmg.get("polygon", [])
+        bbox = dmg.get("bounding_box", [])
+        damage_class = dmg.get("damage_class", dmg.get("damage_type", "unknown"))
+        confidence = dmg.get("confidence", 0)
+        part_name = dmg.get("part_name", "unknown")
+        dmg_type = dmg.get("damage_type", "unknown")
+
+        color = damage_colors.get(damage_class, default_color)
+
+        # Draw polygon mask (filled semi-transparent)
+        if polygon and len(polygon) >= 3:
+            pts = np.array(polygon, dtype=np.int32).reshape((-1, 1, 2))
+            overlay_temp = overlay.copy()
+            cv2.fillPoly(overlay_temp, [pts], color)
+            cv2.addWeighted(overlay_temp, 0.25, overlay, 0.75, 0, overlay)
+            cv2.polylines(overlay, [pts], isClosed=True, color=color, thickness=2)
+
+            # Label at polygon centroid
+            M = cv2.moments(pts)
+            if M["m00"] > 0:
+                cx = int(M["m10"] / M["m00"])
+                cy = int(M["m01"] / M["m00"])
+            elif bbox and len(bbox) >= 4:
+                cx = (bbox[0] + bbox[2]) // 2
+                cy = (bbox[1] + bbox[3]) // 2
+            else:
+                cx, cy = 50, 50 + idx * 30
+
+        elif bbox and len(bbox) >= 4:
+            # Fallback: draw bbox if no polygon
+            x1, y1, x2, y2 = map(int, bbox)
+            overlay_temp = overlay.copy()
+            cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
+            cv2.addWeighted(overlay_temp, 0.2, overlay, 0.8, 0, overlay)
+            cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2)
+            cx = (x1 + x2) // 2
+            cy = (y1 + y2) // 2
+        else:
+            continue
+
+        # Draw label
+        label = f"#{idx+1} {dmg_type}"
+        label2 = f"{confidence:.0%} | {part_name}"
+        font_scale = 0.45
+
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 1)
+        lx = max(0, min(cx - tw // 2, overlay.shape[1] - tw - 4))
+        ly = max(th + 4, cy - 10)
+        cv2.rectangle(overlay, (lx, ly - th - 4), (lx + tw + 4, ly + 2), color, -1)
+        cv2.putText(overlay, label, (lx + 2, ly - 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 1)
+
+        (tw2, th2), _ = cv2.getTextSize(label2, cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, 1)
+        lx2 = max(0, min(cx - tw2 // 2, overlay.shape[1] - tw2 - 4))
+        ly2 = ly + 4
+        cv2.rectangle(overlay, (lx2, ly2), (lx2 + tw2 + 4, ly2 + th2 + 6), color, -1)
+        cv2.putText(overlay, label2, (lx2 + 2, ly2 + th2 + 3),
+                    cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, (255, 255, 255), 1)
+
+    # Header bar with severity info
+    h, w = overlay.shape[:2]
+    severity_level = severity_info.get("severity_level", "unknown")
+    severity_score = severity_info.get("severity_score", 0)
+    sev_color = severity_colors.get(severity_level, (128, 128, 128))
+
+    cv2.rectangle(overlay, (0, 0), (w, 45), (0, 0, 0), -1)
+    cv2.rectangle(overlay, (10, 10), (10 + int(severity_score * 200), 30), sev_color, -1)
+    cv2.rectangle(overlay, (10, 10), (210, 30), (255, 255, 255), 2)
+
+    model_used = m4_result.get("model_used", "unknown")
+    header = f"Damages: {len(damages)} | Severity: {severity_level.upper()} ({severity_score:.2f}) | Model: {model_used}"
+    cv2.putText(overlay, header, (220, 28),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+
     return {
         "status": "success",
         "damages_detected": len(damages),
         "overall_severity": severity_info.get("severity_level", "N/A"),
         "severity_score": round(severity_info.get("severity_score", 0), 3),
-        "vehicle": {"brand": vehicle.brand, "model": vehicle.model, "segment": vehicle.segment, "age_years": vehicle.age_years},
+        "vehicle": {"brand": vehicle["brand"], "model": vehicle["model"], "segment": vehicle["segment"], "age_years": vehicle["age_years"]},
         "line_items": line_items,
+        "overlay_image_b64": _image_to_b64(overlay),
         "summary": {
             "grand_total_with_gst": grand_total,
             "total_gst": total_gst,
