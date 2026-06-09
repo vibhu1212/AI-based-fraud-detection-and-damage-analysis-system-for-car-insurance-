@@ -400,10 +400,10 @@ function M5DepthRenderer({ out, preview }: { out: Record<string, unknown>; previ
 
 
 // ── M6 Cost Renderer ───────────────────────────────────────────────
-function M6CostRenderer({ out }: { out: any }) {
-  const summary   = (out.summary ?? {}) as any
-  const lineItems = (out.line_items ?? []) as any[]
-  const vehicle   = (out.vehicle ?? {}) as any
+function M6CostRenderer({ out }: { out: Record<string, unknown> }) {
+  const summary   = (out.summary ?? {}) as Record<string, unknown>
+  const lineItems = (out.line_items ?? []) as Record<string, unknown>[]
+  const vehicle   = (out.vehicle ?? {}) as Record<string, unknown>
 
   const grandTotal  = Number(summary.grand_total_with_gst ?? 0)
   const totalGst    = Number(summary.total_gst ?? 0)
@@ -551,7 +551,7 @@ function M6CostRenderer({ out }: { out: any }) {
         </div>
       )}
 
-      {out.overlay_image_b64 && (
+      {typeof out.overlay_image_b64 === 'string' && (
         <div style={{ padding: '0 20px 20px', borderTop: '1px solid var(--border)' }}>
           <div style={{ fontSize: 13, fontWeight: 700, margin: '16px 0 12px', color: 'var(--text-secondary)' }}>
             🔍 Annotated Damages Preview
@@ -717,18 +717,23 @@ export default function ModuleTestPanel({ module }: Props) {
                   aria-label="Remove image"
                   onClick={(e) => {
                     e.stopPropagation()
+                    if (isProcessing) {
+                      e.preventDefault()
+                      return
+                    }
                     setImages(prev => prev.filter((_, idx) => idx !== i))
                     setPreviews(prev => prev.filter((_, idx) => idx !== i))
                     setResults(prev => prev.filter((_, idx) => idx !== i))
                   }}
+                  aria-disabled={isProcessing}
                   style={{
                     position: 'absolute', top: 4, right: 4,
                     background: 'rgba(0,0,0,0.65)', color: '#fff',
                     border: 'none', borderRadius: '50%',
-                    width: 22, height: 22, cursor: 'pointer',
+                    width: 22, height: 22, cursor: isProcessing ? 'not-allowed' : 'pointer',
                     fontSize: 13, lineHeight: '22px', textAlign: 'center', padding: 0,
                   }}
-                  title="Remove image"
+                  title={isProcessing ? "Cannot remove images while processing" : "Remove image"}
                 >✕</button>
               </div>
             ))}

@@ -9,3 +9,6 @@
 ## 2025-06-07 - Accessible Tooltips on Disabled Buttons
 **Learning:** Using the native HTML `disabled` attribute on buttons blocks pointer events, which prevents tooltips (via the `title` attribute) from displaying, frustrating users trying to understand why a button is disabled.
 **Action:** Use `aria-disabled={true}` and manually prevent default actions in the `onClick` handler. Apply disabled visual styling via `[aria-disabled="true"]` in CSS.
+## 2024-06-09 - Disable inline state modifications during active processing
+**Learning:** Allowing users to remove images while a batch process is active can silently desynchronize the UI array indices with the backend response, causing confusing result mismatch errors and a poor user experience.
+**Action:** When creating inline list items that can be removed or modified, always verify if a parent asynchronous batch operation is active (`isProcessing`), and if so, disable the action by setting `aria-disabled={true}`, calling `e.preventDefault()`, and explaining the lock via a tooltip (`title`).
