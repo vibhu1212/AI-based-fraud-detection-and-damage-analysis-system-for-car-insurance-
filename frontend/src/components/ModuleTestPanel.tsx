@@ -400,10 +400,10 @@ function M5DepthRenderer({ out, preview }: { out: Record<string, unknown>; previ
 
 
 // ── M6 Cost Renderer ───────────────────────────────────────────────
-function M6CostRenderer({ out }: { out: any }) {
-  const summary   = (out.summary ?? {}) as any
-  const lineItems = (out.line_items ?? []) as any[]
-  const vehicle   = (out.vehicle ?? {}) as any
+function M6CostRenderer({ out }: { out: Record<string, unknown> }) {
+  const summary   = (out.summary ?? {}) as Record<string, unknown>
+  const lineItems = (out.line_items ?? []) as Record<string, unknown>[]
+  const vehicle   = (out.vehicle ?? {}) as Record<string, unknown>
 
   const grandTotal  = Number(summary.grand_total_with_gst ?? 0)
   const totalGst    = Number(summary.total_gst ?? 0)
@@ -715,8 +715,13 @@ export default function ModuleTestPanel({ module }: Props) {
                 <img src={src} alt={`Upload ${i + 1}`} />
                 <button
                   aria-label="Remove image"
+                  aria-disabled={isProcessing}
                   onClick={(e) => {
                     e.stopPropagation()
+                    if (isProcessing) {
+                      e.preventDefault()
+                      return
+                    }
                     setImages(prev => prev.filter((_, idx) => idx !== i))
                     setPreviews(prev => prev.filter((_, idx) => idx !== i))
                     setResults(prev => prev.filter((_, idx) => idx !== i))
@@ -728,7 +733,7 @@ export default function ModuleTestPanel({ module }: Props) {
                     width: 22, height: 22, cursor: 'pointer',
                     fontSize: 13, lineHeight: '22px', textAlign: 'center', padding: 0,
                   }}
-                  title="Remove image"
+                  title={isProcessing ? "Cannot remove images while processing" : "Remove image"}
                 >✕</button>
               </div>
             ))}

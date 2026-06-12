@@ -9,3 +9,7 @@
 ## 2025-06-07 - Accessible Tooltips on Disabled Buttons
 **Learning:** Using the native HTML `disabled` attribute on buttons blocks pointer events, which prevents tooltips (via the `title` attribute) from displaying, frustrating users trying to understand why a button is disabled.
 **Action:** Use `aria-disabled={true}` and manually prevent default actions in the `onClick` handler. Apply disabled visual styling via `[aria-disabled="true"]` in CSS.
+
+## 2026-06-12 - Prevent Image Removal During Processing
+**Learning:** During asynchronous module processing (like running an AI pipeline on an image), allowing users to delete the currently processing image can cause silent state desynchronization, index out-of-bounds errors, and broken backend expectations. The native 'remove image' buttons (like '✕') typically lack loading states.
+**Action:** Always disable inline actions that modify array indices (e.g., removing images) during active processing by setting `aria-disabled={true}`, calling `e.preventDefault()` in the click handler, and providing an explanatory tooltip like "Cannot remove images while processing".
