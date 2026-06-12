@@ -54,6 +54,34 @@ IRDAI_DAMAGE_TYPE = {
     "scratch":          "scratch",
 }
 
+# Map raw 14+ class names to implied part categories
+IMPLIED_PART_CAT = {
+    "Front-windscreen-damage":  "windshield",
+    "Rear-windscreen-Damage":   "rear_window",
+    "Headlight-damage":         "headlight",
+    "Taillight-Damage":         "taillight",
+    "Sidemirror-Damage":        "mirror",
+    "Signlight-Damage":         "taillight",
+    "RunningBoard-Damage":      "rocker_panel",
+    "bonnet-dent":              "hood",
+    "boot-dent":                "trunk",
+    "doorouter-dent":           "door",
+    "fender-dent":              "fender",
+    "front-bumper-dent":        "front_bumper",
+    "quaterpanel-dent":         "fender",
+    "rear-bumper-dent":         "rear_bumper",
+    "roof-dent":                "roof",
+    "medium-Bodypanel-Dent":    "body",
+    "pillar-dent":              "pillar",
+    "Major-Rear-Bumper-Dent":   "rear_bumper",
+    "doorouter-scratch":        "door",
+    "front-bumper-scratch":     "front_bumper",
+    "rear-bumper-scratch":      "rear_bumper",
+}
+
+# Parts that are considered glass (disallowed for dents/paint damage)
+GLASS_PARTS = {"windshield", "rear_window"}
+
 # ── Model paths ─────────────────────────────────────────────────────────────
 _MODEL_DIR = Path(__file__).resolve().parent.parent.parent / "models"
 _ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
@@ -241,31 +269,41 @@ class DamageAnalyzerEnhanced:
         self._load_models()
         t0 = time.time()
 
-        damages = []
-        model_used = self._model_type
+        seg_damages = []
+        det_damages = []
 
-        # 1. Try segmentation model if loaded
+        # 1. Run segmentation model if loaded
         if self._seg_model is not None:
-            damages = self._analyze_with_seg(image, conf=self.min_confidence)
+            seg_damages = self._analyze_with_seg(image, conf=self.min_confidence)
+
+        # 2. Run detection-only model if loaded
+        if self._det_model is not None:
+            det_damages = self._analyze_with_det(image, conf=self.min_confidence)
+
+        # If BOTH models were run and both found zero detections, retry with a lower baseline confidence
+        total_found = len(seg_damages) + len(det_damages)
+        if total_found == 0 and self.min_confidence > 0.15:
+            logger.info(f"[M4] No detections found at baseline conf={self.min_confidence}. Retrying with fallback conf=0.15")
+            if self._seg_model is not None:
+                seg_damages = self._analyze_with_seg(image, conf=0.15)
+            if self._det_model is not None:
+                det_damages = self._analyze_with_det(image, conf=0.15)
+
+        # 3. Merge predictions
+        if self._seg_model is not None and self._det_model is not None:
+            damages = self._merge_damages(seg_damages, det_damages)
+            model_used = "merged"
+        elif self._seg_model is not None:
+            damages = seg_damages
             model_used = "seg"
-            
-            # If no boxes found, retry segmentation with a lower baseline confidence (0.15) to grab low-confidence boxes
-            if len(damages) == 0 and self.min_confidence > 0.15:
-                logger.info(f"[M4] No boxes found at conf={self.min_confidence}. Retrying segmentation with fallback conf=0.15")
-                damages = self._analyze_with_seg(image, conf=0.15)
-
-        # 2. Try detection-only model if loaded and segmentation yielded no boxes
-        if len(damages) == 0 and self._det_model is not None:
-            logger.info("[M4] Segmentation model found no boxes. Falling back to Detection-only model.")
-            damages = self._analyze_with_det(image, conf=self.min_confidence)
+        elif self._det_model is not None:
+            damages = det_damages
             model_used = "det"
-            
-            # Retry detection with lower baseline confidence if needed
-            if len(damages) == 0 and self.min_confidence > 0.15:
-                logger.info(f"[M4] No detection boxes found at conf={self.min_confidence}. Retrying detection with fallback conf=0.15")
-                damages = self._analyze_with_det(image, conf=0.15)
+        else:
+            damages = []
+            model_used = "none"
 
-        # 3. Fall back to heuristic if both ML models found nothing
+        # 4. Fall back to heuristic if both ML models found nothing
         if len(damages) == 0:
             logger.warning("[M4] No boxes detected by ML models — using heuristic fallback")
             damages = self._analyze_heuristic(image)
@@ -349,20 +387,28 @@ class DamageAnalyzerEnhanced:
                 cls_name = DAMAGE_CLASSES[cls_id]
                 mask = masks[i]  # (H, W) binary mask
 
-                # Extract polygon from mask
-                polygon = self._mask_to_polygon(mask)
+                # Extract polygon directly from result.masks.xy if available, otherwise fallback
+                polygon_img = []
+                if result.masks.xy is not None and len(result.masks.xy) > i:
+                    poly_xy = result.masks.xy[i]
+                    if len(poly_xy) >= 3:
+                        pts = np.array(poly_xy, dtype=np.int32).reshape((-1, 1, 2))
+                        epsilon = 0.005 * cv2.arcLength(pts, True)
+                        approx = cv2.approxPolyDP(pts, epsilon, True)
+                        polygon_img = [(int(pt[0][0]), int(pt[0][1])) for pt in approx]
 
-                if polygon is None or len(polygon) < 3:
-                    continue
-
-                # Convert mask coords to image coords
-                mask_h, mask_w = mask.shape
-                img_h, img_w = image.shape[:2]
-                scale_x = img_w / mask_w
-                scale_y = img_h / mask_h
-                polygon_img = [
-                    (int(x * scale_x), int(y * scale_y)) for x, y in polygon
-                ]
+                if len(polygon_img) < 3:
+                    polygon = self._mask_to_polygon(mask)
+                    if polygon is not None and len(polygon) >= 3:
+                        mask_h, mask_w = mask.shape
+                        img_h, img_w = image.shape[:2]
+                        scale_x = img_w / mask_w
+                        scale_y = img_h / mask_h
+                        polygon_img = [
+                            (int(x * scale_x), int(y * scale_y)) for x, y in polygon
+                        ]
+                    else:
+                        continue
 
                 bbox = xyxy[i].tolist()
                 bbox = [int(v) for v in bbox]
@@ -370,10 +416,11 @@ class DamageAnalyzerEnhanced:
                 damages.append({
                     "damage_type": IRDAI_DAMAGE_TYPE.get(cls_name, cls_name),
                     "damage_class": cls_name,
+                    "raw_damage_class": cls_name,
                     "confidence": round(conf, 3),
                     "bounding_box": bbox,
                     "polygon": polygon_img,
-                    "mask_area_px": int(np.sum(mask > 0.5)),
+                    "mask_area_px": int(cv2.contourArea(np.array(polygon_img, dtype=np.int32))) if len(polygon_img) >= 3 else int(np.sum(mask > 0.5)),
                     "severity_score": DAMAGE_SEVERITY.get(cls_name, 0.5) * conf,
                     "part_name": "unknown",
                 })
@@ -414,22 +461,145 @@ class DamageAnalyzerEnhanced:
                 conf = float(confidences[i])
                 bbox = [int(v) for v in xyxy[i].tolist()]
 
-                # Generate approximate polygon from bbox
-                x1, y1, x2, y2 = bbox
-                polygon = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+                # Generate refined organic polygon from bbox
+                polygon = self._extract_refined_polygon(image, bbox, cls_name)
+                
+                # Calculate mask area from polygon
+                mask_area = int(cv2.contourArea(np.array(polygon, dtype=np.int32))) if len(polygon) >= 3 else 0
+                if mask_area == 0:
+                    x1, y1, x2, y2 = bbox
+                    mask_area = (x2 - x1) * (y2 - y1)
 
                 damages.append({
                     "damage_type": IRDAI_DAMAGE_TYPE.get(cls_name, cls_name),
                     "damage_class": cls_name,
+                    "raw_damage_class": raw_name,
                     "confidence": round(conf, 3),
                     "bounding_box": bbox,
                     "polygon": polygon,
-                    "mask_area_px": (x2 - x1) * (y2 - y1),
+                    "mask_area_px": mask_area,
                     "severity_score": DAMAGE_SEVERITY.get(cls_name, 0.5) * conf,
                     "part_name": "unknown",
                 })
 
         return damages
+
+    def _extract_refined_polygon(self, image: np.ndarray, bbox: List[int], damage_class: str) -> List[Tuple[int, int]]:
+        """
+        Extract a high-fidelity, organic-looking polygon mask inside a bounding box.
+        Uses padded crop to avoid border gradient artifacts, and filters individual contour
+        points near the borders rather than discarding entire contours.
+        Falls back to a smooth, premium organic ellipse if no distinct shape is resolved.
+        """
+        x1, y1, x2, y2 = map(int, bbox)
+        img_h, img_w = image.shape[:2]
+        
+        # Security boundaries check
+        x1 = max(0, min(x1, img_w - 1))
+        y1 = max(0, min(y1, img_h - 1))
+        x2 = max(0, min(x2, img_w))
+        y2 = max(0, min(y2, img_h))
+        w_orig, h_orig = x2 - x1, y2 - y1
+        
+        fallback_rect = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+        if w_orig < 5 or h_orig < 5:
+            return fallback_rect
+
+        try:
+            # Pad crop to avoid artificial edge detections on crop boundaries
+            pad = 15
+            x1_pad = max(0, x1 - pad)
+            y1_pad = max(0, y1 - pad)
+            x2_pad = min(img_w, x2 + pad)
+            y2_pad = min(img_h, y2 + pad)
+            
+            crop_padded = image[y1_pad:y2_pad, x1_pad:x2_pad]
+            gray = cv2.cvtColor(crop_padded, cv2.COLOR_BGR2GRAY)
+            
+            # Apply bilateral filter to smooth noise while keeping crisp damage details
+            blurred = cv2.bilateralFilter(gray, 9, 75, 75)
+            
+            # 1. Grayscale adaptive thresholding for shading
+            thresh_adaptive = cv2.adaptiveThreshold(
+                blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, 
+                cv2.THRESH_BINARY_INV, 15, 3
+            )
+            
+            # 2. Canny edge detection
+            edges = cv2.Canny(blurred, 30, 150)
+            
+            # Combine methods
+            combined = cv2.bitwise_or(thresh_adaptive, edges)
+            
+            # Apply morphological closing to bridge gaps
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+            closed_padded = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, kernel)
+            
+            # Crop back to the original bounding box size
+            y_start = y1 - y1_pad
+            y_end = y2 - y1_pad
+            x_start = x1 - x1_pad
+            x_end = x2 - x1_pad
+            closed = closed_padded[y_start:y_end, x_start:x_end]
+            
+            # Find contours inside original crop
+            contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            
+            # Scale edge tolerance to filter out points close to original crop boundaries
+            edge_tol = max(2, min(10, int(w_orig * 0.03), int(h_orig * 0.03)))
+            
+            all_pts = []
+            for cnt in contours:
+                area = cv2.contourArea(cnt)
+                if area < 30:  # Skip tiny noise points
+                    continue
+                    
+                # Exclude individual points that are on or near the crop boundaries
+                for pt in cnt.reshape(-1, 2):
+                    px, py = pt
+                    if px < edge_tol or py < edge_tol or px > (w_orig - edge_tol) or py > (h_orig - edge_tol):
+                        continue
+                    all_pts.append((px, py))
+                    
+            if len(all_pts) >= 6:
+                # Compute convex hull of the accumulated damage points
+                hull = cv2.convexHull(np.array(all_pts, dtype=np.int32))
+                
+                # Simplify to a clean polygon
+                epsilon = 0.012 * cv2.arcLength(hull, True)
+                approx = cv2.approxPolyDP(hull, epsilon, True)
+                
+                if len(approx) >= 3:
+                    # Verify the hull is reasonable in size (at least 4% of bounding box)
+                    hull_area = cv2.contourArea(approx)
+                    if hull_area >= (w_orig * h_orig * 0.04):
+                        polygon_img = []
+                        for pt in approx:
+                            px = int(pt[0][0] + x1)
+                            py = int(pt[0][1] + y1)
+                            polygon_img.append((px, py))
+                        return polygon_img
+        except Exception as e:
+            logger.warning(f"[M4] Refined contour extraction failed: {e}")
+
+        # Fallback: Generate a smooth, premium organic ellipse/oval polygon inside the bbox
+        try:
+            polygon_img = []
+            num_points = 16
+            center_x = x1 + w_orig / 2.0
+            center_y = y1 + h_orig / 2.0
+            rx = w_orig / 2.0 * 0.9  # slightly inset to fit inside the bbox border
+            ry = h_orig / 2.0 * 0.9
+            
+            for i in range(num_points):
+                angle = i * (2.0 * np.pi / num_points)
+                px = int(center_x + rx * np.cos(angle))
+                py = int(center_y + ry * np.sin(angle))
+                polygon_img.append((px, py))
+            return polygon_img
+        except Exception:
+            return fallback_rect
+
 
     # ── Heuristic fallback ──────────────────────────────────────────────────
 
@@ -460,6 +630,7 @@ class DamageAnalyzerEnhanced:
             damages.append({
                 "damage_type": "scratch",
                 "damage_class": "scratch",
+                "raw_damage_class": "scratch",
                 "confidence": 0.35,
                 "bounding_box": [x, y, x + bw, y + bh],
                 "polygon": polygon,
@@ -490,10 +661,7 @@ class DamageAnalyzerEnhanced:
         epsilon = 0.01 * cv2.arcLength(largest, True)
         approx = cv2.approxPolyDP(largest, epsilon, True)
         polygon = [(int(pt[0][0]), int(pt[0][1])) for pt in approx]
-
         return polygon if len(polygon) >= 3 else None
-
-    # ── Part assignment ─────────────────────────────────────────────────────
 
     def _normalize_polygon(self, poly) -> Optional[List[Tuple[int, int]]]:
         """Convert polygons from M3/M4 formats (nested or flat lists) to a clean List[Tuple[int, int]]."""
@@ -515,6 +683,8 @@ class DamageAnalyzerEnhanced:
             logger.warning(f"[M4] Failed to normalize polygon: {e}")
             return None
 
+    # ── Part assignment ─────────────────────────────────────────────────────
+
     def _assign_parts_to_damages(
         self,
         damages: List[Dict],
@@ -523,68 +693,156 @@ class DamageAnalyzerEnhanced:
     ) -> List[Dict]:
         """Associate each damage with the nearest vehicle part from M3 and clip damage mask to part mask."""
         if not parts:
+            for damage in damages:
+                raw_cls = damage.get("raw_damage_class")
+                if raw_cls and raw_cls in IMPLIED_PART_CAT:
+                    damage["part_name"] = IMPLIED_PART_CAT[raw_cls]
+                else:
+                    damage["part_name"] = "vehicle_body"
             return damages
 
         h, w = img_shape if img_shape is not None else (None, None)
         for damage in damages:
-            dmg_center = self._bbox_center(damage.get("bounding_box", []))
+            raw_cls = damage.get("raw_damage_class")
+            pb = damage.get("bounding_box", [])
+            dmg_center = None
+            if pb and len(pb) >= 4:
+                dmg_center = ((pb[0] + pb[2]) // 2, (pb[1] + pb[3]) // 2)
             if dmg_center is None:
                 continue
+
+            implied_cat = IMPLIED_PART_CAT.get(raw_cls) if raw_cls else None
+            
+            candidates = []
+            has_implied_match = False
+            if implied_cat:
+                for part in parts:
+                    p_name = part.get("name", "").lower()
+                    match = False
+                    if implied_cat == "door" and "door" in p_name:
+                        match = True
+                    elif implied_cat == "fender" and "fender" in p_name:
+                        match = True
+                    elif implied_cat == "headlight" and "headlight" in p_name:
+                        match = True
+                    elif implied_cat == "taillight" and "taillight" in p_name:
+                        match = True
+                    elif implied_cat == "mirror" and "mirror" in p_name:
+                        match = True
+                    elif implied_cat == "windshield" and "windshield" in p_name:
+                        match = True
+                    elif implied_cat == "rear_window" and "rear_window" in p_name:
+                        match = True
+                    elif implied_cat == "hood" and "hood" in p_name:
+                        match = True
+                    elif implied_cat == "trunk" and "trunk" in p_name:
+                        match = True
+                    elif implied_cat == "front_bumper" and "front_bumper" in p_name:
+                        match = True
+                    elif implied_cat == "rear_bumper" and "rear_bumper" in p_name:
+                        match = True
+                    elif implied_cat == "roof" and "roof" in p_name:
+                        match = True
+                    
+                    if match:
+                        candidates.append(part)
+                
+                if candidates:
+                    has_implied_match = True
+
+            # If we have an implied part but M3 missed it entirely, assign it directly
+            if implied_cat and not has_implied_match:
+                damage["part_name"] = implied_cat
+                continue
+
+            # If no implied category, filter by semantic compatibility
+            if not candidates:
+                dmg_class = damage.get("damage_class")
+                for part in parts:
+                    p_name = part.get("name", "").lower()
+                    compatible = True
+                    
+                    if dmg_class in ["dent", "paint-damage"]:
+                        if p_name in GLASS_PARTS or "wheel" in p_name or "mirror" in p_name or "light" in p_name:
+                            compatible = False
+                    elif dmg_class == "windscreen-damage":
+                        if p_name not in GLASS_PARTS:
+                            compatible = False
+                    
+                    if compatible:
+                        candidates.append(part)
+                        
+            # If no compatible parts detected, use all parts as fallback
+            if not candidates:
+                candidates = parts
 
             best_part = None
             best_part_poly = None
             best_overlap = -1.0
-
-            for part in parts:
+            
+            for part in candidates:
                 part_name = part.get("name", "")
                 part_polygon = part.get("polygon")
-                part_polygon_norm = self._normalize_polygon(part_polygon)
-
-                # Check if damage center is inside part polygon
-                if part_polygon_norm and len(part_polygon_norm) >= 3:
-                    pts = np.array(part_polygon_norm, dtype=np.int32)
-                    inside = cv2.pointPolygonTest(
-                        pts, (float(dmg_center[0]), float(dmg_center[1])), False
-                    )
+                
+                part_poly_norm = self._normalize_polygon(part_polygon)
+                if part_poly_norm and len(part_poly_norm) >= 3:
+                    pts = np.array(part_poly_norm, dtype=np.int32)
+                    inside = cv2.pointPolygonTest(pts, (float(dmg_center[0]), float(dmg_center[1])), False)
                     if inside >= 0:
-                        # Compute overlap score
-                        overlap = self._compute_overlap(
-                            damage.get("bounding_box", []), part.get("bounding_box", [])
-                        )
+                        overlap = self._compute_overlap(damage.get("bounding_box", []), part.get("bounding_box", []))
                         if overlap > best_overlap:
                             best_overlap = overlap
                             best_part = part_name
                             best_part_poly = part_polygon
                 else:
-                    # Fallback: bbox overlap
-                    overlap = self._compute_overlap(
-                        damage.get("bounding_box", []), part.get("bounding_box", [])
-                    )
+                    overlap = self._compute_overlap(damage.get("bounding_box", []), part.get("bounding_box", []))
                     if overlap > best_overlap:
                         best_overlap = overlap
                         best_part = part_name
                         best_part_poly = None
 
-            # Last resort: assign to closest part by center distance if no overlap found
             if best_part is None:
-                closest_name = "unknown"
                 min_dist = float("inf")
-                for part in parts:
+                best_part_candidate = None
+                best_part_poly_candidate = None
+                dmg_bbox = damage.get("bounding_box", [])
+                
+                for part in candidates:
+                    part_bbox = part.get("bounding_box", [])
+                    overlap = self._compute_overlap(dmg_bbox, part_bbox)
+                    
                     pc = part.get("center")
-                    if pc is None:
-                        pb = part.get("bounding_box", [])
-                        if pb and len(pb) >= 4:
-                            pc = ((pb[0] + pb[2]) // 2, (pb[1] + pb[3]) // 2)
+                    if pc is None and part_bbox and len(part_bbox) >= 4:
+                        pc = ((part_bbox[0] + part_bbox[2]) // 2, (part_bbox[1] + part_bbox[3]) // 2)
+                    
                     if pc is None:
                         continue
+                        
                     dist = ((dmg_center[0] - pc[0]) ** 2 + (dmg_center[1] - pc[1]) ** 2) ** 0.5
-                    if dist < min_dist:
-                        min_dist = dist
-                        closest_name = part.get("name", "unknown")
-                        best_part_poly = part.get("polygon")
-                best_part = closest_name
+                    
+                    # Proximity filter: only associate if they overlap or are within 250px
+                    if overlap > 0 or dist < 250:
+                        if dist < min_dist:
+                            min_dist = dist
+                            best_part_candidate = part.get("name")
+                            best_part_poly_candidate = part.get("polygon")
+                            
+                best_part = best_part_candidate
+                best_part_poly = best_part_poly_candidate
 
-            damage["part_name"] = best_part or "unknown"
+            if best_part:
+                dmg_class = damage.get("damage_class")
+                # Enforce compatibility check even on best selected part
+                if dmg_class in ["dent", "paint-damage"] and best_part in GLASS_PARTS:
+                    best_part = implied_cat or "door"
+                    best_part_poly = None
+                elif dmg_class == "windscreen-damage" and best_part not in GLASS_PARTS:
+                    best_part = implied_cat or "windshield"
+                    best_part_poly = None
+                damage["part_name"] = best_part
+            else:
+                damage["part_name"] = implied_cat or "vehicle_body"
+                best_part_poly = None
 
             # Perform polygon intersection clipping if shape is known
             if h is not None and w is not None and best_part_poly:
@@ -746,6 +1004,81 @@ class DamageAnalyzerEnhanced:
             cls = d.get("damage_class", "unknown")
             counts[cls] = counts.get(cls, 0) + 1
         return counts
+
+    def _calculate_iou(self, boxA: List[int], boxB: List[int]) -> float:
+        """Calculate Intersection-over-Union (IoU) of two bounding boxes."""
+        xA = max(boxA[0], boxB[0])
+        yA = max(boxA[1], boxB[1])
+        xB = min(boxA[2], boxB[2])
+        yB = min(boxA[3], boxB[3])
+
+        interArea = max(0, xB - xA) * max(0, yB - yA)
+        boxAArea = (boxA[2] - boxA[0]) * (boxA[3] - boxA[1])
+        boxBArea = (boxB[2] - boxB[0]) * (boxB[3] - boxB[1])
+
+        if boxAArea + boxBArea - interArea == 0:
+            return 0.0
+
+        return interArea / float(boxAArea + boxBArea - interArea)
+
+    def _merge_damages(self, seg_damages: List[Dict], det_damages: List[Dict]) -> List[Dict]:
+        """
+        Merge segmentation damages and detection damages.
+        - If a seg box and det box overlap significantly (IoU >= 0.35):
+          - Merge them: keep the seg polygon/mask, but use the higher confidence class/details.
+        - If a det box has no match, keep it as a box-based damage.
+        - If a seg box has no match, keep it as a polygon-based damage.
+        """
+        if not seg_damages:
+            return det_damages
+        if not det_damages:
+            return seg_damages
+
+        merged = []
+        matched_det_indices = set()
+
+        for seg_dmg in seg_damages:
+            best_iou = 0.0
+            best_det_idx = -1
+            seg_bbox = seg_dmg["bounding_box"]
+
+            for idx, det_dmg in enumerate(det_damages):
+                if idx in matched_det_indices:
+                    continue
+                det_bbox = det_dmg["bounding_box"]
+                iou = self._calculate_iou(seg_bbox, det_bbox)
+                if iou > best_iou:
+                    best_iou = iou
+                    best_det_idx = idx
+
+            # If there is a significant overlap, merge them
+            if best_iou >= 0.35:
+                matched_det_indices.add(best_det_idx)
+                det_dmg = det_damages[best_det_idx]
+                
+                # Keep seg polygon and mask area
+                merged_dmg = seg_dmg.copy()
+                
+                # If detection model is more confident, or if the seg model predicted a generic class and det model predicted a specific class
+                if det_dmg["confidence"] > seg_dmg["confidence"]:
+                    merged_dmg["damage_type"] = det_dmg["damage_type"]
+                    merged_dmg["damage_class"] = det_dmg["damage_class"]
+                    merged_dmg["raw_damage_class"] = det_dmg["raw_damage_class"]
+                    merged_dmg["confidence"] = det_dmg["confidence"]
+                    # Recalculate severity score
+                    cls_name = det_dmg["damage_class"]
+                    merged_dmg["severity_score"] = DAMAGE_SEVERITY.get(cls_name, 0.5) * det_dmg["confidence"]
+                
+                merged.append(merged_dmg)
+            else:
+                merged.append(seg_dmg)
+
+        # Add remaining detection damages that were not matched
+        for idx, det_dmg in enumerate(det_damages):
+            if idx not in matched_det_indices:
+                merged.append(det_dmg)
+
+        return merged
 
     def _map_14class_to_7class(self, raw_name: str) -> Optional[str]:
         """Map 14-class pretrained model names to 7-class canonical names."""

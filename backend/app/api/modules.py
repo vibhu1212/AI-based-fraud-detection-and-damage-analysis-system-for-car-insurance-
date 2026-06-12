@@ -359,13 +359,19 @@ def _run_m4(data: bytes) -> dict:
 
         color = damage_colors.get(damage_class, default_color)
 
-        # Draw polygon mask (filled semi-transparent)
+        # Draw polygon mask (filled semi-transparent with glowing borders)
         if polygon and len(polygon) >= 3:
             pts = np.array(polygon, dtype=np.int32).reshape((-1, 1, 2))
             overlay_temp = overlay.copy()
             cv2.fillPoly(overlay_temp, [pts], color)
-            cv2.addWeighted(overlay_temp, 0.25, overlay, 0.75, 0, overlay)
-            cv2.polylines(overlay, [pts], isClosed=True, color=color, thickness=2)
+            # 30% fill opacity
+            cv2.addWeighted(overlay_temp, 0.30, overlay, 0.70, 0, overlay)
+            
+            # Glowing neon borders
+            glow = overlay.copy()
+            cv2.polylines(glow, [pts], isClosed=True, color=color, thickness=6, lineType=cv2.LINE_AA)
+            cv2.addWeighted(glow, 0.40, overlay, 0.60, 0, overlay)
+            cv2.polylines(overlay, [pts], isClosed=True, color=color, thickness=2, lineType=cv2.LINE_AA)
 
             # Label at polygon centroid
             M = cv2.moments(pts)
@@ -383,31 +389,49 @@ def _run_m4(data: bytes) -> dict:
             x1, y1, x2, y2 = map(int, bbox)
             overlay_temp = overlay.copy()
             cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
-            cv2.addWeighted(overlay_temp, 0.2, overlay, 0.8, 0, overlay)
-            cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2)
+            cv2.addWeighted(overlay_temp, 0.25, overlay, 0.75, 0, overlay)
+            
+            # Glowing fallback bbox borders
+            glow = overlay.copy()
+            cv2.rectangle(glow, (x1, y1), (x2, y2), color, 6, lineType=cv2.LINE_AA)
+            cv2.addWeighted(glow, 0.40, overlay, 0.60, 0, overlay)
+            cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2, lineType=cv2.LINE_AA)
+            
             cx = (x1 + x2) // 2
             cy = (y1 + y2) // 2
         else:
             continue
 
-        # Draw label
-        label = f"#{idx+1} {dmg_type}"
-        label2 = f"{confidence:.0%} | {part_name}"
-        font_scale = 0.45
-
-        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 1)
-        lx = max(0, min(cx - tw // 2, overlay.shape[1] - tw - 4))
-        ly = max(th + 4, cy - 10)
-        cv2.rectangle(overlay, (lx, ly - th - 4), (lx + tw + 4, ly + 2), color, -1)
-        cv2.putText(overlay, label, (lx + 2, ly - 2),
-                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 1)
-
-        (tw2, th2), _ = cv2.getTextSize(label2, cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, 1)
-        lx2 = max(0, min(cx - tw2 // 2, overlay.shape[1] - tw2 - 4))
-        ly2 = ly + 4
-        cv2.rectangle(overlay, (lx2, ly2), (lx2 + tw2 + 4, ly2 + th2 + 6), color, -1)
-        cv2.putText(overlay, label2, (lx2 + 2, ly2 + th2 + 3),
-                    cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, (255, 255, 255), 1)
+        # Draw unified glassmorphic tag
+        dmg_title = dmg_type.replace('_', ' ').replace('-', ' ').title()
+        part_title = part_name.replace('_', ' ').replace('-', ' ').title()
+        full_label = f"#{idx+1} {dmg_title} ({confidence:.0%}) | {part_title}"
+        font_scale = 0.42
+        font_thickness = 1
+        
+        (tw, th), baseline = cv2.getTextSize(full_label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thickness)
+        
+        # Position tag centered above centroid
+        lx = cx - tw // 2
+        ly = cy - 5
+        
+        # Keep inside image bounds
+        h_img, w_img = overlay.shape[:2]
+        lx = max(15, min(lx, w_img - tw - 15))
+        ly = max(th + 15, min(ly, h_img - 15))
+        
+        # Semi-transparent dark background (75% opacity)
+        bg_rect = overlay.copy()
+        cv2.rectangle(bg_rect, (lx - 8, ly - th - 6), (lx + tw + 8, ly + baseline + 4), (18, 18, 18), -1)
+        cv2.addWeighted(bg_rect, 0.75, overlay, 0.25, 0, overlay)
+        
+        # Border and vertical indicator line
+        cv2.rectangle(overlay, (lx - 8, ly - th - 6), (lx + tw + 8, ly + baseline + 4), color, 1, lineType=cv2.LINE_AA)
+        cv2.rectangle(overlay, (lx - 8, ly - th - 6), (lx - 5, ly + baseline + 4), color, -1)
+        
+        # White text
+        cv2.putText(overlay, full_label, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX,
+                    font_scale, (255, 255, 255), font_thickness, lineType=cv2.LINE_AA)
 
     # Header bar with severity info
     h, w = overlay.shape[:2]
