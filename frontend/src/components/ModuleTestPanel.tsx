@@ -400,17 +400,17 @@ function M5DepthRenderer({ out, preview }: { out: Record<string, unknown>; previ
 
 
 // ── M6 Cost Renderer ───────────────────────────────────────────────
-function M6CostRenderer({ out }: { out: any }) {
-  const summary   = (out.summary ?? {}) as any
-  const lineItems = (out.line_items ?? []) as any[]
-  const vehicle   = (out.vehicle ?? {}) as any
+function M6CostRenderer({ out }: { out: Record<string, unknown> }) {
+  const summary   = (out.summary ?? {}) as Record<string, unknown>
+  const lineItems = (out.line_items ?? []) as Array<Record<string, unknown>>
+  const vehicle   = (out.vehicle ?? {}) as Record<string, unknown>
 
   const grandTotal  = Number(summary.grand_total_with_gst ?? 0)
   const totalGst    = Number(summary.total_gst ?? 0)
   const totalDep    = Number(summary.total_depreciation ?? 0)
   const settlement  = Number(summary.total_settlement_estimate ?? 0)
   const depthAdj    = summary.depth_adjusted as boolean ?? false
-  const severity    = out.overall_severity as string ?? 'N/A'
+  const severity    = String(out.overall_severity ?? 'N/A')
   const sevScore    = Number(out.severity_score ?? 0)
   const dmgCount    = Number(out.damages_detected ?? 0)
 
@@ -419,7 +419,7 @@ function M6CostRenderer({ out }: { out: any }) {
       {/* Header badges */}
       <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span className="status-badge ready"><span className="status-dot" /> Cost Estimation Complete</span>
-        {depthAdj && (
+        {Boolean(depthAdj) && (
           <span style={{ fontSize: 11, background: 'rgba(6,182,212,0.12)', color: 'var(--accent-cyan)', padding: '3px 10px', borderRadius: 12, fontWeight: 600 }}>
             🔬 Depth-Adjusted
           </span>
@@ -551,7 +551,7 @@ function M6CostRenderer({ out }: { out: any }) {
         </div>
       )}
 
-      {out.overlay_image_b64 && (
+      {Boolean(out.overlay_image_b64) && (
         <div style={{ padding: '0 20px 20px', borderTop: '1px solid var(--border)' }}>
           <div style={{ fontSize: 13, fontWeight: 700, margin: '16px 0 12px', color: 'var(--text-secondary)' }}>
             🔍 Annotated Damages Preview
@@ -715,8 +715,13 @@ export default function ModuleTestPanel({ module }: Props) {
                 <img src={src} alt={`Upload ${i + 1}`} />
                 <button
                   aria-label="Remove image"
+                  aria-disabled={isProcessing}
                   onClick={(e) => {
                     e.stopPropagation()
+                    if (isProcessing) {
+                      e.preventDefault()
+                      return
+                    }
                     setImages(prev => prev.filter((_, idx) => idx !== i))
                     setPreviews(prev => prev.filter((_, idx) => idx !== i))
                     setResults(prev => prev.filter((_, idx) => idx !== i))
@@ -725,10 +730,11 @@ export default function ModuleTestPanel({ module }: Props) {
                     position: 'absolute', top: 4, right: 4,
                     background: 'rgba(0,0,0,0.65)', color: '#fff',
                     border: 'none', borderRadius: '50%',
-                    width: 22, height: 22, cursor: 'pointer',
+                    width: 22, height: 22, cursor: isProcessing ? 'not-allowed' : 'pointer',
+                    opacity: isProcessing ? 0.5 : 1,
                     fontSize: 13, lineHeight: '22px', textAlign: 'center', padding: 0,
                   }}
-                  title="Remove image"
+                  title={isProcessing ? "Cannot remove images while processing" : "Remove image"}
                 >✕</button>
               </div>
             ))}
