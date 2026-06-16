@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy.orm import Session, joinedload, selectinload, contains_eager
-from sqlalchemy import desc, case
+from sqlalchemy import desc, case, func
 from typing import List, Optional, Any
 from datetime import datetime, timedelta
 from app.models.base import get_db
@@ -1043,29 +1043,27 @@ async def get_surveyor_overview(
                 pass
         return q
 
-    # Base query for stats (lightweight, no eager loading)
-    stats_query = db.query(Claim.status, Claim.submitted_at, Claim.reviewed_at).filter(
-        Claim.reviewed_at.isnot(None)
-    )
-    stats_query = apply_filters(stats_query)
-
-    all_claims_stats = stats_query.all()
-    total = len(all_claims_stats)
+    # ⚡ Bolt Optimization: Calculate status counts AND average processing time directly in the database.
+    # This prevents an N+1 style bottleneck where O(N) records are fetched into memory
+    # just to compute simple aggregates using Python loops, drastically reducing memory bloat.
+    stats_agg_query = db.query(
+        func.count().label('total'),
+        func.sum(case((Claim.status == ClaimStatus.APPROVED, 1), else_=0)).label('approved_count'),
+        func.sum(case((Claim.status == ClaimStatus.REJECTED, 1), else_=0)).label('rejected_count'),
+        func.sum(case((Claim.status == ClaimStatus.NEEDS_MORE_INFO, 1), else_=0)).label('needs_info_count'),
+        (func.avg(func.julianday(Claim.reviewed_at) - func.julianday(Claim.submitted_at)) * 24).label('avg_processing_time')
+    ).filter(Claim.reviewed_at.isnot(None))
+    stats_agg_query = apply_filters(stats_agg_query)
     
-    # Calculate statistics
-    approved_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.APPROVED)
-    rejected_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.REJECTED)
-    needs_info_count = sum(1 for c in all_claims_stats if c.status == ClaimStatus.NEEDS_MORE_INFO)
+    agg_result = stats_agg_query.first()
+    total = agg_result.total or 0 if agg_result else 0
+    approved_count = int(agg_result.approved_count or 0) if agg_result else 0
+    rejected_count = int(agg_result.rejected_count or 0) if agg_result else 0
+    needs_info_count = int(agg_result.needs_info_count or 0) if agg_result else 0
+    avg_processing_time = float(agg_result.avg_processing_time or 0.0) if agg_result else 0.0
     
     approval_rate: float = float((approved_count / total * 100) if total > 0 else 0.0)
     
-    processing_times = []
-    for c in all_claims_stats:
-        if c.submitted_at and c.reviewed_at:
-            diff = (c.reviewed_at - c.submitted_at).total_seconds() / 3600
-            processing_times.append(diff)
-
-    avg_processing_time: float = float(sum(processing_times) / len(processing_times) if processing_times else 0.0)
     stats = OverviewStats(
         total_handled=total,
         approved_count=approved_count,
