@@ -12,3 +12,8 @@
 **Vulnerability:** Global monkey-patching of torch.load to force weights_only=False exposed the application to arbitrary code execution.
 **Learning:** YOLOv8 compatibility workarounds can introduce critical security risks by disabling default PyTorch security features.
 **Prevention:** Never monkey-patch core deserialization functions to disable safety parameters. Always load PyTorch models with weights_only=True.
+
+## 2024-06-17 - Enforce weights_only=True for torch.load
+**Vulnerability:** Insecure deserialization via `torch.load()` without `weights_only=True` allows arbitrary code execution.
+**Learning:** PyTorch models loaded without `weights_only=True` are vulnerable to CWE-502. The codebase must enforce this parameter for all `torch.load` calls.
+**Prevention:** Always use `weights_only=True` when loading PyTorch models to prevent malicious code execution.
