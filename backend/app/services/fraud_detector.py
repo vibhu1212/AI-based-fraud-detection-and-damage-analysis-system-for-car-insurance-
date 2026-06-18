@@ -147,7 +147,8 @@ class FraudDetector:
                 try:
                     model = torch.jit.load(str(candidate), map_location="cpu")
                 except Exception:
-                    state = torch.load(str(candidate), map_location="cpu")
+                    # 🛡️ Sentinel: Enforce weights_only=True to prevent arbitrary code execution (CWE-502)
+                    state = torch.load(str(candidate), map_location="cpu", weights_only=True)
                     if isinstance(state, dict):
                         state_dict = state.get("state_dict", state.get("model_state_dict", state))
                         class_to_idx = state.get("class_to_idx", {}) if isinstance(state.get("class_to_idx"), dict) else {}
