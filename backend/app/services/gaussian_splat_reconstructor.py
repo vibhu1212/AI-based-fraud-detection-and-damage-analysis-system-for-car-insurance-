@@ -287,7 +287,8 @@ class GaussianSplatReconstructor:
             if not ckpt_files:
                 return None
 
-            ckpt = torch.load(str(ckpt_files[-1]), map_location="cpu")
+            # 🛡️ Sentinel: Enforce weights_only=True to prevent arbitrary code execution (CWE-502)
+            ckpt = torch.load(str(ckpt_files[-1]), map_location="cpu", weights_only=True)
             # Splatfacto stores means as "gauss_params.means"
             state = ckpt.get("pipeline", ckpt)
             means = None
