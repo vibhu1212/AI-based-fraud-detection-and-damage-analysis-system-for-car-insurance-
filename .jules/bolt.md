@@ -29,3 +29,7 @@
 ## 2025-05-31 - Safe Parameter Chunking and Dictionary Type Mismatch on UUIDs
 **Learning:** When separating heavy eager-loaded query relationships (`selectinload`) into targeted standalone secondary queries, using `.in_(list_of_ids)` can crash the database if the array exceeds SQL maximum variable limits. Additionally, when using dictionary mappings to reconstruct relationships (e.g., `map[id] = data`), SQLAlchemy might return UUID objects which fail strict equality lookups when queried using string representations (`map.get(str(id))`).
 **Action:** Always batch arrays into chunks (e.g., 500) before passing them to `.in_()`, and explicitly cast identifier keys (like UUIDs) to strings upon dictionary insertion to guarantee reliable lookups.
+
+## 2025-06-16 - Memory Bloat from Computing Aggregates in Python
+**Learning:** Fetching all historical records into memory (`query.all()`) just to compute summary statistics (counts) using Python loops causes severe memory bloat and CPU overhead as tables grow, severely degrading endpoint performance.
+**Action:** Always compute aggregate statistics directly in the database using SQL functions (`func.count`, `func.sum`, and `case` statements) rather than iterating over full recordsets in memory.
