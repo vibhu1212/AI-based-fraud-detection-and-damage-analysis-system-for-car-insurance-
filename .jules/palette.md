@@ -9,3 +9,6 @@
 ## 2025-06-07 - Accessible Tooltips on Disabled Buttons
 **Learning:** Using the native HTML `disabled` attribute on buttons blocks pointer events, which prevents tooltips (via the `title` attribute) from displaying, frustrating users trying to understand why a button is disabled.
 **Action:** Use `aria-disabled={true}` and manually prevent default actions in the `onClick` handler. Apply disabled visual styling via `[aria-disabled="true"]` in CSS.
+## 2026-06-19 - Prevent state desynchronization during async tasks
+**Learning:** Disabling inline actions (like removing an image) during async batch operations prevents silent state desynchronization with backend indices. However, using the native `disabled` attribute blocks pointer events, breaking tooltips that explain *why* the button is disabled.
+**Action:** Use `aria-disabled={true}` along with an explanatory `title` and manually prevent the action in the click handler (via `e.preventDefault()`).
