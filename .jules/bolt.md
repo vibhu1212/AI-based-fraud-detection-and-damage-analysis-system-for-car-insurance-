@@ -33,3 +33,7 @@
 ## 2025-06-16 - Memory Bloat from Computing Aggregates in Python
 **Learning:** Fetching all historical records into memory (`query.all()`) just to compute summary statistics (counts) using Python loops causes severe memory bloat and CPU overhead as tables grow, severely degrading endpoint performance.
 **Action:** Always compute aggregate statistics directly in the database using SQL functions (`func.count`, `func.sum`, and `case` statements) rather than iterating over full recordsets in memory.
+
+## 2025-06-25 - N+1 Query on Actor in Audit Trails
+**Learning:** In endpoints returning audit logs, accessing `event.actor.name` in a Python loop without eager loading the `actor` relationship creates an N+1 query problem, fetching each user individually.
+**Action:** Use `.options(joinedload(AuditEvent.actor))` on the query to batch fetch all actors in one single query. Be sure to apply it after `.count()` for paginated endpoints to avoid overhead during the count query.
