@@ -213,7 +213,8 @@ def get_epoch_from_checkpoint(ckpt_path):
     """Read last epoch number from checkpoint."""
     try:
         import torch
-        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        # 🛡️ Sentinel: Enforce weights_only=True to prevent arbitrary code execution (CWE-502)
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
         return int(ckpt.get("epoch", -1))
     except Exception as e:
         print(f"Could not read epoch: {e}")

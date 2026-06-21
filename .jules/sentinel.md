@@ -12,3 +12,7 @@
 **Vulnerability:** Global monkey-patching of torch.load to force weights_only=False exposed the application to arbitrary code execution.
 **Learning:** YOLOv8 compatibility workarounds can introduce critical security risks by disabling default PyTorch security features.
 **Prevention:** Never monkey-patch core deserialization functions to disable safety parameters. Always load PyTorch models with weights_only=True.
+## 2024-06-21 - Insecure PyTorch Model Loading
+**Vulnerability:** Found `torch.load` using `weights_only=False` in `train_m4_local.py`, which can lead to arbitrary code execution (CWE-502).
+**Learning:** The `torch.load` function requires `weights_only=True` to prevent malicious payloads from executing. Even in training scripts, untrusted checkpoints can be loaded.
+**Prevention:** Always enforce `weights_only=True` when loading PyTorch models using `torch.load`.
