@@ -18,8 +18,8 @@ interface ModuleInfo {
 const MODULES: ModuleInfo[] = [
   { id: 'M0', name: 'Privacy & Quality Gate', icon: '🔒', description: 'Image quality + PII masking (YOLO11 + OCR validation)', buildType: 'Custom + Fine-tuned', track: 'Both' },
   { id: 'M1', name: 'Fraud Detection', icon: '🕵️', description: 'Deepfake/tamper detection + EXIF forensics', buildType: 'From Scratch', track: 'Deep' },
-  { id: 'M2', name: 'Vehicle Identification', icon: '🚗', description: 'Indian make/model/year (200+ models)', buildType: 'Fine-tuned SOTA', track: 'Both' },
-  { id: 'M3', name: 'Part Segmentation', icon: '🏷️', description: 'Door/bumper/hood/fender segmentation', buildType: 'Fine-tuned SOTA', track: 'Deep' },
+  { id: 'M2', name: 'Vehicle Identification', icon: '🚗', description: 'Indian make/model/year (200+ models)', buildType: 'Fine-tuned Benchmark', track: 'Both' },
+  { id: 'M3', name: 'Part Segmentation', icon: '🏷️', description: 'Door/bumper/hood/fender segmentation', buildType: 'Fine-tuned Benchmark', track: 'Deep' },
   { id: 'M4', name: 'Damage Analysis', icon: '🔬', description: 'Dual-model: Mask R-CNN vs Custom UNet', buildType: 'Both (Benchmarked)', track: 'Both' },
   { id: 'M5', name: '3D Depth Estimation', icon: '🌐', description: 'NeRF/3DGS multi-view or monocular depth', buildType: 'Existing + Custom', track: 'Deep' },
   { id: 'M6', name: 'ICVE Pricing', icon: '💰', description: 'Rule-based cost engine (zero AI)', buildType: 'Custom Built', track: 'Both' },
@@ -44,7 +44,7 @@ function App() {
   const renderContent = () => {
     switch (currentView) {
       case 'overview':
-        return <OverviewDashboard modules={MODULES} onModuleSelect={handleModuleSelect} />
+          return <OverviewDashboard modules={MODULES} onModuleSelect={handleModuleSelect} />
       case 'module':
         return <ModuleTestPanel module={MODULES.find(m => m.id === selectedModule)!} />
       case 'pipeline':
@@ -97,7 +97,7 @@ function App() {
           onKeyDown={(e) => handleKeyDown(e, () => setCurrentView('benchmark'))}
         >
           <span className="module-icon">📈</span>
-          Benchmark (SOTA vs Scratch)
+          Benchmark (Benchmark vs Scratch)
         </div>
 
         {/* Module List */}

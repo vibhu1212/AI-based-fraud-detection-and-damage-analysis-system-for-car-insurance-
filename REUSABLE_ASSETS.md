@@ -16,7 +16,7 @@ These models map directly to the pipeline modules and can be reused independentl
   - Reusable Use Case: Automated vehicle classification (Make/Model/Year) for cataloging or inventory purposes.
 - **M4: Damage Detection Dual Model Engine**
   - Path: `backend/app/modules/m4_damage/`
-  - Reusable Use Case: Benchmarking setup to compare from-scratch ML models vs SOTA (Mask R-CNN).
+  - Reusable Use Case: Benchmarking setup to compare from-scratch ML models vs benchmark Mask R-CNN model.
 
 ## 2. Infrastructure & Utility Modules
 - **FastAPI Backend Framework**
@@ -24,7 +24,7 @@ These models map directly to the pipeline modules and can be reused independentl
   - Description: Standardized implementation of REST endpoints, dependency injection, and Pydantic schemas.
 - **RAG Preprocessing Scripts**
   - Path: `scripts/rag/`
-  - Description: Tools to embed policy documents into `pgvector` for citation-backed AI output.
+  - Description: Tools to parse and index policy documents into local database structures for citation-backed AI output.
 
 ## 3. Frontend Dashboard Components
 - **Module Test Runner Interface**
@@ -34,7 +34,7 @@ These models map directly to the pipeline modules and can be reused independentl
   - Path: `frontend/src/components/DamageVisualizer.tsx`
   - Description: Highlighting segmentation maps (e.g., bumpers, dents) interactively over an uploaded image.
 
-## 4. Datasets & DVC Configurations
+## 4. Datasets & Configurations
 - **Indian Vehicle Dataset (Annotated)**
   - Reusable Use Case: Curated training dataset containing >200 models with varied backgrounds (Requires specific repo access).
 - **Pricing rules & Labor Matrices**

@@ -65,8 +65,8 @@ export default function BenchmarkView() {
   return (
     <div className="module-test-panel">
       <div className="page-header">
-        <h2>📈 SOTA vs Scratch Benchmark</h2>
-        <p>Head-to-head comparison: Mask R-CNN (fine-tuned SOTA) vs Custom UNet + Attention (from scratch)</p>
+        <h2>📈 Benchmark vs Scratch Comparison</h2>
+        <p>Head-to-head comparison: Mask R-CNN (fine-tuned benchmark) vs Custom UNet + Attention (from scratch)</p>
       </div>
 
       <div className="card" style={{ borderColor: '#f59e0b', background: 'rgba(245,158,11,0.05)' }}>
@@ -90,7 +90,7 @@ export default function BenchmarkView() {
             }}
             aria-disabled={isRunning}
             aria-busy={isRunning}
-            title={isRunning ? "Benchmark is currently running" : "Run the SOTA vs Scratch benchmark"}
+            title={isRunning ? "Comparison is currently running" : "Run the Benchmark vs Scratch comparison"}
           >
             {isRunning ? (
               <><span className="loading-spinner" /> Running Benchmark...</>
@@ -112,7 +112,7 @@ export default function BenchmarkView() {
             <label htmlFor="consensus-method-select">Consensus Method</label>
             <select id="consensus-method-select" value={consensusMethod} onChange={e => setConsensusMethod(e.target.value)}>
               <option value="ensemble">Ensemble (Weighted Avg)</option>
-              <option value="sota_priority">SOTA Priority</option>
+              <option value="sota_priority">Benchmark Priority</option>
               <option value="scratch_priority">Scratch Priority</option>
               <option value="best_confidence">Best Confidence</option>
             </select>
@@ -131,7 +131,7 @@ export default function BenchmarkView() {
       {/* Side-by-Side Comparison */}
       <div className="benchmark-comparison">
         <div className="benchmark-column sota">
-          <h4>🏆 SOTA Path — Mask R-CNN</h4>
+          <h4>🏆 Benchmark Path — Mask R-CNN</h4>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
             Fine-tuned on CarDD + Custom annotated dataset
           </p>
@@ -179,8 +179,8 @@ export default function BenchmarkView() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                       <span style={{ fontSize: 13, fontWeight: 600 }}>{r.cls}</span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        SOTA: {(r.sota * 100).toFixed(1)}% · Scratch: {(r.scratch * 100).toFixed(1)}%
-                        {sotaWins ? ' · SOTA ✓' : ' · Scratch ✓'}
+                        Benchmark: {(r.sota * 100).toFixed(1)}% · Scratch: {(r.scratch * 100).toFixed(1)}%
+                        {sotaWins ? ' · Benchmark ✓' : ' · Scratch ✓'}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: 4, height: 8 }}>

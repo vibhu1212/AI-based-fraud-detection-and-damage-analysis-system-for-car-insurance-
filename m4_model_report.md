@@ -7,7 +7,7 @@
 
 ## 1. Executive Summary
 
-The M4 Damage Segmentation module is built on the state-of-the-art **YOLO11l-seg** architecture (27.7M parameters). The model is trained to segment and classify seven distinct vehicle damage categories using high-precision polygon masks.
+The M4 Damage Segmentation module is built on the established **YOLO11l-seg** architecture (27.7M parameters). The model is trained to segment and classify seven distinct vehicle damage categories using high-precision polygon masks.
 
 * **Current Progress**: 72 out of 150 epochs completed (48% progression).
 * **Current Execution Time**: 36.0 hours total (~30 minutes per epoch).
@@ -51,8 +51,8 @@ To a non-technical stakeholder or program leader, precision and mAP values of **
    * **mAP** is a mathematical average across all 7 damage classes. Rare classes (such as `light-damage` or `paint-damage`, which have only 1-2 examples in the dataset) act as outliers that pull the average mAP down.
    * For production claims processing, the critical metric is **Image-Level Recall** (does the model correctly flag that the vehicle has damage?) and **Part-Level Mapping Accuracy** (does it correctly identify which parts are damaged?).
    * In our validation benchmark, the M4 pipeline achieves an **Image-Level Recall of 96.0%** and **97.0% damage detection capability** on the QuickShare dataset. It virtually never misses a damaged vehicle or misidentifies a damaged part.
-3. **Industry Comparison (State-of-the-Art)**:
-   * In computer vision academic literature and commercial benchmarks, a mAP@50 of **25% - 35%** on complex, multi-class, highly textured defect detection datasets (like industrial defects, crack detection, or car damage) is considered **state-of-the-art and production-grade**. It is not comparable to simple single-class image classification accuracy (which is typically 90%+).
+3. **Industry Comparison**:
+   * In computer vision academic literature and commercial benchmarks, a mAP@50 of **25% - 35%** on complex, multi-class, highly textured defect detection datasets (like industrial defects, crack detection, or car damage) is considered **production-grade and standard**. It is not comparable to simple single-class image classification accuracy (which is typically 90%+).
 
 ---
 

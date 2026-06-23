@@ -4,7 +4,7 @@
 
 ---
 
-## Project Structure (Target)
+## Project Structure
 
 ```
 ai-insurance-survey-agent/
@@ -15,7 +15,17 @@ ai-insurance-survey-agent/
 ├── MONTHLY_GOALS.md             # 10-month milestone plan
 ├── .gitignore
 │
-├── backend/                     # FastAPI backend + ML modules
+├── modules/                     # Standalone package modules (M0-M7 source)
+│   ├── m0_quality_gate/
+│   ├── m1_fraud_detection/
+│   ├── m2_vehicle_identification/
+│   ├── m3_part_segmentation/
+│   ├── m4_damage_analysis/
+│   ├── m5_depth_estimation/
+│   ├── m6_icve_pricing/
+│   └── m7_report_generator/
+│
+├── backend/                     # FastAPI backend
 │   ├── app/
 │   │   ├── main.py             # FastAPI entry point
 │   │   ├── config.py           # Configuration management
@@ -23,39 +33,8 @@ ai-insurance-survey-agent/
 │   │   │   ├── modules.py      # Module testing endpoints
 │   │   │   ├── pipeline.py     # Full pipeline execution
 │   │   │   └── health.py       # Health checks
-│   │   ├── modules/            # Pipeline modules (M0-M7)
-│   │   │   ├── m0_quality_gate/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── quality_assessor.py
-│   │   │   │   └── pii_masker.py
-│   │   │   ├── m1_fraud_detection/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── deepfake_detector.py
-│   │   │   │   └── exif_analyzer.py
-│   │   │   ├── m2_vehicle_identification/
-│   │   │   │   ├── __init__.py
-│   │   │   │   └── vehicle_detector.py
-│   │   │   ├── m3_part_segmentation/
-│   │   │   │   ├── __init__.py
-│   │   │   │   └── part_segmenter.py
-│   │   │   ├── m4_damage_analysis/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── mask_rcnn_detector.py
-│   │   │   │   ├── custom_unet_detector.py
-│   │   │   │   └── cross_trainer.py
-│   │   │   ├── m5_depth_estimation/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── nerf_reconstructor.py
-│   │   │   │   └── monocular_depth.py
-│   │   │   ├── m6_icve_pricing/
-│   │   │   │   ├── __init__.py
-│   │   │   │   └── cost_engine.py
-│   │   │   └── m7_report_generator/
-│   │   │       ├── __init__.py
-│   │   │       ├── vlm_reporter.py
-│   │   │       └── grad_cam.py
-│   │   ├── services/           # Shared services
-│   │   │   ├── rag_service.py  # RAG knowledge layer
+│   │   ├── modules/            # Symlinks to root modules
+│   │   ├── services/           # Symlinks to root module backend engines
 │   │   │   ├── triage.py       # Fast/Deep track router
 │   │   │   └── storage.py      # File storage
 │   │   └── core/               # Core utilities
@@ -86,6 +65,10 @@ ai-insurance-survey-agent/
 ├── scripts/                     # Training & evaluation scripts
 └── configs/                     # Model & pipeline configurations
 ```
+
+> [!NOTE]
+> **Symlink Implementation**: Pipeline modules reside inside the root `/modules/` subdirectory. During backend startup or deployment, symlinks are created from `/modules/mX_.../backend/` into `backend/app/services/` and `backend/app/modules/`. This preserves clean boundaries while avoiding complex import path resolution issues.
+
 
 ---
 
@@ -202,12 +185,12 @@ class BaseModule(ABC):
       "area_percentage": 12.5,
       "confidence": 0.87,
       "model_source": "ensemble",
-      "sota_confidence": 0.89,
+      "benchmark_confidence": 0.89,
       "scratch_confidence": 0.85
     }
   ],
   "cross_training_metrics": {
-    "sota_map": 0.72,
+    "benchmark_map": 0.72,
     "scratch_map": 0.68,
     "consensus_method": "ensemble"
   }
@@ -243,8 +226,8 @@ class BaseModule(ABC):
 # configs/pipeline.yaml
 pipeline:
   default_track: "full"         # "fast" or "full"
-  enable_rag: true
-  enable_3d: false              # Enable M5 only when multi-view available
+  enable_rag: true              # Static relational DB lookup
+  enable_3d: false              # Enable M5 monocular/multi-view fallback
   enable_cross_training: true
   fraud_threshold: 0.75
   arbitration_delta: 0.15       # 15% cost estimate delta triggers deep track
@@ -257,22 +240,22 @@ modules:
   m1:
     fraud_model: "efficientnet_b4_v1"
     exif_check: true
-    rag_fraud_top_k: 5
+    fraud_signature_top_k: 5
   m2:
-    fast_model: "yolov10n_indian_v1"
-    full_model: "yolov10l_indian_v1"
+    fast_model: "yolov8n_indian_v1"
+    full_model: "yolov8n_indian_v1"
     confidence_threshold: 0.7
   m3:
     model: "segformer_b5_parts_v1"
     num_classes: 40
   m4:
-    sota_model: "maskrcnn_cardd_v1"
+    benchmark_model: "maskrcnn_cardd_v1"
     scratch_model: "custom_unet_attn_v1"
     distillation_temperature: 3.0
     agreement_iou_threshold: 0.8
   m5:
     nerf_model: "instant_ngp"
-    mono_model: "custom_depth_unet_v1"
+    mono_model: "zoedepth_metric_v1"
     min_views_for_nerf: 3
   m6:
     parts_catalog_version: "2025_q1"
@@ -283,22 +266,13 @@ modules:
     enable_grad_cam: true
     citation_verification: true
 
-rag:
-  vector_db: "pgvector"
-  embedding_model: "bge-large-en-v1.5"
-  collections:
-    - "insurance_policies"
-    - "oem_parts_catalog"
-    - "fraud_patterns"
-    - "labor_rates"
-    - "vehicle_specs"
-
-mlops:
-  experiment_tracker: "mlflow"
-  data_versioning: "dvc"
-  drift_detection: "evidently"
-  active_learning_batch_size: 50
-  canary_traffic_pct: 10
+database:
+  db_type: "sqlite"             # Local relational data store for policy / rates
+  paths:
+    insurance_policies: "datasets/policies.db"
+    oem_parts_catalog: "datasets/parts_catalog.json"
+    labor_rates: "datasets/labor_rates.json"
+    vehicle_specs: "datasets/vehicle_specs.json"
 ```
 
 ---
@@ -317,13 +291,10 @@ graph LR
     M5 --> M6
     M6 --> M7[M7: Report Generator]
 
-    RAG[(RAG KB)] -.-> M1
-    RAG -.-> M2
-    RAG -.-> M6
-    RAG -.-> M7
-
-    AL[Active Learning] -.-> M4
-    AL -.-> M7
+    DB[(Local DB)] -.-> M1
+    DB -.-> M2
+    DB -.-> M6
+    DB -.-> M7
 ```
 
 **Fast Track shortcut**: M0 → M2(Nano) → M4(lightweight) → M6(simplified) → M7(template)
@@ -339,5 +310,5 @@ graph LR
 | `GET` | `/api/modules/{id}` | Module info + health |
 | `POST` | `/api/modules/{id}/process` | Run single module (field: `files`, `List[UploadFile]`) — returns array for >1 image |
 | `POST` | `/api/pipeline/run` | Run full/partial pipeline |
-| `POST` | `/api/pipeline/benchmark` | Run SOTA vs Scratch benchmark |
+| `POST` | `/api/pipeline/benchmark` | Run Benchmark vs Scratch comparison |
 | `GET` | `/api/pipeline/results/{id}` | Get pipeline run results |

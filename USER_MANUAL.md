@@ -33,8 +33,6 @@ If you're integrating the AI Agent into an existing system:
 ## 4. Troubleshooting
 - **Address Already in Use:** If Port `8000` or `5173` is busy, stop existing processes using `kill -9 $(lsof -t -i:8000)`.
 - **Validation Errors on Startup:** Ensure the `.env` file matches the fields required in `backend/app/config.py` (e.g., `OCR_ENGINE` and `DETECTION_MODEL_PATH`).
-- **Missing Models:** Model weights (`.pt`, `.bin`) are gitignored and must be downloaded separately using DVC: `dvc pull`.
-
-## 5. Support & Contributions
-For feature requests or adding a custom model to the cross-training flywheel, please create a feature branch and submit a PR.
+- **Missing Models:** Model weights (`.pt`, `.bin`) are gitignored and must be placed in their configured model directories (or download links verified) prior to running inference.
+- **Support & Contributions:** For feature requests or adding a custom model to the cross-training flywheel, please create a feature branch and submit a PR.
 Read `MONTHLY_GOALS.md` for our current trajectory.
