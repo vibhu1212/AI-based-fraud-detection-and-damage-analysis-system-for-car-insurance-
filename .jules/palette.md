@@ -12,3 +12,6 @@
 ## 2026-06-19 - Prevent state desynchronization during async tasks
 **Learning:** Disabling inline actions (like removing an image) during async batch operations prevents silent state desynchronization with backend indices. However, using the native `disabled` attribute blocks pointer events, breaking tooltips that explain *why* the button is disabled.
 **Action:** Use `aria-disabled={true}` along with an explanatory `title` and manually prevent the action in the click handler (via `e.preventDefault()`).
+## 2026-06-23 - Accessible Alert Roles for Dynamic Errors
+**Learning:** In React applications, dynamically rendered error blocks (e.g., `{error && <div>...</div>}`) are not automatically announced by screen readers when they appear in the DOM. This causes visually impaired users to miss critical feedback, such as form validation failures or API errors.
+**Action:** Always add `role="alert"` (or `aria-live="assertive"`) to the container of dynamically rendered error messages to ensure screen readers immediately interrupt and announce the error to the user.
