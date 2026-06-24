@@ -153,21 +153,9 @@ async def get_customer_dashboard(
     """
     from datetime import datetime, timedelta
     
-    from sqlalchemy import desc
+    from sqlalchemy import desc, func, case
 
-    # ⚡ Bolt Optimization: Removed heavy selectinload(Claim.icve_estimates) to prevent
-    # instantiating massive ICVEEstimate ORM collections for all historical claims.
-    # Instead, we fetch claims directly and run a lightweight secondary query just for the estimate values.
-
-    # Query all customer's claims (without eager loading)
-    all_claims = db.query(Claim).filter(
-        Claim.customer_id == str(current_user.id)
-    ).order_by(Claim.created_at.desc()).all()
-    
-    # Calculate statistics based on the full fetched list
-    total_claims = len(all_claims)
-    
-    # Pending statuses: CREATED, SUBMITTED, ANALYZING, DRAFT_READY, SURVEYOR_REVIEW, NEEDS_MORE_INFO
+    # ⚡ Bolt Optimization: Calculate stats directly in the DB to avoid pulling all claims into memory
     pending_statuses = [
         ClaimStatus.CREATED,
         ClaimStatus.SUBMITTED,
@@ -177,21 +165,39 @@ async def get_customer_dashboard(
         ClaimStatus.NEEDS_MORE_INFO
     ]
     
-    pending_claims = [c for c in all_claims if c.status in pending_statuses]
-    approved_claims = [c for c in all_claims if c.status == ClaimStatus.APPROVED]
-    rejected_claims = [c for c in all_claims if c.status == ClaimStatus.REJECTED]
+    stats_agg_query = db.query(
+        func.count().label('total'),
+        func.sum(case((Claim.status.in_(pending_statuses), 1), else_=0)).label('pending_count'),
+        func.sum(case((Claim.status == ClaimStatus.APPROVED, 1), else_=0)).label('approved_count'),
+        func.sum(case((Claim.status == ClaimStatus.REJECTED, 1), else_=0)).label('rejected_count')
+    ).filter(Claim.customer_id == str(current_user.id))
+
+    agg_result = stats_agg_query.first()
     
     stats = DashboardStats(
-        total_claims=total_claims,
-        pending_claims=len(pending_claims),
-        approved_claims=len(approved_claims),
-        rejected_claims=len(rejected_claims)
+        total_claims=agg_result.total or 0 if agg_result else 0,
+        pending_claims=int(agg_result.pending_count or 0) if agg_result else 0,
+        approved_claims=int(agg_result.approved_count or 0) if agg_result else 0,
+        rejected_claims=int(agg_result.rejected_count or 0) if agg_result else 0
     )
+
+    # ⚡ Bolt Optimization: Fetch only specific columns needed for the summary, not full ORM models
+    claims_data = db.query(
+        Claim.id,
+        Claim.policy_id,
+        Claim.status,
+        Claim.risk_level,
+        Claim.incident_date,
+        Claim.submitted_at,
+        Claim.updated_at
+    ).filter(
+        Claim.customer_id == str(current_user.id)
+    ).order_by(Claim.created_at.desc()).all()
     
     # ⚡ Bolt Optimization: Fetch only the total_estimate column for these claims in one go
     estimates_map = {}
-    if all_claims:
-        claim_ids = [str(c.id) for c in all_claims]
+    if claims_data:
+        claim_ids = [str(c.id) for c in claims_data]
         # Fetch estimates in chunks to avoid hitting SQL parameter limits
         chunk_size = 500
         for i in range(0, len(claim_ids), chunk_size):
@@ -207,35 +213,35 @@ async def get_customer_dashboard(
                 if str_claim_id not in estimates_map:
                     estimates_map[str_claim_id] = total_est
 
-    # Helper function to convert claim to summary
-    def to_claim_summary(claim: Claim) -> ClaimSummary:
+    # Helper function to convert claim tuple to summary
+    def to_claim_summary(claim_data) -> ClaimSummary:
         # Get ICVE estimate from the map instead of ORM relationship
-        estimated_amount = estimates_map.get(str(claim.id))
+        estimated_amount = estimates_map.get(str(claim_data.id))
         
         # Check for recent updates (within last 24 hours)
         has_updates = False
-        if claim.updated_at:
-            time_since_update = datetime.utcnow() - claim.updated_at
+        if claim_data.updated_at:
+            time_since_update = datetime.utcnow() - claim_data.updated_at
             has_updates = time_since_update < timedelta(hours=24)
         
         return ClaimSummary(
-            id=str(claim.id),
-            policy_id=str(claim.policy_id),
-            status=claim.status.value,
-            risk_level=claim.risk_level.value,
-            incident_date=claim.incident_date,
-            submitted_at=claim.submitted_at,
+            id=str(claim_data.id),
+            policy_id=str(claim_data.policy_id),
+            status=claim_data.status.value if hasattr(claim_data.status, 'value') else claim_data.status,
+            risk_level=claim_data.risk_level.value if hasattr(claim_data.risk_level, 'value') else claim_data.risk_level,
+            incident_date=claim_data.incident_date,
+            submitted_at=claim_data.submitted_at,
             estimated_amount=estimated_amount,
             has_updates=has_updates
         )
     
     # Get recent claims (last 10)
-    recent_claims = [to_claim_summary(c) for c in all_claims[:10]]
+    recent_claims = [to_claim_summary(c) for c in claims_data[:10]]
     
     # Group claims by status
-    pending_claims_summary = [to_claim_summary(c) for c in pending_claims]
-    approved_claims_summary = [to_claim_summary(c) for c in approved_claims]
-    rejected_claims_summary = [to_claim_summary(c) for c in rejected_claims]
+    pending_claims_summary = [to_claim_summary(c) for c in claims_data if c.status in pending_statuses]
+    approved_claims_summary = [to_claim_summary(c) for c in claims_data if c.status == ClaimStatus.APPROVED]
+    rejected_claims_summary = [to_claim_summary(c) for c in claims_data if c.status == ClaimStatus.REJECTED]
     
     return CustomerDashboardResponse(
         stats=stats,

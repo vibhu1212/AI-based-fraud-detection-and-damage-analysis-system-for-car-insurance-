@@ -33,3 +33,7 @@
 ## 2025-06-16 - Memory Bloat from Computing Aggregates in Python
 **Learning:** Fetching all historical records into memory (`query.all()`) just to compute summary statistics (counts) using Python loops causes severe memory bloat and CPU overhead as tables grow, severely degrading endpoint performance.
 **Action:** Always compute aggregate statistics directly in the database using SQL functions (`func.count`, `func.sum`, and `case` statements) rather than iterating over full recordsets in memory.
+
+## 2025-06-25 - Fetching Specific Columns to Avoid ORM Memory Bloat
+**Learning:** When building lists of summary objects for a dashboard, querying full ORM models pulls in heavy text fields and JSON columns, causing severe memory bloat even if eager loading of relationships is disabled.
+**Action:** Always fetch only the specific columns needed for the summary to bypass ORM instantiation overhead and significantly reduce memory usage.
