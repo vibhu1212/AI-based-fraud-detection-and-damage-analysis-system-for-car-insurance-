@@ -225,7 +225,7 @@ export default function ModuleTestPanel({ module }: Props) {
 
       {/* Error */}
       {error && (
-        <div className="results-panel" style={{ borderColor: '#ef4444' }}>
+        <div role="alert" className="results-panel" style={{ borderColor: '#ef4444' }}>
           <div className="results-header">
             <h4>❌ Error</h4>
           </div>
