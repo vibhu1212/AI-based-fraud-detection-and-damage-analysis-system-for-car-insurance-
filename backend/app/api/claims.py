@@ -155,19 +155,6 @@ async def get_customer_dashboard(
     
     from sqlalchemy import desc
 
-    # ⚡ Bolt Optimization: Removed heavy selectinload(Claim.icve_estimates) to prevent
-    # instantiating massive ICVEEstimate ORM collections for all historical claims.
-    # Instead, we fetch claims directly and run a lightweight secondary query just for the estimate values.
-
-    # Query all customer's claims (without eager loading)
-    all_claims = db.query(Claim).filter(
-        Claim.customer_id == str(current_user.id)
-    ).order_by(Claim.created_at.desc()).all()
-    
-    # Calculate statistics based on the full fetched list
-    total_claims = len(all_claims)
-    
-    # Pending statuses: CREATED, SUBMITTED, ANALYZING, DRAFT_READY, SURVEYOR_REVIEW, NEEDS_MORE_INFO
     pending_statuses = [
         ClaimStatus.CREATED,
         ClaimStatus.SUBMITTED,
@@ -176,17 +163,14 @@ async def get_customer_dashboard(
         ClaimStatus.SURVEYOR_REVIEW,
         ClaimStatus.NEEDS_MORE_INFO
     ]
-    
-    pending_claims = [c for c in all_claims if c.status in pending_statuses]
-    approved_claims = [c for c in all_claims if c.status == ClaimStatus.APPROVED]
-    rejected_claims = [c for c in all_claims if c.status == ClaimStatus.REJECTED]
-    
-    stats = DashboardStats(
-        total_claims=total_claims,
-        pending_claims=len(pending_claims),
-        approved_claims=len(approved_claims),
-        rejected_claims=len(rejected_claims)
-    )
+
+    # ⚡ Bolt Optimization: Removed heavy full-table ORM query that pulls all columns for all historical claims into memory.
+    # Instead, we fetch only the explicit columns needed for the dashboard lists using lightweight tuples.
+    all_claims = db.query(
+        Claim.id, Claim.policy_id, Claim.status, Claim.risk_level, Claim.incident_date, Claim.submitted_at, Claim.updated_at
+    ).filter(
+        Claim.customer_id == str(current_user.id)
+    ).order_by(Claim.created_at.desc()).all()
     
     # ⚡ Bolt Optimization: Fetch only the total_estimate column for these claims in one go
     estimates_map = {}
@@ -208,7 +192,7 @@ async def get_customer_dashboard(
                     estimates_map[str_claim_id] = total_est
 
     # Helper function to convert claim to summary
-    def to_claim_summary(claim: Claim) -> ClaimSummary:
+    def to_claim_summary(claim) -> ClaimSummary:
         # Get ICVE estimate from the map instead of ORM relationship
         estimated_amount = estimates_map.get(str(claim.id))
         
@@ -228,14 +212,20 @@ async def get_customer_dashboard(
             estimated_amount=estimated_amount,
             has_updates=has_updates
         )
-    
-    # Get recent claims (last 10)
+
+    # Filter into categories using the lightweight tuples
     recent_claims = [to_claim_summary(c) for c in all_claims[:10]]
+    pending_claims_summary = [to_claim_summary(c) for c in all_claims if c.status in pending_statuses]
+    approved_claims_summary = [to_claim_summary(c) for c in all_claims if c.status == ClaimStatus.APPROVED]
+    rejected_claims_summary = [to_claim_summary(c) for c in all_claims if c.status == ClaimStatus.REJECTED]
     
-    # Group claims by status
-    pending_claims_summary = [to_claim_summary(c) for c in pending_claims]
-    approved_claims_summary = [to_claim_summary(c) for c in approved_claims]
-    rejected_claims_summary = [to_claim_summary(c) for c in rejected_claims]
+    # Calculate stats directly from the filtered lists since all records are already fetched
+    stats = DashboardStats(
+        total_claims=len(all_claims),
+        pending_claims=len(pending_claims_summary),
+        approved_claims=len(approved_claims_summary),
+        rejected_claims=len(rejected_claims_summary)
+    )
     
     return CustomerDashboardResponse(
         stats=stats,
