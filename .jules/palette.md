@@ -12,3 +12,7 @@
 ## 2026-06-19 - Prevent state desynchronization during async tasks
 **Learning:** Disabling inline actions (like removing an image) during async batch operations prevents silent state desynchronization with backend indices. However, using the native `disabled` attribute blocks pointer events, breaking tooltips that explain *why* the button is disabled.
 **Action:** Use `aria-disabled={true}` along with an explanatory `title` and manually prevent the action in the click handler (via `e.preventDefault()`).
+
+## 2024-06-27 - Screen Reader Announcements for Dynamic Error Blocks
+**Learning:** Dynamically rendered error blocks (e.g., `{error && <div>...</div>}`) are not automatically announced by screen readers, meaning visually impaired users may not realize an error has occurred after taking an action.
+**Action:** Always add `role="alert"` or `aria-live="assertive"` to dynamically rendered error containers to ensure immediate screen reader feedback.
