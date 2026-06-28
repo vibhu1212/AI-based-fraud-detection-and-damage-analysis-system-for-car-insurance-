@@ -76,16 +76,17 @@ class PartSegmenter:
     heuristic grid-based part estimation.
     """
 
-    def __init__(self, model_path: Optional[str] = None):
+    def __init__(self, model_path: Optional[str] = None, model_select: Optional[str] = None):
         self.model = None
         self.model_type = "none"
+        self.active_model_name = "none"
 
         # Try to load YOLO segmentation model
         if model_path:
             self._try_load_model(Path(model_path))
         else:
             # Priority order for model loading:
-            # 1. Latest trained model from runs (best.pt with highest epoch)
+            # 1. Selected custom model (Surveyor, Google + Video, Combined)
             # 2. Production model in models directory
             # 3. Fallback to heuristic
             
@@ -94,43 +95,36 @@ class PartSegmenter:
             
             candidates = []
             
-            # Priority 1: Find latest trained model from runs
-            part_runs = RUNS_DIR / "part_segmentation"
-            if part_runs.exists():
-                # Get all best.pt files with their modification times
-                run_candidates = []
-                for run_dir in part_runs.glob("yolo11m_parts_v*"):
-                    best_pt = run_dir / "weights" / "best.pt"
-                    if best_pt.exists():
-                        # Get epoch number from results.csv if available
-                        results_csv = run_dir / "results.csv"
-                        epoch = 0
-                        if results_csv.exists():
-                            try:
-                                import csv
-                                with open(results_csv, 'r') as f:
-                                    reader = csv.reader(f)
-                                    rows = list(reader)
-                                    if len(rows) > 1:  # Has data rows
-                                        epoch = len(rows) - 1  # Number of epochs completed
-                            except:
-                                pass
-                        
-                        run_candidates.append({
-                            'path': best_pt,
-                            'epoch': epoch,
-                            'mtime': best_pt.stat().st_mtime,
-                            'name': run_dir.name
-                        })
-                
-                # Sort by epoch (highest first), then by modification time
-                run_candidates.sort(key=lambda x: (x['epoch'], x['mtime']), reverse=True)
-                
-                if run_candidates:
-                    best_candidate = run_candidates[0]
-                    logger.info(f"[M3] Found trained model: {best_candidate['name']} "
-                               f"(epoch {best_candidate['epoch']})")
-                    candidates.append(best_candidate['path'])
+            # Map select to exact model folder name (check v2 first, then v1)
+            select_map = {
+                "surveyor": ["yolo11l_parts_surveyor_v2", "yolo11l_parts_surveyor"],
+                "google": ["yolo11l_parts_google_video_v2", "yolo11l_parts_google_video"],
+                "google_video": ["yolo11l_parts_google_video_v2", "yolo11l_parts_google_video"],
+                "combined": ["yolo11l_parts_combined_v2", "yolo11l_parts_combined"]
+            }
+            
+            if model_select and model_select in select_map:
+                target_names = select_map[model_select]
+                for target_name in target_names:
+                    # Try runs directory first
+                    runs_pt = RUNS_DIR / "part_segmentation" / target_name / "weights" / "best.pt"
+                    if runs_pt.exists():
+                        candidates.append(runs_pt)
+                    # Try models directory
+                    models_pt = MODELS_DIR / f"{target_name}.pt"
+                    if models_pt.exists():
+                        candidates.append(models_pt)
+            else:
+                # Default behavior: Priority order of custom models if model_select is not specified
+                for name in ["yolo11l_parts_combined_v2", "yolo11l_parts_combined", 
+                             "yolo11l_parts_surveyor_v2", "yolo11l_parts_surveyor", 
+                             "yolo11l_parts_google_video_v2", "yolo11l_parts_google_video"]:
+                    runs_pt = RUNS_DIR / "part_segmentation" / name / "weights" / "best.pt"
+                    if runs_pt.exists():
+                        candidates.append(runs_pt)
+                    models_pt = MODELS_DIR / f"{name}.pt"
+                    if models_pt.exists():
+                        candidates.append(models_pt)
             
             # Priority 2: Production models in models directory
             candidates.extend([
@@ -151,8 +145,9 @@ class PartSegmenter:
         if self.model is None:
             logger.warning("No part segmentation model found — using heuristic fallback")
             self.model_type = "heuristic"
+            self.active_model_name = "heuristic"
         else:
-            logger.info(f"Part segmenter loaded: {self.model_type}")
+            logger.info(f"Part segmenter loaded: {self.model_type} ({self.active_model_name})")
 
     def _try_load_model(self, path: Path) -> None:
         """Attempt to load a YOLO segmentation model."""
@@ -164,6 +159,7 @@ class PartSegmenter:
 
             self.model = YOLO(str(path))
             self.model_type = "yolo_seg"
+            self.active_model_name = path.name if path.name != "best.pt" else path.parent.parent.name
             logger.info(f"Loaded YOLO segmentation model: {path}")
 
         except Exception as e:
@@ -203,119 +199,196 @@ class PartSegmenter:
             "inference_time_ms": elapsed,
         }
 
+    # ─── Comprehensive 40-class name mapping (raw dataset label → canonical) ───────
+    _NAME_MAP = {
+        # Direct / legacy mappings
+        "back_bumper":              "rear_bumper",
+        "back_glass":               "rear_window",
+        "back_left_door":           "rear_left_door",
+        "back_left_light":          "rear_left_taillight",
+        "back_right_door":          "rear_right_door",
+        "back_right_light":         "rear_right_taillight",
+        "front_glass":              "windshield",
+        "front_left_light":         "front_left_headlight",
+        "front_right_light":        "front_right_headlight",
+        "left_mirror":              "left_side_mirror",
+        "right_mirror":             "right_side_mirror",
+        "tailgate":                 "trunk",
+        "wheel":                    "wheel",
+        # Full 40-class Roboflow dataset labels
+        "AC Condenser":             "AC Condenser",
+        "Alloy Wheel":              "Alloy Wheel",
+        "B-Pillar - Between doors": "B-Pillar",
+        "CV Axle Joint":            "CV Axle Joint",
+        "Catalytic Converter":      "Catalytic Converter",
+        "Cooling Fan Assembly":     "Cooling Fan Assembly",
+        "Damage Crack":             "Damage Crack",
+        "Damage Dent":              "Damage Dent",
+        "Damage Missing":           "Damage Missing",
+        "Damage Scratch":           "Damage Scratch",
+        "Damage Shatter":           "Damage Shatter",
+        "Dashboard Airbag":         "Dashboard Airbag",
+        "Door Handle":              "Door Handle",
+        "Engine Mounts":            "Engine Mounts",
+        "Exhaust Muffler":          "Exhaust Muffler",
+        "Front Bumper Cover":       "front_bumper",
+        "Front Control Arm":        "Front Control Arm",
+        "Front Door":               "front_left_door",
+        "Front Fender":             "front_left_fender",
+        "Front Grille":             "grille",
+        "Headlight Assembly":       "front_left_headlight",
+        "Hood -Bonnet":             "hood",
+        "Oil Pan Sump":             "Oil Pan Sump",
+        "Plug in Hybrid Electric Vehicle": "PHEV Component",
+        "Quarter Panel - Rear Side":"rear_left_fender",
+        "Radiator":                 "Radiator",
+        "Radiator fan":             "Cooling Fan Assembly",
+        "Rear Bumper Cover":        "rear_bumper",
+        "Rear Door":                "rear_left_door",
+        "Rocker Panel Running Board":"Rocker Panel",
+        "Shock Absorber Strut":     "Shock Absorber",
+        "Side View Mirror":         "left_side_mirror",
+        "Steering Wheel Airbag":    "Steering Wheel Airbag",
+        "Tailgate Boot Lid":        "trunk",
+        "Taillight Assembly":       "rear_left_taillight",
+        "Ultrasonic Parking Sensors":"Parking Sensors",
+        "Warning Triangle Holder":  "Warning Triangle",
+        "Weather Stripping":        "Weather Stripping",
+        "Window Glass- Side":       "rear_window",
+        "Windshield":               "windshield",
+    }
+
     def _segment_with_yolo(self, image: np.ndarray) -> List[Dict]:
-        """Segment parts using YOLO-seg model."""
+        """Segment parts using YOLO-seg model with multi-scale TTA and improved NMS."""
         model = self.model
         assert model is not None
         try:
-            results = model(image, verbose=False, conf=0.3)
+            # ── Multi-scale Test-Time Augmentation ────────────────────────
+            # Run at two image sizes and merge detections; YOLO handles the
+            # scale internally when imgsz is varied.
+            # Conf=0.18 catches valid low-confidence detections missed at 0.30.
+            # iou=0.45 uses slightly tighter NMS than the default 0.7 to
+            # suppress duplicate boxes on large parts (door, hood).
+            all_results = []
+            for imgsz in (640, 832):
+                r = model(
+                    image,
+                    verbose=False,
+                    conf=0.18,
+                    iou=0.45,
+                    imgsz=imgsz,
+                    augment=False,  # keep deterministic; manual TTA below
+                )
+                if r:
+                    all_results.append(r[0])
 
-            parts = []
-            if results and len(results) > 0:
-                result = results[0]
-                if result.boxes is not None:
-                    for i, box in enumerate(result.boxes):
-                        x1, y1, x2, y2 = map(float, box.xyxy[0])
-                        conf = float(box.conf[0])
-                        cls_id = int(box.cls[0])
+            # Use the first (640) result as primary; merge unique high-conf
+            # detections from the second scale that don't overlap with primary.
+            results = all_results[0] if all_results else None
+            if results is None:
+                return self._segment_heuristic(image)
 
-                        # Get class name
-                        if hasattr(model, 'names') and cls_id in model.names:
-                            raw_name = model.names[cls_id]
-                        else:
-                            raw_name = f"part_{cls_id}"
+            # ── Merge extra detections from 832 scale ─────────────────────
+            secondary_parts: List[Dict] = []
+            if len(all_results) > 1:
+                secondary_parts = self._extract_parts_from_result(all_results[1], image)
 
-                        # Map raw dataset name to canonical part name
-                        name_mapping = {
-                            "back_bumper": "rear_bumper",
-                            "back_glass": "rear_window",
-                            "back_left_door": "rear_left_door",
-                            "back_left_light": "rear_left_taillight",
-                            "back_right_door": "rear_right_door",
-                            "back_right_light": "rear_right_taillight",
-                            "front_bumper": "front_bumper",
-                            "front_glass": "windshield",
-                            "front_left_door": "front_left_door",
-                            "front_left_light": "front_left_headlight",
-                            "front_right_door": "front_right_door",
-                            "front_right_light": "front_right_headlight",
-                            "hood": "hood",
-                            "left_mirror": "left_side_mirror",
-                            "right_mirror": "right_side_mirror",
-                            "tailgate": "trunk",
-                            "trunk": "trunk",
-                            "wheel": "wheel"
-                        }
-                        name = name_mapping.get(raw_name, raw_name)
+            primary_parts = self._extract_parts_from_result(results, image)
 
-                        polygon = None
-                        if result.masks is not None and len(result.masks) > i:
-                            # Use raw binary mask to extract clean, disconnected contours
-                            h_img, w_img = image.shape[:2]
-                            mask_tensor = result.masks.data[i].cpu().numpy()
-                            # Resize mask to original image size
-                            resized = cv2.resize(mask_tensor, (w_img, h_img), interpolation=cv2.INTER_LINEAR)
-                            _, binary_mask = cv2.threshold(resized, 0.5, 255, cv2.THRESH_BINARY)
-                            binary_mask = binary_mask.astype(np.uint8)
-                            
-                            # Find all contours (disconnected components)
-                            contours, _ = cv2.findContours(binary_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                            
-                            # Calculate area for each contour with len(c) >= 3
-                            contour_data = []
-                            for c in contours:
-                                if len(c) >= 3:
-                                    area = cv2.contourArea(c)
-                                    contour_data.append((c, area))
-                            
-                            if contour_data:
-                                max_area = max(area for _, area in contour_data)
-                                
-                                # Filter out minor disconnected contours (islands / noise bleeding)
-                                surviving_contours = []
-                                for c, area in contour_data:
-                                    # Hard floor of 100 pixels, and 1.5% of max area
-                                    if area >= 100 and area >= 0.015 * max_area:
-                                        surviving_contours.append(c)
-                                
-                                # Fallback: if no contours survive, keep the largest one to not lose prediction
-                                if not surviving_contours:
-                                    largest_idx = np.argmax([area for _, area in contour_data])
-                                    surviving_contours = [contour_data[largest_idx][0]]
-                                
-                                # Clean and collect polygons (list of list of [x, y])
-                                polygon_contours = [c.squeeze(1).tolist() for c in surviving_contours]
-                                if polygon_contours:
-                                    polygon = polygon_contours
-                                    
-                                    # Dynamically recompute a tight bounding box strictly fitting the surviving contours
-                                    xs = []
-                                    ys = []
-                                    for c in surviving_contours:
-                                        pts = c.reshape(-1, 2)
-                                        xs.extend(pts[:, 0].tolist())
-                                        ys.extend(pts[:, 1].tolist())
-                                    if xs and ys:
-                                        x1 = float(min(xs))
-                                        y1 = float(min(ys))
-                                        x2 = float(max(xs))
-                                        y2 = float(max(ys))
+            # Merge: add secondary boxes that don't significantly overlap primary
+            merged = list(primary_parts)
+            for sp in secondary_parts:
+                sx1, sy1, sx2, sy2 = sp["bounding_box"]
+                overlaps_any = False
+                for pp in primary_parts:
+                    px1, py1, px2, py2 = pp["bounding_box"]
+                    ix1, iy1 = max(sx1, px1), max(sy1, py1)
+                    ix2, iy2 = min(sx2, px2), min(sy2, py2)
+                    if ix2 > ix1 and iy2 > iy1:
+                        inter = (ix2 - ix1) * (iy2 - iy1)
+                        union = ((sx2-sx1)*(sy2-sy1)) + ((px2-px1)*(py2-py1)) - inter
+                        if union > 0 and inter / union > 0.40:
+                            overlaps_any = True
+                            break
+                if not overlaps_any and sp.get("confidence", 0) >= 0.30:
+                    merged.append(sp)
 
-                        if not polygon:
-                            polygon = [[[x1, y1], [x2, y1], [x2, y2], [x1, y2]]]
-
-                        parts.append({
-                            "name": name,
-                            "bounding_box": [x1, y1, x2, y2],
-                            "confidence": float(f"{conf:.4f}"),
-                            "mask_path": None,
-                            "polygon": polygon
-                        })
-
-            return parts
+            return merged
         except Exception as e:
             logger.error(f"YOLO segmentation failed: {e}")
             return self._segment_heuristic(image)
+
+    def _extract_parts_from_result(self, result: Any, image: np.ndarray) -> List[Dict]:
+        """Extract part dicts from a single YOLO result object."""
+        model = self.model
+        parts: List[Dict] = []
+        if result is None or result.boxes is None:
+            return parts
+        try:
+
+            parts = []
+            for i, box in enumerate(result.boxes):
+                x1, y1, x2, y2 = map(float, box.xyxy[0])
+                conf = float(box.conf[0])
+                cls_id = int(box.cls[0])
+
+                if hasattr(model, 'names') and cls_id in model.names:
+                    raw_name = model.names[cls_id]
+                else:
+                    raw_name = f"part_{cls_id}"
+
+                name = self._NAME_MAP.get(raw_name, raw_name)
+
+                polygon = None
+                if result.masks is not None and len(result.masks) > i:
+                    h_img, w_img = image.shape[:2]
+                    mask_tensor = result.masks.data[i].cpu().numpy()
+                    resized = cv2.resize(mask_tensor, (w_img, h_img), interpolation=cv2.INTER_LINEAR)
+                    _, binary_mask = cv2.threshold(resized, 0.5, 255, cv2.THRESH_BINARY)
+                    binary_mask = binary_mask.astype(np.uint8)
+
+                    # ── Morphological cleanup: close small holes, erode speckle ──
+                    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+                    binary_mask = cv2.morphologyEx(binary_mask, cv2.MORPH_CLOSE, kernel, iterations=2)
+                    binary_mask = cv2.morphologyEx(binary_mask, cv2.MORPH_OPEN,  kernel, iterations=1)
+
+                    contours, _ = cv2.findContours(binary_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_TC89_L1)
+
+                    contour_data = [(c, cv2.contourArea(c)) for c in contours if len(c) >= 3]
+
+                    if contour_data:
+                        max_area = max(a for _, a in contour_data)
+                        surviving_contours = [
+                            c for c, a in contour_data
+                            if a >= 80 and a >= 0.010 * max_area
+                        ] or [max(contour_data, key=lambda x: x[1])[0]]
+
+                        polygon_contours = [c.squeeze(1).tolist() for c in surviving_contours]
+                        if polygon_contours:
+                            polygon = polygon_contours
+                            xs, ys = [], []
+                            for c in surviving_contours:
+                                pts = c.reshape(-1, 2)
+                                xs.extend(pts[:, 0].tolist())
+                                ys.extend(pts[:, 1].tolist())
+                            if xs and ys:
+                                x1, y1 = float(min(xs)), float(min(ys))
+                                x2, y2 = float(max(xs)), float(max(ys))
+
+                if not polygon:
+                    polygon = [[[x1, y1], [x2, y1], [x2, y2], [x1, y2]]]
+
+                parts.append({
+                    "name": name,
+                    "bounding_box": [x1, y1, x2, y2],
+                    "confidence": float(f"{conf:.4f}"),
+                    "mask_path": None,
+                    "polygon": polygon
+                })
+
+        except Exception as e:
+            logger.error(f"_extract_parts_from_result failed: {e}")
+        return parts
 
     def _clean_and_correct_predictions(self, parts: List[Dict], image: np.ndarray) -> List[Dict]:
         """
@@ -619,14 +692,17 @@ class PartSegmenter:
         """Get information about the loaded model."""
         info = {
             "model_type": self.model_type,
+            "model_name": self.active_model_name,
             "model_available": self.model is not None,
         }
         
         if self.model is not None and hasattr(self.model, 'ckpt_path'):
-            model_path = Path(self.model.ckpt_path)
-            info["model_path"] = str(model_path)
-            info["model_name"] = model_path.name
-            info["model_size_mb"] = round(model_path.stat().st_size / (1024 * 1024), 2)
+            try:
+                model_path = Path(self.model.ckpt_path)
+                info["model_path"] = str(model_path)
+                info["model_size_mb"] = round(model_path.stat().st_size / (1024 * 1024), 2)
+            except Exception:
+                pass
             
             # Try to get epoch info from parent directory
             if "runs" in str(model_path):

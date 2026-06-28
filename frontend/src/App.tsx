@@ -3,8 +3,9 @@ import ModuleTestPanel from './components/ModuleTestPanel'
 import PipelineTestMode from './components/PipelineTestMode'
 import BenchmarkView from './components/BenchmarkView'
 import OverviewDashboard from './components/OverviewDashboard'
+import M3ModelPlayground from './components/M3ModelPlayground'
 
-type View = 'overview' | 'module' | 'pipeline' | 'benchmark'
+type View = 'overview' | 'module' | 'pipeline' | 'benchmark' | 'm3_playground'
 
 interface ModuleInfo {
   id: string
@@ -44,13 +45,15 @@ function App() {
   const renderContent = () => {
     switch (currentView) {
       case 'overview':
-          return <OverviewDashboard modules={MODULES} onModuleSelect={handleModuleSelect} />
+        return <OverviewDashboard modules={MODULES} onModuleSelect={handleModuleSelect} />
       case 'module':
         return <ModuleTestPanel module={MODULES.find(m => m.id === selectedModule)!} />
       case 'pipeline':
         return <PipelineTestMode />
       case 'benchmark':
         return <BenchmarkView />
+      case 'm3_playground':
+        return <M3ModelPlayground />
       default:
         return <OverviewDashboard modules={MODULES} onModuleSelect={handleModuleSelect} />
     }
@@ -98,6 +101,16 @@ function App() {
         >
           <span className="module-icon">📈</span>
           Benchmark (Benchmark vs Scratch)
+        </div>
+        <div
+          role="button"
+          tabIndex={0}
+          className={`sidebar-item ${currentView === 'm3_playground' ? 'active' : ''}`}
+          onClick={() => setCurrentView('m3_playground')}
+          onKeyDown={(e) => handleKeyDown(e, () => setCurrentView('m3_playground'))}
+        >
+          <span className="module-icon">🧪</span>
+          M3 Model Playground
         </div>
 
         {/* Module List */}

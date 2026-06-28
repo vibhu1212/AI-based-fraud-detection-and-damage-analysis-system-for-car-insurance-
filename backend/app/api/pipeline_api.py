@@ -47,6 +47,10 @@ async def run_pipeline(
         None,
         description="Comma-separated list of module IDs to run (e.g., 'M0,M2,M3,M4,M6,M7'). Default: all."
     ),
+    m3_model: Optional[str] = Query(
+        None,
+        description="M3 part segmentation model to use ('surveyor', 'google', 'combined'). Default: combined/default."
+    ),
 ):
     """
     Run the full damage analysis pipeline on uploaded image(s).
@@ -82,7 +86,12 @@ async def run_pipeline(
         try:
             img = _read_image(data)
             orchestrator = PipelineOrchestrator()
-            result = orchestrator.run(img, image_bytes=data, modules=module_list)
+            result = orchestrator.run(
+                img,
+                image_bytes=data,
+                modules=module_list,
+                config={"m3_model": m3_model}
+            )
             result["filename"] = file.filename
             results.append(_sanitize(result))
         except Exception as e:
@@ -143,10 +152,12 @@ async def pipeline_health():
     try:
         from app.services.part_segmenter import PartSegmenter
         ps = PartSegmenter()
+        model_info = ps.get_model_info()
         module_status["M3"] = {
             "name": "Part Segmentation",
             "available": True,  # Heuristic always available
-            "model": "yolo_seg" if ps.is_available() else "heuristic",
+            "model": model_info.get("model_name", "heuristic"),
+            "model_type": model_info.get("model_type", "heuristic"),
         }
     except Exception:
         module_status["M3"] = {"name": "Part Segmentation", "available": False, "model": "error"}

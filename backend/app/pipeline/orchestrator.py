@@ -205,7 +205,7 @@ class PipelineOrchestrator:
 
                 from app.services.part_segmenter import PartSegmenter
 
-                segmenter = PartSegmenter()
+                segmenter = PartSegmenter(model_select=config.get("m3_model"))
                 m3_result = segmenter.segment(processed_image)
 
                 context["m3"] = m3_result
@@ -249,7 +249,7 @@ class PipelineOrchestrator:
                     logger.info("[Pipeline] Running M3 post-processing: Intelligent Internal Part Inference")
                     try:
                         from app.services.part_segmenter import PartSegmenter
-                        seg_inferrer = PartSegmenter()
+                        seg_inferrer = PartSegmenter(model_select=config.get("m3_model"))
                         inferred_parts = seg_inferrer.infer_internal_parts(
                             result.get("parts", []),
                             result.get("damages", []),

@@ -9,8 +9,8 @@ import base64
 import numpy as np
 import cv2
 from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from typing import List
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query
+from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,11 @@ def _read_image(data: bytes) -> np.ndarray:
 
 
 @router.post("/modules/{module_id}/process")
-async def process_module(module_id: str, files: List[UploadFile] = File(...)):
+async def process_module(
+    module_id: str,
+    files: List[UploadFile] = File(...),
+    model_select: Optional[str] = Query(None, description="M3 model select ('surveyor', 'google', 'combined')")
+):
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
@@ -69,7 +73,7 @@ async def process_module(module_id: str, files: List[UploadFile] = File(...)):
         start = time.time()
 
         try:
-            output = await _dispatch(module_id, data) # type: ignore
+            output = await _dispatch(module_id, data, model_select) # type: ignore
         except Exception as e:
             logger.exception(f"[{module_id}] Failed: {e}")
             output = {"status": "error", "message": str(e)}
@@ -85,13 +89,83 @@ async def process_module(module_id: str, files: List[UploadFile] = File(...)):
     return results if len(results) > 1 else results[0]
 
 
-async def _dispatch(module_id: str, data: bytes) -> dict:
+@router.get("/modules/{module_id}/samples")
+async def get_samples(module_id: str):
+    module_id = module_id.upper()
+    if module_id not in VALID_MODULES:
+        raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
+    
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
+    if not sample_dir.exists():
+        return []
+        
+    samples = sorted([
+        f.name for f in sample_dir.iterdir() 
+        if f.is_file() and f.suffix.lower() in ['.jpg', '.jpeg', '.png']
+    ])
+    return samples
+
+
+@router.get("/modules/{module_id}/samples/{sample_name}")
+async def get_sample_file(module_id: str, sample_name: str):
+    from fastapi.responses import FileResponse
+    module_id = module_id.upper()
+    if module_id not in VALID_MODULES:
+        raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
+        
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
+    sample_path = sample_dir / sample_name
+    if not sample_path.exists():
+        raise HTTPException(status_code=404, detail="Sample not found")
+        
+    return FileResponse(sample_path)
+
+
+
+@router.post("/modules/{module_id}/process_sample")
+async def process_sample(
+    module_id: str,
+    sample_name: str = Query(..., description="Name of sample image to process"),
+    model_select: Optional[str] = Query(None, description="M3 model select ('surveyor', 'google', 'combined')")
+):
+    module_id = module_id.upper()
+    if module_id not in VALID_MODULES:
+        raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
+        
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
+    sample_path = sample_dir / sample_name
+    if not sample_path.exists():
+        raise HTTPException(status_code=404, detail=f"Sample image not found: {sample_name}")
+        
+    with open(sample_path, "rb") as f:
+        data = f.read()
+        
+    logger.info(f"[{module_id}] Processing sample: {sample_name} ({len(data)} bytes)")
+    start = time.time()
+    
+    try:
+        output = await _dispatch(module_id, data, model_select)
+    except Exception as e:
+        logger.exception(f"[{module_id}] Failed to process sample: {e}")
+        output = {"status": "error", "message": str(e)}
+        
+    elapsed_ms = round((time.time() - start) * 1000)
+    return {
+        "module_id": module_id,
+        "filename": sample_name,
+        "processing_time_ms": elapsed_ms,
+        "output": _sanitize(output),
+    }
+
+
+
+async def _dispatch(module_id: str, data: bytes, model_select: Optional[str] = None) -> dict:
     if module_id == "M0":
         return _run_m0(data)
     elif module_id == "M2":
         return _run_m2(data)
     elif module_id == "M3":
-        return _run_m3(data)
+        return _run_m3(data, model_select)
     elif module_id == "M4":
         return _run_m4(data)
     elif module_id == "M5":
@@ -154,12 +228,12 @@ def _run_m2(data: bytes) -> dict:
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def _run_m3(data: bytes) -> dict:
+def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
     """M3 — Part Segmentation with overlay visualization."""
     from app.services.part_segmenter import PartSegmenter
 
     img = _read_image(data)
-    segmenter = PartSegmenter()
+    segmenter = PartSegmenter(model_select=model_select)
     result = segmenter.segment(img)
     
     # Generate overlay visualization
