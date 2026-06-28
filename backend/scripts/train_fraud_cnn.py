@@ -351,7 +351,8 @@ def main():
         )
 
     best_path = run_dir / "weights" / "best.pt"
-    checkpoint = torch.load(best_path, map_location=device)
+    # 🛡️ Security: Enforce weights_only=True to prevent arbitrary code execution on model loading
+    checkpoint = torch.load(best_path, map_location=device, weights_only=True)
     model.load_state_dict(checkpoint["state_dict"], strict=False)
 
     final_metrics = {
