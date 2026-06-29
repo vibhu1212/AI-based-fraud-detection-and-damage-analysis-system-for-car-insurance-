@@ -83,8 +83,16 @@ IMPLIED_PART_CAT = {
 GLASS_PARTS = {"windshield", "rear_window"}
 
 # ── Model paths ─────────────────────────────────────────────────────────────
-_MODEL_DIR = Path(__file__).resolve().parent.parent.parent / "models"
-_ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+# Use project root (robust to symlink resolution of __file__)
+_ROOT_DIR = Path(__file__).resolve()
+for _p in _ROOT_DIR.parents:
+    if (_p / "backend" / "models").is_dir():
+        _ROOT_DIR = _p
+        break
+else:
+    _ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+
+_MODEL_DIR = _ROOT_DIR / "backend" / "models"
 
 # Active local training checkpoint path (M4)
 _LOCAL_TRAINING_BEST_PATH = _ROOT_DIR / "backend" / "runs" / "damage_seg" / "yolo11l_damage_seg_local" / "weights" / "best.pt"
@@ -113,7 +121,7 @@ class DamageAnalyzerEnhanced:
     Falls back to detection-only model or heuristic if seg model unavailable.
     """
 
-    CONF_THRESHOLD = 0.25
+    CONF_THRESHOLD = 0.15
     IOU_THRESHOLD = 0.45
     MAX_DET = 100
     MIN_MASK_AREA_RATIO = 0.001   # Minimum 0.1% of image area
@@ -282,12 +290,12 @@ class DamageAnalyzerEnhanced:
 
         # If BOTH models were run and both found zero detections, retry with a lower baseline confidence
         total_found = len(seg_damages) + len(det_damages)
-        if total_found == 0 and self.min_confidence > 0.15:
-            logger.info(f"[M4] No detections found at baseline conf={self.min_confidence}. Retrying with fallback conf=0.15")
+        if total_found == 0 and self.min_confidence > 0.08:
+            logger.info(f"[M4] No detections found at baseline conf={self.min_confidence}. Retrying with fallback conf=0.08")
             if self._seg_model is not None:
-                seg_damages = self._analyze_with_seg(image, conf=0.15)
+                seg_damages = self._analyze_with_seg(image, conf=0.08)
             if self._det_model is not None:
-                det_damages = self._analyze_with_det(image, conf=0.15)
+                det_damages = self._analyze_with_det(image, conf=0.08)
 
         # 3. Merge predictions
         if self._seg_model is not None and self._det_model is not None:
