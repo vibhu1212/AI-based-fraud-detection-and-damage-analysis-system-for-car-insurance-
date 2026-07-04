@@ -142,11 +142,11 @@ export default function M3ModelPlayground() {
               model_used: data.output?.model_used || model.label
             }
           }))
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`Failed running ${model.label}:`, err)
           setErrors(prev => ({
             ...prev,
-            [model.id]: err.message || 'Inference execution failed'
+            [model.id]: err instanceof Error ? err.message : 'Processing failed'
           }))
         }
       })
@@ -264,9 +264,20 @@ export default function M3ModelPlayground() {
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 12, alignItems: 'center' }}>
           <button
             className="btn btn-primary"
-            onClick={runComparison}
-            disabled={loading || (!image && !selectedSample)}
-            style={{ fontSize: 15, padding: '12px 28px' }}
+            onClick={(e) => {
+              if (loading || (!image && !selectedSample)) {
+                e.preventDefault()
+                return
+              }
+              runComparison()
+            }}
+            aria-disabled={loading || (!image && !selectedSample) ? "true" : "false"}
+            title={loading ? "Comparison is running" : (!image && !selectedSample) ? "Upload or select an image first" : "Compare Three YOLO11l-seg Models"}
+            style={{
+              fontSize: 15,
+              padding: '12px 28px',
+              ...( (loading || (!image && !selectedSample)) ? { opacity: 0.5, cursor: 'not-allowed', boxShadow: 'none', transform: 'none' } : {} )
+            }}
           >
             {loading ? (
               <>
