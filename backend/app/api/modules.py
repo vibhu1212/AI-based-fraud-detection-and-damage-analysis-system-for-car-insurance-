@@ -106,6 +106,20 @@ async def get_samples(module_id: str):
     return samples
 
 
+def _get_safe_sample_path(sample_name: str) -> Path:
+    """
+    🛡️ Security: Canonicalize path and prevent path traversal / LFI.
+    Ensure the requested sample name resolves to a path strictly within the allowed directory.
+    """
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+    # Path lib `/` operator will combine them, then resolve canonicalizes any '../'
+    sample_path = (sample_dir / sample_name).resolve()
+
+    if not sample_path.is_relative_to(sample_dir):
+        raise ValueError("Path traversal attempt detected")
+    return sample_path
+
+
 @router.get("/modules/{module_id}/samples/{sample_name}")
 async def get_sample_file(module_id: str, sample_name: str):
     from fastapi.responses import FileResponse
@@ -113,8 +127,11 @@ async def get_sample_file(module_id: str, sample_name: str):
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    try:
+        sample_path = _get_safe_sample_path(sample_name)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid sample name")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail="Sample not found")
         
@@ -132,8 +149,11 @@ async def process_sample(
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    try:
+        sample_path = _get_safe_sample_path(sample_name)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid sample name")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail=f"Sample image not found: {sample_name}")
         
