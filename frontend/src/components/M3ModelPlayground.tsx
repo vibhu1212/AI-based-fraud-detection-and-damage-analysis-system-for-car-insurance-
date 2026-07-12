@@ -142,11 +142,11 @@ export default function M3ModelPlayground() {
               model_used: data.output?.model_used || model.label
             }
           }))
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`Failed running ${model.label}:`, err)
           setErrors(prev => ({
             ...prev,
-            [model.id]: err.message || 'Inference execution failed'
+            [model.id]: err instanceof Error ? err.message : 'Inference execution failed'
           }))
         }
       })
