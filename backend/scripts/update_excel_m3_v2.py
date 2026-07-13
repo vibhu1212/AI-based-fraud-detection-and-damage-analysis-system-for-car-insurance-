@@ -19,27 +19,35 @@ RUNS = ROOT / "backend" / "runs" / "part_segmentation"
 EXCEL_PATH = ROOT / "AI_Insurance_Weekly_Schedule.xlsx"
 QUICKSHARE_DIR = ROOT / "datasets" / "QuickShare_2603162320"
 
+def get_dataset_counts(select_key: str) -> tuple:
+    folder_map = {
+        "surveyor": "m3_surveyor",
+        "google": "m3_google_video",
+        "combined": "m3_combined"
+    }
+    folder_name = folder_map.get(select_key)
+    if not folder_name:
+        return 0, 0
+    prepared_dir = ROOT / "backend" / "datasets" / "prepared" / folder_name
+    train_count = len(list((prepared_dir / "images" / "train").glob("*"))) if (prepared_dir / "images" / "train").exists() else 0
+    val_count = len(list((prepared_dir / "images" / "val").glob("*"))) if (prepared_dir / "images" / "val").exists() else 0
+    return train_count, val_count
+
 MODEL_INFO = [
     {
         "run":          "yolo11l_parts_surveyor_v2",
         "select_key":   "surveyor",
         "label":        "Part Seg — Surveyor",
-        "train":        380,
-        "val":          81,
     },
     {
         "run":          "yolo11l_parts_google_video_v2",
         "select_key":   "google",
         "label":        "Part Seg — Google/Video",
-        "train":        520,
-        "val":          111,
     },
     {
         "run":          "yolo11l_parts_combined_v2",
         "select_key":   "combined",
         "label":        "Part Seg — Combined",
-        "train":        900,
-        "val":          192,
     },
 ]
 
@@ -222,11 +230,15 @@ if __name__ == "__main__":
             print(f"⚠️  No results.csv for {info['run']} — skipping")
             continue
         
+        # Get dynamic counts
+        tr_cnt, val_cnt = get_dataset_counts(info["select_key"])
+        info_copy = {**info, "train": tr_cnt, "val": val_cnt}
+        
         # Run QuickShare eval
         qs_recall, qs_f1 = run_quickshare_eval(info["select_key"])
         
         rows_data.append({
-            **info,
+            **info_copy,
             **metrics,
             "qs_recall": qs_recall,
             "qs_f1": qs_f1

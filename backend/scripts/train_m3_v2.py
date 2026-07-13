@@ -32,7 +32,7 @@ if not PRETRAINED.exists():
 # ── Remove empty label files in google_video and combined ──────────
 def clean_empty_labels(dataset_dir: Path):
     removed = 0
-    for split in ("train", "val"):
+    for split in ("train", "val", "test"):
         lbl_dir = dataset_dir / "labels" / split
         img_dir = dataset_dir / "images" / split
         if not lbl_dir.exists():
@@ -56,8 +56,8 @@ COMMON = dict(
     task        = "segment",
     # Resolution — 640 is the native YOLO11 stride anchor size
     imgsz       = 640,
-    # Compute — batch=6 safe for 6GB VRAM RTX 3050; amp for mixed precision
-    batch       = 6,
+    # Compute — batch=4 safe for 6GB VRAM RTX 3050; amp for mixed precision
+    batch       = 4,
     workers     = 4,
     device      = 0,           # GPU 0
     amp         = True,        # FP16 mixed precision — halves VRAM, ~2x faster
@@ -105,17 +105,17 @@ MODELS = [
     {
         "name":    "yolo11l_parts_surveyor_v2",
         "dataset": DATA / "m3_surveyor",
-        "info":    "Surveyor-only (380 train, 81 val, 40 classes)",
+        "info":    "Surveyor-only (64% train, 16% val, 20% test, 40 classes)",
     },
     {
         "name":    "yolo11l_parts_google_video_v2",
         "dataset": DATA / "m3_google_video",
-        "info":    "Google+Video-only (520 train, 111 val, 40 classes)",
+        "info":    "Google+Video-only (64% train, 16% val, 20% test, 40 classes)",
     },
     {
         "name":    "yolo11l_parts_combined_v2",
         "dataset": DATA / "m3_combined",
-        "info":    "Combined (900 train, 192 val, 40 classes)",
+        "info":    "Combined (64% train, 16% val, 20% test, 40 classes)",
     },
 ]
 
