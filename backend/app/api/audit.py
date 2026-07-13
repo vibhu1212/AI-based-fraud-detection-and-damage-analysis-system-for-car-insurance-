@@ -3,7 +3,7 @@ Audit trail API endpoints.
 Provides access to audit logs for authorized users.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import desc
 from typing import List, Optional
 from pydantic import BaseModel
@@ -85,7 +85,10 @@ async def get_claim_audit_trail(
     
     # Apply pagination
     offset = (page - 1) * page_size
-    events = query.order_by(desc(AuditEvent.created_at)).offset(offset).limit(page_size).all()
+
+    # ⚡ Bolt Optimization: Eager load the actor relation *after* .count() to prevent an N+1
+    # query bottleneck when enriching events, while avoiding massive performance degradation on the count.
+    events = query.options(joinedload(AuditEvent.actor)).order_by(desc(AuditEvent.created_at)).offset(offset).limit(page_size).all()
     
     # Enrich with actor names
     event_responses = []
@@ -189,8 +192,9 @@ async def get_claim_timeline(
             detail="Only surveyors and admins can access audit logs"
         )
     
-    # Get recent events
-    events = db.query(AuditEvent).filter(
+    # ⚡ Bolt Optimization: Eager load the actor relation to prevent an N+1
+    # query bottleneck when iterating through the timeline events.
+    events = db.query(AuditEvent).options(joinedload(AuditEvent.actor)).filter(
         AuditEvent.claim_id == claim_id
     ).order_by(desc(AuditEvent.created_at)).limit(limit).all()
     
