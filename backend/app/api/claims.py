@@ -254,7 +254,9 @@ async def get_my_claims(
     """
     Get all claims for the logged-in customer.
     """
-    claims = db.query(Claim).options(selectinload(Claim.icve_estimates)).filter(
+    # ⚡ Bolt Optimization: Removed selectinload(Claim.icve_estimates) since ClaimResponse
+    # doesn't use it. Prevents unnecessary database queries and ORM memory bloat.
+    claims = db.query(Claim).filter(
         Claim.customer_id == str(current_user.id)
     ).order_by(Claim.created_at.desc()).all()
     return claims
@@ -324,8 +326,8 @@ async def list_claims(
     # Get total count
     total = query.count()
     
-    # Re-apply eager loading for actual fetching
-    query = query.options(selectinload(Claim.icve_estimates))
+    # ⚡ Bolt Optimization: Removed selectinload(Claim.icve_estimates) since ClaimResponse
+    # doesn't use it. Prevents unnecessary database queries and ORM memory bloat.
 
     # Apply pagination
     offset = (page - 1) * page_size
