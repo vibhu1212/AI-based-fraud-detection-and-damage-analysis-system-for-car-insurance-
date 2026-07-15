@@ -11,6 +11,7 @@ import cv2
 from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from typing import List, Optional
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ async def get_samples(module_id: str):
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
     
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
+    sample_dir = (Path(settings.STORAGE_PATH) / "samples").resolve()
     if not sample_dir.exists():
         return []
         
@@ -113,8 +114,12 @@ async def get_sample_file(module_id: str, sample_name: str):
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    sample_dir = (Path(settings.STORAGE_PATH) / "samples").resolve()
+    sample_path = (sample_dir / sample_name).resolve()
+
+    if not sample_path.is_relative_to(sample_dir):
+        raise HTTPException(status_code=400, detail="Invalid sample path")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail="Sample not found")
         
@@ -132,8 +137,12 @@ async def process_sample(
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    sample_dir = (Path(settings.STORAGE_PATH) / "samples").resolve()
+    sample_path = (sample_dir / sample_name).resolve()
+
+    if not sample_path.is_relative_to(sample_dir):
+        raise HTTPException(status_code=400, detail="Invalid sample path")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail=f"Sample image not found: {sample_name}")
         
