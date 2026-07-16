@@ -113,8 +113,16 @@ async def get_sample_file(module_id: str, sample_name: str):
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+
+    # Security: Prevent path traversal
+    if ".." in sample_name or "/" in sample_name or "\\" in sample_name:
+        raise HTTPException(status_code=400, detail="Invalid sample name")
+
+    sample_path = (sample_dir / sample_name).resolve()
+    if not sample_path.is_relative_to(sample_dir):
+        raise HTTPException(status_code=400, detail="Path traversal attempt detected")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail="Sample not found")
         
@@ -132,8 +140,16 @@ async def process_sample(
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+
+    # Security: Prevent path traversal
+    if ".." in sample_name or "/" in sample_name or "\\" in sample_name:
+        raise HTTPException(status_code=400, detail="Invalid sample name")
+
+    sample_path = (sample_dir / sample_name).resolve()
+    if not sample_path.is_relative_to(sample_dir):
+        raise HTTPException(status_code=400, detail="Path traversal attempt detected")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail=f"Sample image not found: {sample_name}")
         
