@@ -113,8 +113,13 @@ async def get_sample_file(module_id: str, sample_name: str):
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+    sample_path = (sample_dir / sample_name).resolve()
+
+    # 🛡️ Sentinel: Prevent path traversal vulnerabilities by enforcing directory boundaries
+    if not sample_path.is_relative_to(sample_dir):
+        raise HTTPException(status_code=400, detail="Invalid sample name: Path traversal detected")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail="Sample not found")
         
@@ -132,8 +137,13 @@ async def process_sample(
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
         
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
-    sample_path = sample_dir / sample_name
+    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+    sample_path = (sample_dir / sample_name).resolve()
+
+    # 🛡️ Sentinel: Prevent path traversal vulnerabilities by enforcing directory boundaries
+    if not sample_path.is_relative_to(sample_dir):
+        raise HTTPException(status_code=400, detail="Invalid sample name: Path traversal detected")
+
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail=f"Sample image not found: {sample_name}")
         
