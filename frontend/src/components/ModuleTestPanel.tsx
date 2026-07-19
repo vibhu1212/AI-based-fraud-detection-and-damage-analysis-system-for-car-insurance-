@@ -48,19 +48,28 @@ export default function ModuleTestPanel({ module }: Props) {
       .catch(() => setOnline(false))
   }, [])
 
+  // ⚡ Bolt Optimization: Cleanup object URLs to prevent memory leaks ONLY on unmount
+  // We can't put `previews` in the dependency array because React runs the cleanup from the previous
+  // render when `previews` updates (e.g. adding a 2nd image revokes the 1st image).
+  const previewsRef = useRef<string[]>([])
+  useEffect(() => {
+    previewsRef.current = previews
+  }, [previews])
+
+  useEffect(() => {
+    return () => {
+      previewsRef.current.forEach(url => URL.revokeObjectURL(url))
+    }
+  }, [])
+
   const handleFiles = useCallback((files: FileList) => {
     const newFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     setImages(prev => [...prev, ...newFiles])
     
-    Promise.all(newFiles.map(file => {
-      return new Promise<string>((resolve) => {
-        const reader = new FileReader()
-        reader.onload = (e) => resolve(e.target?.result as string)
-        reader.readAsDataURL(file)
-      })
-    })).then(newPreviews => {
-      setPreviews(prev => [...prev, ...newPreviews])
-    })
+    // ⚡ Bolt Optimization: Use URL.createObjectURL instead of FileReader for faster image previews
+    // This doesn't block the main thread computing base64 strings and uses less memory
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file))
+    setPreviews(prev => [...prev, ...newPreviews])
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -177,7 +186,11 @@ export default function ModuleTestPanel({ module }: Props) {
                       return
                     }
                     setImages(prev => prev.filter((_, idx) => idx !== i))
-                    setPreviews(prev => prev.filter((_, idx) => idx !== i))
+                    setPreviews(prev => {
+                      // ⚡ Bolt Optimization: cleanup revoked URL
+                      URL.revokeObjectURL(prev[i])
+                      return prev.filter((_, idx) => idx !== i)
+                    })
                     setResults(prev => prev.filter((_, idx) => idx !== i))
                   }}
                   style={{

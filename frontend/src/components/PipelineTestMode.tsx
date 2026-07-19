@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 interface PipelineResult {
   status: string
@@ -82,6 +82,15 @@ export default function PipelineTestMode() {
   const [copied, setCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  // ⚡ Bolt Optimization: Cleanup object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview)
+      }
+    }
+  }, [imagePreview])
+
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -94,12 +103,9 @@ export default function PipelineTestMode() {
     setError(null)
     setResult(null)
     
-    // Create preview
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
-    }
-    reader.readAsDataURL(file)
+    // ⚡ Bolt Optimization: Use URL.createObjectURL instead of FileReader for faster image previews
+    // This doesn't block the main thread computing base64 strings and uses less memory
+    setImagePreview(URL.createObjectURL(file))
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {

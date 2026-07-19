@@ -41,6 +41,15 @@ export default function M3ModelPlayground() {
     combined: string | null
   }>({ surveyor: null, google: null, combined: null })
 
+  // ⚡ Bolt Optimization: Cleanup object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview)
+      }
+    }
+  }, [imagePreview])
+
   // Fetch available sample images on mount
   useEffect(() => {
     fetch(`${API_BASE}/modules/M3/samples`)
@@ -68,11 +77,9 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
-    }
-    reader.readAsDataURL(file)
+    // ⚡ Bolt Optimization: Use URL.createObjectURL instead of FileReader for faster image previews
+    // This doesn't block the main thread computing base64 strings and uses less memory
+    setImagePreview(URL.createObjectURL(file))
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
@@ -142,11 +149,11 @@ export default function M3ModelPlayground() {
               model_used: data.output?.model_used || model.label
             }
           }))
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`Failed running ${model.label}:`, err)
           setErrors(prev => ({
             ...prev,
-            [model.id]: err.message || 'Inference execution failed'
+            [model.id]: err instanceof Error ? err.message : 'Inference execution failed'
           }))
         }
       })
