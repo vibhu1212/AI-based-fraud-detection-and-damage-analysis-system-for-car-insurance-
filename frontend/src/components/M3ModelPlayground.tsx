@@ -62,18 +62,25 @@ export default function M3ModelPlayground() {
     }
   }
 
+  // ⚡ Bolt: Using URL.createObjectURL instead of FileReader for instantaneous, non-blocking image previews
   const handleImageSelect = useCallback((file: File) => {
     setImage(file)
     setSelectedSample(null) // Clear preset sample selection when uploading a custom file
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
-    }
-    reader.readAsDataURL(file)
+    const url = URL.createObjectURL(file)
+    setImagePreview((prevUrl) => {
+      if (prevUrl) URL.revokeObjectURL(prevUrl)
+      return url
+    })
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview)
+    }
+  }, [imagePreview])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
     setSelectedSample(sampleName)
@@ -142,11 +149,11 @@ export default function M3ModelPlayground() {
               model_used: data.output?.model_used || model.label
             }
           }))
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`Failed running ${model.label}:`, err)
           setErrors(prev => ({
             ...prev,
-            [model.id]: err.message || 'Inference execution failed'
+            [model.id]: err instanceof Error ? err.message : 'Inference execution failed'
           }))
         }
       })

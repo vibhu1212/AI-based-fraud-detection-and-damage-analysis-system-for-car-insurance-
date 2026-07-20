@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 interface PipelineResult {
   status: string
@@ -89,18 +89,25 @@ export default function PipelineTestMode() {
     }
   }
 
+  // ⚡ Bolt: Using URL.createObjectURL instead of FileReader for instantaneous, non-blocking image previews
   const handleImageSelect = useCallback((file: File) => {
     setImage(file)
     setError(null)
     setResult(null)
     
     // Create preview
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
-    }
-    reader.readAsDataURL(file)
+    const url = URL.createObjectURL(file)
+    setImagePreview((prevUrl) => {
+      if (prevUrl) URL.revokeObjectURL(prevUrl)
+      return url
+    })
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview)
+    }
+  }, [imagePreview])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()

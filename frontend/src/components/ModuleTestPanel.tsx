@@ -41,6 +41,8 @@ export default function ModuleTestPanel({ module }: Props) {
   const [online, setOnline] = useState<boolean | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  const activePreviewUrls = useRef<string[]>([])
+
   // Check backend connectivity
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -48,19 +50,22 @@ export default function ModuleTestPanel({ module }: Props) {
       .catch(() => setOnline(false))
   }, [])
 
+  useEffect(() => {
+    // Cleanup generated object URLs only on component unmount
+    return () => {
+      activePreviewUrls.current.forEach(url => URL.revokeObjectURL(url))
+    }
+  }, [])
+
+  // ⚡ Bolt: Using URL.createObjectURL instead of FileReader for instantaneous, non-blocking image previews
   const handleFiles = useCallback((files: FileList) => {
     const newFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     setImages(prev => [...prev, ...newFiles])
     
-    Promise.all(newFiles.map(file => {
-      return new Promise<string>((resolve) => {
-        const reader = new FileReader()
-        reader.onload = (e) => resolve(e.target?.result as string)
-        reader.readAsDataURL(file)
-      })
-    })).then(newPreviews => {
-      setPreviews(prev => [...prev, ...newPreviews])
-    })
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file))
+    activePreviewUrls.current = [...activePreviewUrls.current, ...newPreviews]
+
+    setPreviews(prev => [...prev, ...newPreviews])
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -98,6 +103,8 @@ export default function ModuleTestPanel({ module }: Props) {
     setPreviews([])
     setResults([])
     setError(null)
+    activePreviewUrls.current.forEach(url => URL.revokeObjectURL(url))
+    activePreviewUrls.current = []
   }, [])
 
   const handleCopy = useCallback((idx: number, data: string) => {
@@ -176,6 +183,8 @@ export default function ModuleTestPanel({ module }: Props) {
                       e.preventDefault()
                       return
                     }
+                    URL.revokeObjectURL(previews[i])
+                    activePreviewUrls.current = activePreviewUrls.current.filter(url => url !== previews[i])
                     setImages(prev => prev.filter((_, idx) => idx !== i))
                     setPreviews(prev => prev.filter((_, idx) => idx !== i))
                     setResults(prev => prev.filter((_, idx) => idx !== i))
