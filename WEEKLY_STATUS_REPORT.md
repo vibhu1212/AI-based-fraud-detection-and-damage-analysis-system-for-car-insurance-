@@ -19,3 +19,8 @@ GitHub URL: https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-ana
 WEEKLY Meeting 7 : Agenda : Data Accumulation.
 Work done: Data Accumulation.
 GitHub URL: https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-
+
+WEEKLY Meeting 19 : Agenda : To share the technical approach for 3D damage estimation and internal damage prediction while reviewing ongoing annotation velocity.
+Work done: We researched and formulated our complete technical strategy for 3D damage estimation and internal defect prediction. In parallel, we maintained our dataset velocity by manually completing 2,500 additional annotations to further scale our core training pipeline.
+GitHub URL: https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-.git
+
