@@ -2,10 +2,11 @@
 Claim management endpoints for customers.
 """
 from fastapi import APIRouter, HTTPException, Depends, status, Query, UploadFile, File, Form
+from sqlalchemy import desc
 from sqlalchemy.orm import Session, joinedload, selectinload
 from typing import List, Optional
 from uuid import UUID
-from datetime import date, timedelta
+from datetime import date, datetime, timezone, timedelta
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 import io
@@ -14,6 +15,7 @@ from app.models.user import User
 from app.models.claim import Claim, ClaimStateTransition
 from app.models.policy import Policy
 from app.models.media import MediaAsset
+from app.models.icve import ICVEEstimate
 from app.models.enums import ClaimStatus, RiskLevel, MediaType, CaptureAngle
 from app.schemas.claim import ClaimCreateRequest, ClaimResponse, ClaimListResponse, P0LocksStatus
 from app.schemas.media import PhotoUploadResponse, PhotoListResponse
@@ -215,7 +217,7 @@ async def get_customer_dashboard(
         # Check for recent updates (within last 24 hours)
         has_updates = False
         if claim.updated_at:
-            time_since_update = datetime.utcnow() - claim.updated_at
+            time_since_update = datetime.now(timezone.utc) - claim.updated_at
             has_updates = time_since_update < timedelta(hours=24)
         
         return ClaimSummary(
@@ -570,10 +572,9 @@ async def submit_claim(
     #     )
     
     # Update claim status
-    from datetime import datetime
     old_status = claim.status
-    claim.status = ClaimStatus.SUBMITTED
-    claim.submitted_at = datetime.utcnow()
+    setattr(claim, "status", ClaimStatus.SUBMITTED)
+    setattr(claim, "submitted_at", datetime.now(timezone.utc))
     
     # Log state transition
     transition = ClaimStateTransition(
