@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 interface PipelineResult {
   status: string
@@ -82,6 +82,16 @@ export default function PipelineTestMode() {
   const [copied, setCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  // ⚡ Bolt: Track preview URL to clean it up properly and prevent memory leaks
+  const previewUrl = useRef<string | null>(null)
+
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current)
+    }
+  }, [])
+
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -94,12 +104,16 @@ export default function PipelineTestMode() {
     setError(null)
     setResult(null)
     
-    // Create preview
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    // ⚡ Bolt: Clean up previous URL if it exists
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current)
     }
-    reader.readAsDataURL(file)
+
+    // ⚡ Bolt: Use URL.createObjectURL instead of FileReader.readAsDataURL.
+    // It's instantaneous, doesn't block the main thread, and avoids huge base64 strings in memory.
+    const url = URL.createObjectURL(file)
+    previewUrl.current = url
+    setImagePreview(url)
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {

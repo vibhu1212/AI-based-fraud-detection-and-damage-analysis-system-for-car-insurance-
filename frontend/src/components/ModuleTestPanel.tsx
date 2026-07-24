@@ -41,6 +41,16 @@ export default function ModuleTestPanel({ module }: Props) {
   const [online, setOnline] = useState<boolean | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  // ⚡ Bolt: Track preview URLs to clean them up properly and prevent memory leaks
+  const previewUrls = useRef<string[]>([])
+
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      previewUrls.current.forEach(url => URL.revokeObjectURL(url))
+    }
+  }, [])
+
   // Check backend connectivity
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -52,15 +62,11 @@ export default function ModuleTestPanel({ module }: Props) {
     const newFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     setImages(prev => [...prev, ...newFiles])
     
-    Promise.all(newFiles.map(file => {
-      return new Promise<string>((resolve) => {
-        const reader = new FileReader()
-        reader.onload = (e) => resolve(e.target?.result as string)
-        reader.readAsDataURL(file)
-      })
-    })).then(newPreviews => {
-      setPreviews(prev => [...prev, ...newPreviews])
-    })
+    // ⚡ Bolt: Use URL.createObjectURL instead of FileReader.readAsDataURL.
+    // It's instantaneous, doesn't block the main thread, and avoids huge base64 strings in memory.
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file))
+    previewUrls.current = [...previewUrls.current, ...newPreviews]
+    setPreviews(prev => [...prev, ...newPreviews])
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -98,6 +104,9 @@ export default function ModuleTestPanel({ module }: Props) {
     setPreviews([])
     setResults([])
     setError(null)
+    // ⚡ Bolt: Cleanup URLs when clearing all
+    previewUrls.current.forEach(url => URL.revokeObjectURL(url))
+    previewUrls.current = []
   }, [])
 
   const handleCopy = useCallback((idx: number, data: string) => {
@@ -177,7 +186,14 @@ export default function ModuleTestPanel({ module }: Props) {
                       return
                     }
                     setImages(prev => prev.filter((_, idx) => idx !== i))
-                    setPreviews(prev => prev.filter((_, idx) => idx !== i))
+                    setPreviews(prev => {
+                      // ⚡ Bolt: Revoke the object URL of the removed image to free memory immediately
+                      const removedUrl = prev[i]
+                      if (removedUrl) URL.revokeObjectURL(removedUrl)
+                      return prev.filter((_, idx) => idx !== i)
+                    })
+                    // Update the ref as well
+                    previewUrls.current = previewUrls.current.filter((_, idx) => idx !== i)
                     setResults(prev => prev.filter((_, idx) => idx !== i))
                   }}
                   style={{

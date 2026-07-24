@@ -25,6 +25,16 @@ export default function M3ModelPlayground() {
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  // ⚡ Bolt: Track preview URL to clean it up properly and prevent memory leaks
+  const previewUrl = useRef<string | null>(null)
+
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current)
+    }
+  }, [])
+
   const [samples, setSamples] = useState<string[]>([])
   const [selectedSample, setSelectedSample] = useState<string | null>(null)
 
@@ -68,16 +78,28 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    // ⚡ Bolt: Clean up previous URL if it exists
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current)
     }
-    reader.readAsDataURL(file)
+
+    // ⚡ Bolt: Use URL.createObjectURL instead of FileReader.readAsDataURL.
+    // It's instantaneous, doesn't block the main thread, and avoids huge base64 strings in memory.
+    const url = URL.createObjectURL(file)
+    previewUrl.current = url
+    setImagePreview(url)
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
     setSelectedSample(sampleName)
     setImage(null) // Clear custom uploaded image
+
+    // ⚡ Bolt: Clean up custom image URL when switching to sample
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current)
+      previewUrl.current = null
+    }
+
     setImagePreview(null)
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
@@ -142,11 +164,11 @@ export default function M3ModelPlayground() {
               model_used: data.output?.model_used || model.label
             }
           }))
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`Failed running ${model.label}:`, err)
           setErrors(prev => ({
             ...prev,
-            [model.id]: err.message || 'Inference execution failed'
+            [model.id]: err instanceof Error ? err.message : 'Inference execution failed'
           }))
         }
       })
