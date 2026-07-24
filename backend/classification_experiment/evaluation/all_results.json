@@ -1,0 +1,1539 @@
+{
+  "unified_classes": [
+    "AC Condenser",
+    "Alloy Wheel",
+    "B-Pillar - Between doors",
+    "CV Axle Joint",
+    "Catalytic Converter",
+    "Cooling Fan Assembly",
+    "Dashboard Airbag",
+    "Door Handle",
+    "Engine Mounts",
+    "Exhaust Muffler",
+    "Front Bumper Cover",
+    "Front Control Arm",
+    "Front Door",
+    "Front Fender",
+    "Front Grille",
+    "Headlight Assembly",
+    "Hood -Bonnet",
+    "Oil Pan Sump",
+    "Plug in Hybrid Electric Vehicle",
+    "Quarter Panel - Rear Side",
+    "Radiator",
+    "Radiator fan",
+    "Rear Bumper Cover",
+    "Rear Door",
+    "Rocker Panel Running Board",
+    "Roof",
+    "Shock Absorber Strut",
+    "Side View Mirror",
+    "Steering Wheel Airbag",
+    "Tailgate Boot Lid",
+    "Taillight Assembly",
+    "Ultrasonic Parking Sensors",
+    "Warning Triangle Holder",
+    "Weather Stripping",
+    "Window Glass- Side",
+    "Windshield"
+  ],
+  "model_results": {
+    "surveyor": {
+      "model": "surveyor",
+      "test_samples": 111,
+      "val_samples": 111,
+      "inference_time_seconds": 2.1,
+      "trained_at": "2026-07-20",
+      "overall": {
+        "accuracy": 0.7117,
+        "macro_precision": 0.2566,
+        "macro_recall": 0.2687,
+        "macro_f1": 0.2581,
+        "weighted_precision": 0.2566,
+        "weighted_recall": 0.7117,
+        "weighted_f1": 0.6915
+      },
+      "validation": {
+        "accuracy": 0.7297,
+        "macro_f1": 0.2956
+      },
+      "per_class": {
+        "AC Condenser": {
+          "precision": 0.8361,
+          "recall": 0.9273,
+          "f1": 0.8793,
+          "support": 55
+        },
+        "Alloy Wheel": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "support": 5
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "CV Axle Joint": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Catalytic Converter": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Cooling Fan Assembly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Dashboard Airbag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Door Handle": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Engine Mounts": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Exhaust Muffler": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Front Bumper Cover": {
+          "precision": 0.5,
+          "recall": 0.4,
+          "f1": 0.4444,
+          "support": 5
+        },
+        "Front Control Arm": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Front Door": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "support": 2
+        },
+        "Front Fender": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Front Grille": {
+          "precision": 0.6667,
+          "recall": 0.5,
+          "f1": 0.5714,
+          "support": 4
+        },
+        "Headlight Assembly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Hood -Bonnet": {
+          "precision": 0.8333,
+          "recall": 0.625,
+          "f1": 0.7143,
+          "support": 8
+        },
+        "Oil Pan Sump": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Plug in Hybrid Electric Vehicle": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "Radiator": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Radiator fan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.6,
+          "recall": 0.6,
+          "f1": 0.6,
+          "support": 5
+        },
+        "Rear Door": {
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6,
+          "support": 4
+        },
+        "Rocker Panel Running Board": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Roof": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Shock Absorber Strut": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Side View Mirror": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Steering Wheel Airbag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.6667,
+          "recall": 0.5714,
+          "f1": 0.6154,
+          "support": 7
+        },
+        "Taillight Assembly": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "support": 1
+        },
+        "Ultrasonic Parking Sensors": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Warning Triangle Holder": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Weather Stripping": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Window Glass- Side": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Windshield": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        }
+      }
+    },
+    "google": {
+      "model": "google",
+      "test_samples": 126,
+      "val_samples": 126,
+      "inference_time_seconds": 2.65,
+      "trained_at": "2026-07-20",
+      "overall": {
+        "accuracy": 0.8333,
+        "macro_precision": 0.3249,
+        "macro_recall": 0.3266,
+        "macro_f1": 0.3206,
+        "weighted_precision": 0.3249,
+        "weighted_recall": 0.8333,
+        "weighted_f1": 0.8112
+      },
+      "validation": {
+        "accuracy": 0.8016,
+        "macro_f1": 0.2924
+      },
+      "per_class": {
+        "AC Condenser": {
+          "precision": 0.9333,
+          "recall": 0.9655,
+          "f1": 0.9492,
+          "support": 58
+        },
+        "Alloy Wheel": {
+          "precision": 1.0,
+          "recall": 0.8889,
+          "f1": 0.9412,
+          "support": 9
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "CV Axle Joint": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Catalytic Converter": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Cooling Fan Assembly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Dashboard Airbag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Door Handle": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Engine Mounts": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Exhaust Muffler": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Front Bumper Cover": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 3
+        },
+        "Front Control Arm": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Front Door": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "Front Fender": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Front Grille": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 6
+        },
+        "Headlight Assembly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 3
+        },
+        "Hood -Bonnet": {
+          "precision": 0.5,
+          "recall": 0.5714,
+          "f1": 0.5333,
+          "support": 7
+        },
+        "Oil Pan Sump": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Plug in Hybrid Electric Vehicle": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Radiator": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Radiator fan": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Rear Bumper Cover": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "support": 3
+        },
+        "Rear Door": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "support": 2
+        },
+        "Rocker Panel Running Board": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Roof": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Shock Absorber Strut": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Side View Mirror": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "Steering Wheel Airbag": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "support": 6
+        },
+        "Taillight Assembly": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "support": 4
+        },
+        "Ultrasonic Parking Sensors": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Warning Triangle Holder": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Weather Stripping": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Window Glass- Side": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 9
+        },
+        "Windshield": {
+          "precision": 0.5714,
+          "recall": 0.6667,
+          "f1": 0.6154,
+          "support": 6
+        }
+      }
+    },
+    "combined": {
+      "model": "combined",
+      "test_samples": 237,
+      "val_samples": 237,
+      "inference_time_seconds": 3.81,
+      "trained_at": "2026-07-20",
+      "overall": {
+        "accuracy": 0.7426,
+        "macro_precision": 0.3948,
+        "macro_recall": 0.4214,
+        "macro_f1": 0.3829,
+        "weighted_precision": 0.3948,
+        "weighted_recall": 0.7426,
+        "weighted_f1": 0.7363
+      },
+      "validation": {
+        "accuracy": 0.7342,
+        "macro_f1": 0.3583
+      },
+      "per_class": {
+        "AC Condenser": {
+          "precision": 0.8718,
+          "recall": 0.9027,
+          "f1": 0.887,
+          "support": 113
+        },
+        "Alloy Wheel": {
+          "precision": 0.7692,
+          "recall": 0.7143,
+          "f1": 0.7407,
+          "support": 14
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "CV Axle Joint": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Catalytic Converter": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Cooling Fan Assembly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Dashboard Airbag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Door Handle": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Engine Mounts": {
+          "precision": 0.3333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "support": 1
+        },
+        "Exhaust Muffler": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Front Bumper Cover": {
+          "precision": 0.5,
+          "recall": 0.2857,
+          "f1": 0.3636,
+          "support": 7
+        },
+        "Front Control Arm": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Front Door": {
+          "precision": 0.3333,
+          "recall": 0.4,
+          "f1": 0.3636,
+          "support": 5
+        },
+        "Front Fender": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "support": 2
+        },
+        "Front Grille": {
+          "precision": 1.0,
+          "recall": 0.3636,
+          "f1": 0.5333,
+          "support": 11
+        },
+        "Headlight Assembly": {
+          "precision": 0.5,
+          "recall": 0.25,
+          "f1": 0.3333,
+          "support": 4
+        },
+        "Hood -Bonnet": {
+          "precision": 0.7333,
+          "recall": 0.7333,
+          "f1": 0.7333,
+          "support": 15
+        },
+        "Oil Pan Sump": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "support": 1
+        },
+        "Plug in Hybrid Electric Vehicle": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "Radiator": {
+          "precision": 0.1667,
+          "recall": 1.0,
+          "f1": 0.2857,
+          "support": 1
+        },
+        "Radiator fan": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.4167,
+          "recall": 0.625,
+          "f1": 0.5,
+          "support": 8
+        },
+        "Rear Door": {
+          "precision": 0.4286,
+          "recall": 0.5,
+          "f1": 0.4615,
+          "support": 6
+        },
+        "Rocker Panel Running Board": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Roof": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Shock Absorber Strut": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "Side View Mirror": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 3
+        },
+        "Steering Wheel Airbag": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.8333,
+          "recall": 0.7692,
+          "f1": 0.8,
+          "support": 13
+        },
+        "Taillight Assembly": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "support": 5
+        },
+        "Ultrasonic Parking Sensors": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Warning Triangle Holder": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Weather Stripping": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Window Glass- Side": {
+          "precision": 0.7778,
+          "recall": 0.7,
+          "f1": 0.7368,
+          "support": 10
+        },
+        "Windshield": {
+          "precision": 0.5,
+          "recall": 0.625,
+          "f1": 0.5556,
+          "support": 8
+        }
+      }
+    }
+  },
+  "comparative": {
+    "overall_comparison": {
+      "surveyor": {
+        "accuracy": 0.7117,
+        "macro_precision": 0.2566,
+        "macro_recall": 0.2687,
+        "macro_f1": 0.2581,
+        "weighted_precision": 0.2566,
+        "weighted_recall": 0.7117,
+        "weighted_f1": 0.6915
+      },
+      "google": {
+        "accuracy": 0.8333,
+        "macro_precision": 0.3249,
+        "macro_recall": 0.3266,
+        "macro_f1": 0.3206,
+        "weighted_precision": 0.3249,
+        "weighted_recall": 0.8333,
+        "weighted_f1": 0.8112
+      },
+      "combined": {
+        "accuracy": 0.7426,
+        "macro_precision": 0.3948,
+        "macro_recall": 0.4214,
+        "macro_f1": 0.3829,
+        "weighted_precision": 0.3948,
+        "weighted_recall": 0.7426,
+        "weighted_f1": 0.7363
+      }
+    },
+    "per_class_comparison": {
+      "AC Condenser": {
+        "surveyor": {
+          "precision": 0.8361,
+          "recall": 0.9273,
+          "f1": 0.8793,
+          "support": 55
+        },
+        "google": {
+          "precision": 0.9333,
+          "recall": 0.9655,
+          "f1": 0.9492,
+          "support": 58
+        },
+        "combined": {
+          "precision": 0.8718,
+          "recall": 0.9027,
+          "f1": 0.887,
+          "support": 113
+        }
+      },
+      "Alloy Wheel": {
+        "surveyor": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "support": 5
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 0.8889,
+          "f1": 0.9412,
+          "support": 9
+        },
+        "combined": {
+          "precision": 0.7692,
+          "recall": 0.7143,
+          "f1": 0.7407,
+          "support": 14
+        }
+      },
+      "B-Pillar - Between doors": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "CV Axle Joint": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        }
+      },
+      "Catalytic Converter": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Cooling Fan Assembly": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Dashboard Airbag": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        }
+      },
+      "Door Handle": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        }
+      },
+      "Engine Mounts": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "combined": {
+          "precision": 0.3333,
+          "recall": 1.0,
+          "f1": 0.5,
+          "support": 1
+        }
+      },
+      "Exhaust Muffler": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Front Bumper Cover": {
+        "surveyor": {
+          "precision": 0.5,
+          "recall": 0.4,
+          "f1": 0.4444,
+          "support": 5
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 3
+        },
+        "combined": {
+          "precision": 0.5,
+          "recall": 0.2857,
+          "f1": 0.3636,
+          "support": 7
+        }
+      },
+      "Front Control Arm": {
+        "surveyor": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        }
+      },
+      "Front Door": {
+        "surveyor": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "support": 2
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "combined": {
+          "precision": 0.3333,
+          "recall": 0.4,
+          "f1": 0.3636,
+          "support": 5
+        }
+      },
+      "Front Fender": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "combined": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "support": 2
+        }
+      },
+      "Front Grille": {
+        "surveyor": {
+          "precision": 0.6667,
+          "recall": 0.5,
+          "f1": 0.5714,
+          "support": 4
+        },
+        "google": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 6
+        },
+        "combined": {
+          "precision": 1.0,
+          "recall": 0.3636,
+          "f1": 0.5333,
+          "support": 11
+        }
+      },
+      "Headlight Assembly": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 3
+        },
+        "combined": {
+          "precision": 0.5,
+          "recall": 0.25,
+          "f1": 0.3333,
+          "support": 4
+        }
+      },
+      "Hood -Bonnet": {
+        "surveyor": {
+          "precision": 0.8333,
+          "recall": 0.625,
+          "f1": 0.7143,
+          "support": 8
+        },
+        "google": {
+          "precision": 0.5,
+          "recall": 0.5714,
+          "f1": 0.5333,
+          "support": 7
+        },
+        "combined": {
+          "precision": 0.7333,
+          "recall": 0.7333,
+          "f1": 0.7333,
+          "support": 15
+        }
+      },
+      "Oil Pan Sump": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "support": 1
+        }
+      },
+      "Plug in Hybrid Electric Vehicle": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Quarter Panel - Rear Side": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        }
+      },
+      "Radiator": {
+        "surveyor": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.1667,
+          "recall": 1.0,
+          "f1": 0.2857,
+          "support": 1
+        }
+      },
+      "Radiator fan": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        }
+      },
+      "Rear Bumper Cover": {
+        "surveyor": {
+          "precision": 0.6,
+          "recall": 0.6,
+          "f1": 0.6,
+          "support": 5
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "support": 3
+        },
+        "combined": {
+          "precision": 0.4167,
+          "recall": 0.625,
+          "f1": 0.5,
+          "support": 8
+        }
+      },
+      "Rear Door": {
+        "surveyor": {
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6,
+          "support": 4
+        },
+        "google": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "support": 2
+        },
+        "combined": {
+          "precision": 0.4286,
+          "recall": 0.5,
+          "f1": 0.4615,
+          "support": 6
+        }
+      },
+      "Rocker Panel Running Board": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        }
+      },
+      "Roof": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Shock Absorber Strut": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        }
+      },
+      "Side View Mirror": {
+        "surveyor": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "combined": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 3
+        }
+      },
+      "Steering Wheel Airbag": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        }
+      },
+      "Tailgate Boot Lid": {
+        "surveyor": {
+          "precision": 0.6667,
+          "recall": 0.5714,
+          "f1": 0.6154,
+          "support": 7
+        },
+        "google": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "support": 6
+        },
+        "combined": {
+          "precision": 0.8333,
+          "recall": 0.7692,
+          "f1": 0.8,
+          "support": 13
+        }
+      },
+      "Taillight Assembly": {
+        "surveyor": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "support": 1
+        },
+        "google": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "support": 4
+        },
+        "combined": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "support": 5
+        }
+      },
+      "Ultrasonic Parking Sensors": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Warning Triangle Holder": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Weather Stripping": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "google": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "combined": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "Window Glass- Side": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "google": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 9
+        },
+        "combined": {
+          "precision": 0.7778,
+          "recall": 0.7,
+          "f1": 0.7368,
+          "support": 10
+        }
+      },
+      "Windshield": {
+        "surveyor": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "google": {
+          "precision": 0.5714,
+          "recall": 0.6667,
+          "f1": 0.6154,
+          "support": 6
+        },
+        "combined": {
+          "precision": 0.5,
+          "recall": 0.625,
+          "f1": 0.5556,
+          "support": 8
+        }
+      }
+    },
+    "analysis": {
+      "best_model_by_macro_f1": "combined",
+      "worst_model_by_macro_f1": "surveyor",
+      "consistently_difficult_classes": [
+        "B-Pillar - Between doors",
+        "Catalytic Converter",
+        "Cooling Fan Assembly",
+        "Dashboard Airbag",
+        "Door Handle",
+        "Exhaust Muffler",
+        "Plug in Hybrid Electric Vehicle",
+        "Quarter Panel - Rear Side",
+        "Rocker Panel Running Board",
+        "Roof",
+        "Ultrasonic Parking Sensors",
+        "Warning Triangle Holder",
+        "Weather Stripping"
+      ],
+      "improved_by_combined_dataset": [
+        "CV Axle Joint",
+        "Front Fender",
+        "Headlight Assembly",
+        "Hood -Bonnet",
+        "Oil Pan Sump",
+        "Radiator fan",
+        "Shock Absorber Strut",
+        "Taillight Assembly"
+      ]
+    }
+  },
+  "generated_at": "2026-07-20T13:54:30.198855"
+}

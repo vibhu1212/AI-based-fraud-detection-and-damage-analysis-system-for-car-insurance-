@@ -94,13 +94,12 @@ export default function PipelineTestMode() {
     setError(null)
     setResult(null)
     
-    // Create preview
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    // Create preview instantly via URL.createObjectURL
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview)
     }
-    reader.readAsDataURL(file)
-  }, [])
+    setImagePreview(URL.createObjectURL(file))
+  }, [imagePreview])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -231,7 +230,7 @@ export default function PipelineTestMode() {
 
       {/* Error Display */}
       {error && (
-        <div className="card" style={{ borderLeft: '4px solid var(--error)', background: 'rgba(239, 68, 68, 0.1)' }}>
+        <div className="card" role="alert" aria-live="assertive" style={{ borderLeft: '4px solid var(--error)', background: 'rgba(239, 68, 68, 0.1)' }}>
           <div style={{ padding: 16 }}>
             <h4 style={{ color: 'var(--error)', margin: '0 0 8px' }}>❌ Pipeline Error</h4>
             <p style={{ margin: 0, fontSize: 14 }}>{error}</p>

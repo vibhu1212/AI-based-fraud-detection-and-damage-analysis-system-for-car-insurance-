@@ -1,0 +1,42 @@
+                                 precision    recall  f1-score   support
+
+                   AC Condenser       0.84      0.78      0.81       120
+                    Alloy Wheel       0.94      0.73      0.82        22
+       B-Pillar - Between doors       0.00      0.00      0.00         0
+                  CV Axle Joint       0.00      0.00      0.00         0
+            Catalytic Converter       0.00      0.00      0.00         0
+           Cooling Fan Assembly       0.00      0.00      0.00         0
+               Dashboard Airbag       0.00      0.00      0.00         1
+                    Door Handle       0.00      0.00      0.00         0
+                  Engine Mounts       1.00      1.00      1.00         2
+                Exhaust Muffler       0.00      0.00      0.00         1
+             Front Bumper Cover       0.50      0.44      0.47         9
+              Front Control Arm       1.00      1.00      1.00         1
+                     Front Door       0.50      0.25      0.33         4
+                   Front Fender       0.25      1.00      0.40         1
+                   Front Grille       0.58      0.64      0.61        11
+             Headlight Assembly       0.50      0.33      0.40         6
+                   Hood -Bonnet       0.52      0.72      0.60        18
+                   Oil Pan Sump       1.00      0.50      0.67         2
+Plug in Hybrid Electric Vehicle       0.00      0.00      0.00         0
+      Quarter Panel - Rear Side       0.00      0.00      0.00         1
+                       Radiator       0.40      1.00      0.57         2
+                   Radiator fan       1.00      1.00      1.00         1
+              Rear Bumper Cover       0.45      0.62      0.53         8
+                      Rear Door       0.25      0.25      0.25         4
+     Rocker Panel Running Board       0.00      0.00      0.00         1
+                           Roof       0.00      0.00      0.00         0
+           Shock Absorber Strut       1.00      1.00      1.00         1
+               Side View Mirror       0.20      0.33      0.25         3
+          Steering Wheel Airbag       0.00      0.00      0.00         2
+              Tailgate Boot Lid       0.69      0.69      0.69        13
+             Taillight Assembly       0.75      0.75      0.75         8
+     Ultrasonic Parking Sensors       0.00      0.00      0.00         1
+        Warning Triangle Holder       0.00      0.00      0.00         0
+              Weather Stripping       0.00      0.00      0.00         0
+             Window Glass- Side       0.77      0.83      0.80        12
+                     Windshield       0.50      0.57      0.53         7
+
+                       accuracy                           0.69       262
+                      macro avg       0.38      0.40      0.37       262
+                   weighted avg       0.72      0.69      0.70       262

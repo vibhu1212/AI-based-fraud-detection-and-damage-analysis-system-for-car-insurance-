@@ -48,19 +48,23 @@ export default function ModuleTestPanel({ module }: Props) {
       .catch(() => setOnline(false))
   }, [])
 
+  // Clean up object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      previews.forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url)
+        }
+      })
+    }
+  }, [previews])
+
   const handleFiles = useCallback((files: FileList) => {
     const newFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     setImages(prev => [...prev, ...newFiles])
     
-    Promise.all(newFiles.map(file => {
-      return new Promise<string>((resolve) => {
-        const reader = new FileReader()
-        reader.onload = (e) => resolve(e.target?.result as string)
-        reader.readAsDataURL(file)
-      })
-    })).then(newPreviews => {
-      setPreviews(prev => [...prev, ...newPreviews])
-    })
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file))
+    setPreviews(prev => [...prev, ...newPreviews])
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -225,7 +229,7 @@ export default function ModuleTestPanel({ module }: Props) {
 
       {/* Error */}
       {error && (
-        <div className="results-panel" style={{ borderColor: '#ef4444' }}>
+        <div className="results-panel" role="alert" aria-live="assertive" style={{ borderColor: '#ef4444' }}>
           <div className="results-header">
             <h4>❌ Error</h4>
           </div>

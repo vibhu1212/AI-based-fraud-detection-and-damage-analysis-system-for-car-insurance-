@@ -4,8 +4,9 @@ import PipelineTestMode from './components/PipelineTestMode'
 import BenchmarkView from './components/BenchmarkView'
 import OverviewDashboard from './components/OverviewDashboard'
 import M3ModelPlayground from './components/M3ModelPlayground'
+import ClassificationExperiment from './components/ClassificationExperiment'
 
-type View = 'overview' | 'module' | 'pipeline' | 'benchmark' | 'm3_playground'
+type View = 'overview' | 'module' | 'pipeline' | 'benchmark' | 'm3_playground' | 'cls_experiment'
 
 interface ModuleInfo {
   id: string
@@ -54,6 +55,8 @@ function App() {
         return <BenchmarkView />
       case 'm3_playground':
         return <M3ModelPlayground />
+      case 'cls_experiment':
+        return <ClassificationExperiment />
       default:
         return <OverviewDashboard modules={MODULES} onModuleSelect={handleModuleSelect} />
     }
@@ -111,6 +114,16 @@ function App() {
         >
           <span className="module-icon">🧪</span>
           M3 Model Playground
+        </div>
+        <div
+          role="button"
+          tabIndex={0}
+          className={`sidebar-item ${currentView === 'cls_experiment' ? 'active' : ''}`}
+          onClick={() => setCurrentView('cls_experiment')}
+          onKeyDown={(e) => handleKeyDown(e, () => setCurrentView('cls_experiment'))}
+        >
+          <span className="module-icon">🔬</span>
+          Classification Experiment
         </div>
 
         {/* Module List */}

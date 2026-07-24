@@ -254,7 +254,11 @@ async def get_my_claims(
     """
     Get all claims for the logged-in customer.
     """
-    claims = db.query(Claim).options(selectinload(Claim.icve_estimates)).filter(
+    # ⚡ Bolt Optimization: Eager load customer and policy to prevent N+1 queries during Pydantic serialization
+    claims = db.query(Claim).options(
+        joinedload(Claim.customer),
+        joinedload(Claim.policy)
+    ).filter(
         Claim.customer_id == str(current_user.id)
     ).order_by(Claim.created_at.desc()).all()
     return claims
@@ -324,8 +328,11 @@ async def list_claims(
     # Get total count
     total = query.count()
     
-    # Re-apply eager loading for actual fetching
-    query = query.options(selectinload(Claim.icve_estimates))
+    # ⚡ Bolt Optimization: Prevent N+1 queries during Pydantic serialization by eager loading customer and policy
+    query = query.options(
+        joinedload(Claim.customer),
+        joinedload(Claim.policy)
+    )
 
     # Apply pagination
     offset = (page - 1) * page_size

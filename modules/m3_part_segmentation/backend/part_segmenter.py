@@ -263,6 +263,12 @@ class PartSegmenter:
         model = self.model
         assert model is not None
         try:
+            import torch
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+        except ImportError:
+            device = None
+
+        try:
             # ── Multi-scale Test-Time Augmentation ────────────────────────
             # Run at two image sizes and merge detections; YOLO handles the
             # scale internally when imgsz is varied.
@@ -271,14 +277,32 @@ class PartSegmenter:
             # suppress duplicate boxes on large parts (door, hood).
             all_results = []
             for imgsz in (640, 832):
-                r = model(
-                    image,
-                    verbose=False,
-                    conf=0.18,
-                    iou=0.45,
-                    imgsz=imgsz,
-                    augment=False,  # keep deterministic; manual TTA below
-                )
+                try:
+                    r = model(
+                        image,
+                        verbose=False,
+                        conf=0.18,
+                        iou=0.45,
+                        imgsz=imgsz,
+                        augment=False,  # keep deterministic; manual TTA below
+                        device=device,
+                    )
+                except Exception as cuda_err:
+                    err_msg = str(cuda_err).lower()
+                    if "out of memory" in err_msg or "cuda error" in err_msg or "allocation" in err_msg:
+                        logger.warning(f"CUDA Out of Memory/Error during YOLO segmentation: {cuda_err}. Falling back to CPU.")
+                        device = "cpu"
+                        r = model(
+                            image,
+                            verbose=False,
+                            conf=0.18,
+                            iou=0.45,
+                            imgsz=imgsz,
+                            augment=False,
+                            device="cpu",
+                        )
+                    else:
+                        raise cuda_err
                 if r:
                     all_results.append(r[0])
 

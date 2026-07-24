@@ -9,7 +9,7 @@ from roboflow import Roboflow
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Upload labeled dataset to Roboflow")
-    parser.add_argument("--api-key", type=str, default="GRgWSZWrzNDLYeQycYqb", help="Roboflow API Key")
+    parser.add_argument("--api-key", type=str, default=os.environ.get("ROBOFLOW_API_KEY", ""), help="Roboflow API Key")
     parser.add_argument("--project-id", type=str, default="auto-labeled-car-damage-segmentation", help="Roboflow Project ID")
     parser.add_argument("--dataset-dir", type=str, default="backend/datasets/labeled_garage", help="Dataset directory path")
     parser.add_argument("--workers", type=int, default=15, help="Number of concurrent upload workers")

@@ -14,7 +14,6 @@ build/
 venv/
 env/
 backend/venv/
-
 # Model weights (download separately)
 *.pt
 *.pth
@@ -73,6 +72,8 @@ datasets/
 data/
 *.npz
 __pycache__/
+modules/output/
+.~lock.*
 .claude
 .openclaude
 .pytest_cache
