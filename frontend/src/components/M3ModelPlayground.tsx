@@ -264,9 +264,17 @@ export default function M3ModelPlayground() {
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 12, alignItems: 'center' }}>
           <button
             className="btn btn-primary"
-            onClick={runComparison}
-            disabled={loading || (!image && !selectedSample)}
-            style={{ fontSize: 15, padding: '12px 28px' }}
+            onClick={(e) => {
+              if (loading || (!image && !selectedSample)) {
+                e.preventDefault()
+                return
+              }
+              runComparison()
+            }}
+            aria-disabled={loading || (!image && !selectedSample) ? "true" : "false"}
+            aria-busy={loading ? "true" : "false"}
+            title={(!image && !selectedSample) ? "Upload an image or select a sample first to compare models" : loading ? "Comparison is currently running" : "Run parallel inference to compare models"}
+            style={{ fontSize: 15, padding: '12px 28px', opacity: (loading || (!image && !selectedSample)) ? 0.5 : 1, cursor: (loading || (!image && !selectedSample)) ? 'not-allowed' : 'pointer' }}
           >
             {loading ? (
               <>
