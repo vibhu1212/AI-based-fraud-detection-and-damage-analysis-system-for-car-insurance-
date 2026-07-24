@@ -9,7 +9,8 @@ from roboflow import Roboflow
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Upload labeled dataset to Roboflow")
-    parser.add_argument("--api-key", type=str, default="GRgWSZWrzNDLYeQycYqb", help="Roboflow API Key")
+    # 🛡️ Security: Load API key from environment variable to prevent hardcoded secrets
+    parser.add_argument("--api-key", type=str, default=os.environ.get("ROBOFLOW_API_KEY"), help="Roboflow API Key")
     parser.add_argument("--project-id", type=str, default="auto-labeled-car-damage-segmentation", help="Roboflow Project ID")
     parser.add_argument("--dataset-dir", type=str, default="backend/datasets/labeled_garage", help="Dataset directory path")
     parser.add_argument("--workers", type=int, default=15, help="Number of concurrent upload workers")
@@ -57,6 +58,10 @@ def main():
         return
 
     # 4. Initialize Roboflow
+    if not args.api_key:
+        print("[ERROR] Roboflow API key is missing. Please set ROBOFLOW_API_KEY environment variable or pass --api-key.")
+        sys.exit(1)
+
     print(f"Connecting to Roboflow project '{args.project_id}'...")
     try:
         rf = Roboflow(api_key=args.api_key)
