@@ -142,11 +142,11 @@ export default function M3ModelPlayground() {
               model_used: data.output?.model_used || model.label
             }
           }))
-        } catch (err: any) {
+        } catch (err: unknown) {
           console.error(`Failed running ${model.label}:`, err)
           setErrors(prev => ({
             ...prev,
-            [model.id]: err.message || 'Inference execution failed'
+            [model.id]: err instanceof Error ? err.message : 'Inference execution failed'
           }))
         }
       })
@@ -304,7 +304,7 @@ export default function M3ModelPlayground() {
             )}
             
             {errors.surveyor && (
-              <div style={{ padding: 12, borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontSize: 13 }}>
+              <div style={{ padding: 12, borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontSize: 13 }} role="alert">
                 ❌ Error: {errors.surveyor}
               </div>
             )}
@@ -371,7 +371,7 @@ export default function M3ModelPlayground() {
             )}
             
             {errors.google && (
-              <div style={{ padding: 12, borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontSize: 13 }}>
+              <div style={{ padding: 12, borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontSize: 13 }} role="alert">
                 ❌ Error: {errors.google}
               </div>
             )}
@@ -438,7 +438,7 @@ export default function M3ModelPlayground() {
             )}
             
             {errors.combined && (
-              <div style={{ padding: 12, borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontSize: 13 }}>
+              <div style={{ padding: 12, borderRadius: 8, background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', fontSize: 13 }} role="alert">
                 ❌ Error: {errors.combined}
               </div>
             )}
