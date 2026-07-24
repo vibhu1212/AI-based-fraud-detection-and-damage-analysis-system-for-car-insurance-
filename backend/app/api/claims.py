@@ -223,12 +223,12 @@ async def get_customer_dashboard(
         return ClaimSummary(
             id=str(claim.id),
             policy_id=str(claim.policy_id),
-            status=claim.status.value,
-            risk_level=claim.risk_level.value,
-            incident_date=claim.incident_date,
-            submitted_at=claim.submitted_at,
+            status=str(claim.status.value if hasattr(claim.status, 'value') else claim.status),
+            risk_level=str(claim.risk_level.value if hasattr(claim.risk_level, 'value') else claim.risk_level),
+            incident_date=getattr(claim, 'incident_date', None),
+            submitted_at=getattr(claim, 'submitted_at', None),
             estimated_amount=estimated_amount,
-            has_updates=has_updates
+            has_updates=bool(has_updates)
         )
     
     # Get recent claims (last 10)
@@ -393,9 +393,8 @@ async def upload_photo(
         )
     
     # Get image dimensions
-    from typing import cast
     try:
-        file_content_bytes = cast(bytes, file_content)
+        file_content_bytes: bytes = file_content
         image = Image.open(io.BytesIO(file_content_bytes))
         width, height = image.size
     except Exception:
@@ -445,21 +444,22 @@ async def upload_photo(
     db.refresh(media_asset)
     
     # Generate presigned URL
-    presigned_url = storage_service.generate_presigned_url(media_asset.object_key)
+    media_obj_key = str(media_asset.object_key)
+    presigned_url = storage_service.generate_presigned_url(media_obj_key)
     
     # Create response with all required fields including presigned_url
     response = PhotoUploadResponse(
-        id=media_asset.id,
-        claim_id=media_asset.claim_id,
-        media_type=media_asset.media_type.value,
-        capture_angle=media_asset.capture_angle.value if media_asset.capture_angle else None,
-        object_key=media_asset.object_key,
-        content_type=media_asset.content_type,
-        size_bytes=media_asset.size_bytes,
-        width=media_asset.width,
-        height=media_asset.height,
-        sha256_hash=media_asset.sha256_hash,
-        uploaded_at=media_asset.uploaded_at,
+        id=str(media_asset.id),
+        claim_id=str(media_asset.claim_id),
+        media_type=str(media_asset.media_type.value if hasattr(media_asset.media_type, 'value') else media_asset.media_type),
+        capture_angle=str(media_asset.capture_angle.value) if media_asset.capture_angle and hasattr(media_asset.capture_angle, 'value') else None,
+        object_key=media_obj_key,
+        content_type=str(media_asset.content_type) if media_asset.content_type else None,
+        size_bytes=int(media_asset.size_bytes) if media_asset.size_bytes is not None else None,
+        width=int(media_asset.width) if media_asset.width is not None else None,
+        height=int(media_asset.height) if media_asset.height is not None else None,
+        sha256_hash=str(media_asset.sha256_hash),
+        uploaded_at=getattr(media_asset, 'uploaded_at'),
         presigned_url=presigned_url
     )
     
@@ -501,14 +501,15 @@ async def list_photos(
     # Add presigned URLs
     response_photos = []
     for photo in photos:
-        presigned_url = storage_service.generate_presigned_url(photo.object_key)
+        obj_key = str(photo.object_key)
+        presigned_url = storage_service.generate_presigned_url(obj_key)
         # Create dict explicitly to include presigned_url before validation
         photo_dict = {
-            "id": photo.id,
-            "capture_angle": photo.capture_angle,
-            "content_type": photo.content_type,
-            "size_bytes": photo.size_bytes,
-            "uploaded_at": photo.uploaded_at,
+            "id": str(photo.id),
+            "capture_angle": str(photo.capture_angle.value) if photo.capture_angle and hasattr(photo.capture_angle, 'value') else None,
+            "content_type": str(photo.content_type) if photo.content_type else None,
+            "size_bytes": int(photo.size_bytes) if photo.size_bytes is not None else None,
+            "uploaded_at": getattr(photo, 'uploaded_at'),
             "presigned_url": presigned_url
         }
         response_photos.append(PhotoListResponse(**photo_dict))
