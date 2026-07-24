@@ -455,9 +455,9 @@ async def upload_photo(
         capture_angle=str(media_asset.capture_angle.value) if media_asset.capture_angle and hasattr(media_asset.capture_angle, 'value') else None,
         object_key=media_obj_key,
         content_type=str(media_asset.content_type) if media_asset.content_type else None,
-        size_bytes=int(media_asset.size_bytes) if media_asset.size_bytes is not None else None,
-        width=int(media_asset.width) if media_asset.width is not None else None,
-        height=int(media_asset.height) if media_asset.height is not None else None,
+        size_bytes=getattr(media_asset, 'size_bytes', None),
+        width=getattr(media_asset, 'width', None),
+        height=getattr(media_asset, 'height', None),
         sha256_hash=str(media_asset.sha256_hash),
         uploaded_at=getattr(media_asset, 'uploaded_at'),
         presigned_url=presigned_url
@@ -508,7 +508,7 @@ async def list_photos(
             "id": str(photo.id),
             "capture_angle": str(photo.capture_angle.value) if photo.capture_angle and hasattr(photo.capture_angle, 'value') else None,
             "content_type": str(photo.content_type) if photo.content_type else None,
-            "size_bytes": int(photo.size_bytes) if photo.size_bytes is not None else None,
+            "size_bytes": getattr(photo, 'size_bytes', None),
             "uploaded_at": getattr(photo, 'uploaded_at'),
             "presigned_url": presigned_url
         }
