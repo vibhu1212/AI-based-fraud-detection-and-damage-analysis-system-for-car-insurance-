@@ -70,7 +70,8 @@ def load_model(tag: str, num_classes: int):
         print(f"  ❌ Checkpoint not found: {ckpt}")
         return None
     m = build_efficientnet_b3(num_classes).to(DEVICE)
-    state = torch.load(ckpt, map_location=DEVICE, weights_only=False)
+    # 🛡️ Sentinel: Security fix - Enforce weights_only=True to prevent arbitrary code execution
+    state = torch.load(ckpt, map_location=DEVICE, weights_only=True)
     m.load_state_dict(state)
     m.eval()
     mtime = datetime.fromtimestamp(ckpt.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
