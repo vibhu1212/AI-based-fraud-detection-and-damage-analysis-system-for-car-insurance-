@@ -84,7 +84,8 @@ def save_resume_state(path: Path, epoch: int, model, optimizer, scheduler,
 
 def load_resume_state(path: Path, model, optimizer, scheduler):
     """Load resume state. Returns (start_epoch, best_val_acc, no_improve, epoch_logs)."""
-    state = torch.load(path, map_location=DEVICE)
+    # 🛡️ Sentinel: Enforce weights_only=True to prevent CWE-502 arbitrary code execution
+    state = torch.load(path, map_location=DEVICE, weights_only=True)
     model.load_state_dict(state["model_state"])
     optimizer.load_state_dict(state["optim_state"])
     scheduler.load_state_dict(state["sched_state"])

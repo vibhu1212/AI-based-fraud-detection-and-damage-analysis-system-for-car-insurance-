@@ -86,7 +86,8 @@ def evaluate_model(tag: str, unified: list) -> dict:
         return {}
 
     model = build_efficientnet_b3(num_classes).to(DEVICE)
-    state = torch.load(ckpt_path, map_location=DEVICE)
+    # 🛡️ Sentinel: Enforce weights_only=True to prevent CWE-502 arbitrary code execution
+    state = torch.load(ckpt_path, map_location=DEVICE, weights_only=True)
     model.load_state_dict(state)
 
     result = {}

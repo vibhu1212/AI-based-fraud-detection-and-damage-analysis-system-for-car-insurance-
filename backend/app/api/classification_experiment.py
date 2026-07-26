@@ -219,13 +219,15 @@ def _load_model(tag: str) -> nn.Module | None:
         nn.Linear(in_features, num_cls),
     )
     try:
-        m.load_state_dict(torch.load(ckpt, map_location=DEVICE))
+        # 🛡️ Sentinel: Enforce weights_only=True to prevent CWE-502 arbitrary code execution
+        m.load_state_dict(torch.load(ckpt, map_location=DEVICE, weights_only=True))
         m.to(DEVICE)
     except Exception as e:
         err_msg = str(e).lower()
         if "out of memory" in err_msg or "cuda" in err_msg or "allocation" in err_msg:
             # Fall back to CPU
-            m.load_state_dict(torch.load(ckpt, map_location=torch.device("cpu")))
+            # 🛡️ Sentinel: Enforce weights_only=True to prevent CWE-502 arbitrary code execution
+            m.load_state_dict(torch.load(ckpt, map_location=torch.device("cpu"), weights_only=True))
             m.to(torch.device("cpu"))
         else:
             raise e
