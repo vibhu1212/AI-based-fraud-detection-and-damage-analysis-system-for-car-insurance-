@@ -58,6 +58,7 @@ const MODEL_META = {
 export default function ClassificationExperiment() {
   const [tab, setTab] = useState<Tab>('predict')
   const [status, setStatus] = useState<PipelineStatus | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [stats, setStats] = useState<any>(null)
   const [loadingStatus, setLoadingStatus] = useState(true)
 
@@ -72,7 +73,9 @@ export default function ClassificationExperiment() {
   // Per-class / compare tab
   const [selectedTag, setSelectedTag] = useState<'surveyor'|'google'|'combined'>('surveyor')
   const [perClassData, setPerClassData] = useState<Record<string, Record<string, PerClassMetric>>>({})
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [comparative, setComparative] = useState<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [splitMetrics, setSplitMetrics] = useState<any>(null)
 
   useEffect(() => {
@@ -108,6 +111,7 @@ export default function ClassificationExperiment() {
         .then(setComparative)
         .catch(() => {})
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
 
   const handleFile = useCallback((f: File) => {
@@ -237,8 +241,19 @@ export default function ClassificationExperiment() {
               )}
             </div>
             <div style={{ padding: '0 16px 16px' }}>
-              <button className="btn btn-primary" onClick={runPredict} disabled={predicting || !image}
-                style={{ fontSize: 14, padding: '10px 24px' }}>
+              <button
+                className="btn btn-primary"
+                onClick={(e) => {
+                  if (predicting || !image) {
+                    e.preventDefault();
+                    return;
+                  }
+                  runPredict();
+                }}
+                aria-disabled={predicting || !image ? "true" : "false"}
+                title={!image ? "Upload an image first to run models" : predicting ? "Models are currently running" : "Run all 3 models"}
+                style={{ fontSize: 14, padding: '10px 24px' }}
+              >
                 {predicting ? <><span className="loading-spinner" /> Running…</> : '⚡ Run All 3 Models'}
               </button>
             </div>
@@ -371,7 +386,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(['surveyor','google','combined'] as const).flatMap((tag, ti) =>
+                    {(['surveyor','google','combined'] as const).flatMap((tag) =>
                       ['train','valid','test'].map((split, si) => {
                         const m = splitMetrics[tag]?.[split]
                         if (!m) return null
@@ -538,7 +553,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.entries(comparative.per_class_comparison).map(([cls, d]: any, ri) => {
+                    {Object.entries(comparative.per_class_comparison).map(([cls, d]: any, ri) => { // eslint-disable-line @typescript-eslint/no-explicit-any
                       const vals = [d.surveyor?.f1||0, d.google?.f1||0, d.combined?.f1||0]
                       const best = Math.max(...vals)
                       const delta = vals[2] - vals[0]
