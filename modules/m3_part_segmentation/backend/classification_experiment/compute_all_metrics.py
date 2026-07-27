@@ -60,7 +60,8 @@ def main():
             continue
 
         model = build_efficientnet_b3(num_classes).to(DEVICE)
-        model.load_state_dict(torch.load(ckpt_path, map_location=DEVICE))
+        # 🛡️ Sentinel: Enforce secure model loading (CWE-502)
+        model.load_state_dict(torch.load(ckpt_path, map_location=DEVICE, weights_only=True))
 
         full_results[tag] = {}
         dataset_root = PROC_DIR / tag

@@ -264,7 +264,8 @@ def train_model(tag: str, unified: list):
     if resume_ckpt_path.exists():
         log.info(f"  Found existing checkpoint for {tag}. Resuming training...")
         try:
-            checkpoint = torch.load(resume_ckpt_path, map_location=DEVICE)
+            # 🛡️ Sentinel: Enforce secure model loading (CWE-502)
+            checkpoint = torch.load(resume_ckpt_path, map_location=DEVICE, weights_only=True)
             model.load_state_dict(checkpoint["model_state_dict"])
             optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
             scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
