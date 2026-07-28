@@ -22,6 +22,7 @@ const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/
 export default function M3ModelPlayground() {
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const previewRef = useRef<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -42,6 +43,15 @@ export default function M3ModelPlayground() {
   }>({ surveyor: null, google: null, combined: null })
 
   // Fetch available sample images on mount
+  // Cleanup object URL to prevent memory leak
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) {
+        URL.revokeObjectURL(previewRef.current)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     fetch(`${API_BASE}/modules/M3/samples`)
       .then(res => res.json())
@@ -68,11 +78,15 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current)
     }
-    reader.readAsDataURL(file)
+
+    // Performance optimization: URL.createObjectURL is instantaneous and non-blocking
+    // avoiding the expensive base64 encoding of FileReader.readAsDataURL
+    const newPreview = URL.createObjectURL(file)
+    previewRef.current = newPreview
+    setImagePreview(newPreview)
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
