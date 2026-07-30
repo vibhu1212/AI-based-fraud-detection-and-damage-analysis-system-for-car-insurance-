@@ -110,12 +110,29 @@ export default function ClassificationExperiment() {
     }
   }, [tab])
 
+  const previewRef = useRef<string | null>(null)
+
+  // Clean up object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) {
+        URL.revokeObjectURL(previewRef.current)
+      }
+    }
+  }, [])
+
   const handleFile = useCallback((f: File) => {
     setImage(f)
     setPredictions({})
-    const reader = new FileReader()
-    reader.onload = e => setPreview(e.target?.result as string)
-    reader.readAsDataURL(f)
+
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current)
+    }
+
+    // ⚡ Bolt: Use URL.createObjectURL instead of FileReader for faster, non-blocking preview generation
+    const url = URL.createObjectURL(f)
+    previewRef.current = url
+    setPreview(url)
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -371,7 +388,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(['surveyor','google','combined'] as const).flatMap((tag, ti) =>
+                    {(['surveyor','google','combined'] as const).flatMap((tag) =>
                       ['train','valid','test'].map((split, si) => {
                         const m = splitMetrics[tag]?.[split]
                         if (!m) return null

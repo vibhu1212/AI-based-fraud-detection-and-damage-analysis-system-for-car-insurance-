@@ -62,17 +62,31 @@ export default function M3ModelPlayground() {
     }
   }
 
+  const previewRef = useRef<string | null>(null)
+
+  // Clean up object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) {
+        URL.revokeObjectURL(previewRef.current)
+      }
+    }
+  }, [])
+
   const handleImageSelect = useCallback((file: File) => {
     setImage(file)
     setSelectedSample(null) // Clear preset sample selection when uploading a custom file
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current)
     }
-    reader.readAsDataURL(file)
+
+    // ⚡ Bolt: Use URL.createObjectURL instead of FileReader for faster, non-blocking preview generation
+    const url = URL.createObjectURL(file)
+    previewRef.current = url
+    setImagePreview(url)
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
