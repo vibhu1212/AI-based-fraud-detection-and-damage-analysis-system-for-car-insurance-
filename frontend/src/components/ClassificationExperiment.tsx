@@ -371,7 +371,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(['surveyor','google','combined'] as const).flatMap((tag, ti) =>
+                    {(['surveyor','google','combined'] as const).flatMap((tag) =>
                       ['train','valid','test'].map((split, si) => {
                         const m = splitMetrics[tag]?.[split]
                         if (!m) return null

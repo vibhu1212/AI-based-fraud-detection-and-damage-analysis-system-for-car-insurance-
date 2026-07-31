@@ -463,6 +463,9 @@ async def predict(
 def get_confusion_matrix(tag: str):
     """Serve confusion matrix PNG for a given model tag."""
     path = EVAL_DIR / f"confusion_matrix_{tag}.png"
+    # 🛡️ Sentinel: Security fix - Validate path to prevent directory traversal
+    if not path.resolve().is_relative_to(EVAL_DIR.resolve()):
+        raise HTTPException(400, "Invalid tag parameter")
     if not path.exists():
         raise HTTPException(404, f"Confusion matrix for '{tag}' not found")
     return FileResponse(str(path), media_type="image/png")
@@ -472,6 +475,9 @@ def get_confusion_matrix(tag: str):
 def get_classification_report(tag: str):
     """Return classification report text for a given model tag."""
     path = EVAL_DIR / f"classification_report_{tag}.txt"
+    # 🛡️ Sentinel: Security fix - Validate path to prevent directory traversal
+    if not path.resolve().is_relative_to(EVAL_DIR.resolve()):
+        raise HTTPException(400, "Invalid tag parameter")
     if not path.exists():
         raise HTTPException(404, f"Report for '{tag}' not found")
     return {"report": path.read_text()}
@@ -481,6 +487,9 @@ def get_classification_report(tag: str):
 def get_per_class(tag: str):
     """Return per-class metrics JSON for a given model tag."""
     path = EVAL_DIR / f"eval_{tag}.json"
+    # 🛡️ Sentinel: Security fix - Validate path to prevent directory traversal
+    if not path.resolve().is_relative_to(EVAL_DIR.resolve()):
+        raise HTTPException(400, "Invalid tag parameter")
     if not path.exists():
         raise HTTPException(404, f"Evaluation for '{tag}' not found")
     with open(path) as f:
