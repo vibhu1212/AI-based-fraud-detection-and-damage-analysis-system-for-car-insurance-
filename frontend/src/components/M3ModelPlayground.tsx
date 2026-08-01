@@ -22,6 +22,7 @@ const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/
 export default function M3ModelPlayground() {
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const previewUrlRef = useRef<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -40,6 +41,15 @@ export default function M3ModelPlayground() {
     google: string | null
     combined: string | null
   }>({ surveyor: null, google: null, combined: null })
+
+  useEffect(() => {
+    return () => {
+      // Cleanup object URL on unmount to prevent memory bloat
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    }
+  }, [])
 
   // Fetch available sample images on mount
   useEffect(() => {
@@ -68,17 +78,28 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    // Cleanup previous object URL to prevent memory leak
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
     }
-    reader.readAsDataURL(file)
+
+    // Performance optimization: URL.createObjectURL is instantaneous and non-blocking
+    // compared to FileReader.readAsDataURL which blocks the main thread with base64 encoding
+    const newPreviewUrl = URL.createObjectURL(file)
+    previewUrlRef.current = newPreviewUrl
+    setImagePreview(newPreviewUrl)
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
     setSelectedSample(sampleName)
     setImage(null) // Clear custom uploaded image
+
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
     setImagePreview(null)
+
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
   }, [])
