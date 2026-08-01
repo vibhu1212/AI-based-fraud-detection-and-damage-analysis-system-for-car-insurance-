@@ -316,7 +316,7 @@ body {
   color: white;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not([aria-disabled="true"]) {
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
 }
