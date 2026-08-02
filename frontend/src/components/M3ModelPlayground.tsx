@@ -24,6 +24,16 @@ export default function M3ModelPlayground() {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+  const previewUrlRef = useRef<string | null>(null)
+
+  // Cleanup object URL on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    }
+  }, [])
 
   const [samples, setSamples] = useState<string[]>([])
   const [selectedSample, setSelectedSample] = useState<string | null>(null)
@@ -68,11 +78,15 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    // Revoke previous URL if it exists
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
     }
-    reader.readAsDataURL(file)
+
+    // Use URL.createObjectURL for instantaneous, non-blocking image preview (avoids expensive base64 encoding)
+    const objectUrl = URL.createObjectURL(file)
+    previewUrlRef.current = objectUrl
+    setImagePreview(objectUrl)
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {

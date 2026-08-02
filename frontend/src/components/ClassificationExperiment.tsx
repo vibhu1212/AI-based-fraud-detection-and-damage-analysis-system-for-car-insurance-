@@ -58,6 +58,7 @@ const MODEL_META = {
 export default function ClassificationExperiment() {
   const [tab, setTab] = useState<Tab>('predict')
   const [status, setStatus] = useState<PipelineStatus | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [stats, setStats] = useState<any>(null)
   const [loadingStatus, setLoadingStatus] = useState(true)
 
@@ -68,11 +69,23 @@ export default function ClassificationExperiment() {
   const [predictions, setPredictions] = useState<Record<string, ModelPrediction>>({})
   const [dragOver, setDragOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const previewUrlRef = useRef<string | null>(null)
+
+  // Cleanup object URL on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    }
+  }, [])
 
   // Per-class / compare tab
   const [selectedTag, setSelectedTag] = useState<'surveyor'|'google'|'combined'>('surveyor')
   const [perClassData, setPerClassData] = useState<Record<string, Record<string, PerClassMetric>>>({})
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [comparative, setComparative] = useState<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [splitMetrics, setSplitMetrics] = useState<any>(null)
 
   useEffect(() => {
@@ -108,14 +121,22 @@ export default function ClassificationExperiment() {
         .then(setComparative)
         .catch(() => {})
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
 
   const handleFile = useCallback((f: File) => {
     setImage(f)
     setPredictions({})
-    const reader = new FileReader()
-    reader.onload = e => setPreview(e.target?.result as string)
-    reader.readAsDataURL(f)
+
+    // Revoke previous URL if it exists
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+    }
+
+    // Use URL.createObjectURL for instantaneous, non-blocking image preview (avoids expensive base64 encoding)
+    const objectUrl = URL.createObjectURL(f)
+    previewUrlRef.current = objectUrl
+    setPreview(objectUrl)
   }, [])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -371,7 +392,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(['surveyor','google','combined'] as const).flatMap((tag, ti) =>
+                    {(['surveyor','google','combined'] as const).flatMap((tag) =>
                       ['train','valid','test'].map((split, si) => {
                         const m = splitMetrics[tag]?.[split]
                         if (!m) return null
@@ -538,6 +559,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
+                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                     {Object.entries(comparative.per_class_comparison).map(([cls, d]: any, ri) => {
                       const vals = [d.surveyor?.f1||0, d.google?.f1||0, d.combined?.f1||0]
                       const best = Math.max(...vals)
