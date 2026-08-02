@@ -462,7 +462,10 @@ async def predict(
 @router.get("/confusion/{tag}")
 def get_confusion_matrix(tag: str):
     """Serve confusion matrix PNG for a given model tag."""
-    path = EVAL_DIR / f"confusion_matrix_{tag}.png"
+    path = (EVAL_DIR / f"confusion_matrix_{tag}.png").resolve()
+    # 🛡️ Sentinel: Security fix - Validate user input to prevent path traversal
+    if not path.is_relative_to(EVAL_DIR.resolve()):
+        raise HTTPException(400, "Invalid tag: Path traversal detected")
     if not path.exists():
         raise HTTPException(404, f"Confusion matrix for '{tag}' not found")
     return FileResponse(str(path), media_type="image/png")
@@ -471,7 +474,10 @@ def get_confusion_matrix(tag: str):
 @router.get("/report/{tag}")
 def get_classification_report(tag: str):
     """Return classification report text for a given model tag."""
-    path = EVAL_DIR / f"classification_report_{tag}.txt"
+    path = (EVAL_DIR / f"classification_report_{tag}.txt").resolve()
+    # 🛡️ Sentinel: Security fix - Validate user input to prevent path traversal
+    if not path.is_relative_to(EVAL_DIR.resolve()):
+        raise HTTPException(400, "Invalid tag: Path traversal detected")
     if not path.exists():
         raise HTTPException(404, f"Report for '{tag}' not found")
     return {"report": path.read_text()}
@@ -480,7 +486,10 @@ def get_classification_report(tag: str):
 @router.get("/per_class/{tag}")
 def get_per_class(tag: str):
     """Return per-class metrics JSON for a given model tag."""
-    path = EVAL_DIR / f"eval_{tag}.json"
+    path = (EVAL_DIR / f"eval_{tag}.json").resolve()
+    # 🛡️ Sentinel: Security fix - Validate user input to prevent path traversal
+    if not path.is_relative_to(EVAL_DIR.resolve()):
+        raise HTTPException(400, "Invalid tag: Path traversal detected")
     if not path.exists():
         raise HTTPException(404, f"Evaluation for '{tag}' not found")
     with open(path) as f:
