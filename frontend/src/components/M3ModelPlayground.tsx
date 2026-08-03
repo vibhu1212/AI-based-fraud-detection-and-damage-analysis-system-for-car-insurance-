@@ -22,6 +22,7 @@ const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/
 export default function M3ModelPlayground() {
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const previewUrlRef = useRef<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -68,16 +69,24 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
+    // ⚡ Bolt: URL.createObjectURL is instant and non-blocking, unlike FileReader which does expensive base64 encoding
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    const url = URL.createObjectURL(file)
+    previewUrlRef.current = url
+    setImagePreview(url)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     }
-    reader.readAsDataURL(file)
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
     setSelectedSample(sampleName)
     setImage(null) // Clear custom uploaded image
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = null
     setImagePreview(null)
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
