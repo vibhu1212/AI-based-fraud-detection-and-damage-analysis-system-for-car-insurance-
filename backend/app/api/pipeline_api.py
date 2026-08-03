@@ -8,8 +8,10 @@ import time
 import logging
 import numpy as np
 import cv2
-from fastapi import APIRouter, UploadFile, File, HTTPException, Query
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query, Depends
 from typing import List, Optional
+from app.api.dependencies import get_current_user
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -51,6 +53,8 @@ async def run_pipeline(
         None,
         description="M3 part segmentation model to use ('surveyor', 'google', 'combined'). Default: combined/default."
     ),
+    # 🛡️ Sentinel: Security fix - Require authentication for pipeline execution to prevent resource exhaustion and unauthorized access
+    current_user: User = Depends(get_current_user)
 ):
     """
     Run the full damage analysis pipeline on uploaded image(s).
