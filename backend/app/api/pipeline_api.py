@@ -96,10 +96,11 @@ async def run_pipeline(
             results.append(_sanitize(result))
         except Exception as e:
             logger.exception(f"[Pipeline] Failed for {file.filename}: {e}")
+            # 🛡️ Sentinel: Security fix - Do not leak internal exception details to the client
             results.append({
                 "filename": file.filename,
                 "status": "error",
-                "message": str(e),
+                "message": "An internal error occurred during pipeline processing",
             })
 
     return results if len(results) > 1 else results[0]
