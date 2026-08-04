@@ -68,11 +68,14 @@ export default function M3ModelPlayground() {
     setResults({ surveyor: null, google: null, combined: null })
     setErrors({ surveyor: null, google: null, combined: null })
     
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setImagePreview(e.target?.result as string)
-    }
-    reader.readAsDataURL(file)
+    // Performance Optimization: Use URL.createObjectURL instead of FileReader
+    // FileReader blocks the main thread with expensive base64 encoding and causes memory bloat.
+    setImagePreview(prev => {
+      if (prev && prev.startsWith('blob:')) {
+        URL.revokeObjectURL(prev) // Prevent memory leaks
+      }
+      return URL.createObjectURL(file)
+    })
   }, [])
 
   const handleSampleSelect = useCallback((sampleName: string) => {
