@@ -316,7 +316,7 @@ body {
   color: white;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
 }
@@ -335,7 +335,7 @@ body {
   border: 1px solid var(--border);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--accent-purple);
   color: var(--text-primary);
 }
@@ -346,7 +346,7 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled):not([aria-disabled="true"]) {
   background: rgba(239, 68, 68, 0.2);
 }
 

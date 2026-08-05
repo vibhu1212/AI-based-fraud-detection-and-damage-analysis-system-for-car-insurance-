@@ -237,7 +237,7 @@ export default function ClassificationExperiment() {
               )}
             </div>
             <div style={{ padding: '0 16px 16px' }}>
-              <button className="btn btn-primary" onClick={runPredict} disabled={predicting || !image}
+              <button className="btn btn-primary" onClick={(e) => { if (predicting || !image) { e.preventDefault(); return; } runPredict(); }} aria-disabled={predicting || !image ? "true" : "false"} title={(!image) ? "Upload an image first to run predictions" : predicting ? "Models are currently running" : "Run parallel inference across all 3 models"}
                 style={{ fontSize: 14, padding: '10px 24px' }}>
                 {predicting ? <><span className="loading-spinner" /> Running…</> : '⚡ Run All 3 Models'}
               </button>
@@ -371,7 +371,7 @@ export default function ClassificationExperiment() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(['surveyor','google','combined'] as const).flatMap((tag, ti) =>
+                    {(['surveyor','google','combined'] as const).flatMap((tag) =>
                       ['train','valid','test'].map((split, si) => {
                         const m = splitMetrics[tag]?.[split]
                         if (!m) return null
