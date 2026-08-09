@@ -12,6 +12,7 @@ interface PipelineStatus {
 }
 
 interface TopPred { class: string; probability: number }
+interface ActiveClass { class: string; probability: number }
 interface PartPrediction {
   name: string
   confidence: number
@@ -25,6 +26,7 @@ interface ModelPrediction {
   top_class: string
   top_probability: number
   top5: TopPred[]
+  active_classes?: ActiveClass[]
   inference_ms: number
   overlay_image_b64?: string
   parts?: PartPrediction[]
@@ -281,11 +283,28 @@ export default function ClassificationExperiment() {
 
                         {/* Top Whole-Image Prediction */}
                         <div style={{ background: meta.bg, borderRadius: 8, padding: 12, textAlign: 'center' }}>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Dominant Class (Whole Image)</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Top Class (Multi-Label)</div>
                           <div style={{ fontSize: 14, fontWeight: 700, color: meta.color, marginTop: 4, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{pred.top_class}</div>
                           <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{pct(pred.top_probability)}</div>
                           <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{pred.inference_ms} ms</div>
                         </div>
+
+                        {/* Active Classes (Multi-Label) */}
+                        {pred.active_classes && pred.active_classes.length > 0 && (
+                          <div>
+                            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                              Detected Classes ({pred.active_classes.length})
+                            </div>
+                            <div style={{ maxHeight: 120, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              {pred.active_classes.map((ac, i) => (
+                                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 8px', background: 'var(--bg-secondary)', borderRadius: 4, fontSize: 11 }}>
+                                  <span style={{ color: 'var(--text-primary)' }}>{ac.class}</span>
+                                  <span style={{ fontWeight: 600, color: meta.color }}>{pct(ac.probability)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         {/* Classified Parts */}
                         {pred.parts && pred.parts.length > 0 && (

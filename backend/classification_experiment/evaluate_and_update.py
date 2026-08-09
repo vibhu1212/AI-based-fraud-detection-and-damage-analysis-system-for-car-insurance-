@@ -53,7 +53,7 @@ EVAL_TF = transforms.Compose([
 
 # ─── import helpers from retrain script ────────────────────────
 sys.path.insert(0, str(EXP_DIR))
-from retrain_all_models import (
+from retrain_all_models_v4 import (
     YOLOClassificationDataset,
     build_efficientnet_b3,
     dominant_class_from_label,

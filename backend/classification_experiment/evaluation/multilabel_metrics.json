@@ -1,0 +1,1439 @@
+{
+  "surveyor": {
+    "train": {
+      "accuracy": 0.586,
+      "macro_precision": 0.7822,
+      "macro_recall": 0.9196,
+      "macro_f1": 0.8442,
+      "hamming_loss": 0.0241,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.9677,
+          "recall": 1.0,
+          "f1": 0.9836,
+          "support": 30
+        },
+        "Alloy Wheel": {
+          "precision": 0.9124,
+          "recall": 1.0,
+          "f1": 0.9542,
+          "support": 302
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 36
+        },
+        "Door Handle": {
+          "precision": 0.9034,
+          "recall": 1.0,
+          "f1": 0.9493,
+          "support": 159
+        },
+        "Engine Components": {
+          "precision": 0.8701,
+          "recall": 1.0,
+          "f1": 0.9306,
+          "support": 67
+        },
+        "Exhaust System": {
+          "precision": 0.96,
+          "recall": 1.0,
+          "f1": 0.9796,
+          "support": 24
+        },
+        "Front Bumper Cover": {
+          "precision": 0.7545,
+          "recall": 1.0,
+          "f1": 0.8601,
+          "support": 83
+        },
+        "Front Door": {
+          "precision": 0.802,
+          "recall": 1.0,
+          "f1": 0.8901,
+          "support": 81
+        },
+        "Front Fender": {
+          "precision": 0.8182,
+          "recall": 1.0,
+          "f1": 0.9,
+          "support": 81
+        },
+        "Front Grille": {
+          "precision": 0.8701,
+          "recall": 1.0,
+          "f1": 0.9305,
+          "support": 154
+        },
+        "Headlight Assembly": {
+          "precision": 0.8512,
+          "recall": 1.0,
+          "f1": 0.9196,
+          "support": 183
+        },
+        "Hood -Bonnet": {
+          "precision": 0.8531,
+          "recall": 1.0,
+          "f1": 0.9207,
+          "support": 151
+        },
+        "Misc Exterior": {
+          "precision": 0.7273,
+          "recall": 1.0,
+          "f1": 0.8421,
+          "support": 16
+        },
+        "Misc Interior": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.8235,
+          "recall": 1.0,
+          "f1": 0.9032,
+          "support": 42
+        },
+        "Radiator System": {
+          "precision": 0.8235,
+          "recall": 1.0,
+          "f1": 0.9032,
+          "support": 14
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.8684,
+          "recall": 1.0,
+          "f1": 0.9296,
+          "support": 66
+        },
+        "Rear Door": {
+          "precision": 0.8444,
+          "recall": 1.0,
+          "f1": 0.9157,
+          "support": 76
+        },
+        "Roof Panel": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Side View Mirror": {
+          "precision": 0.8485,
+          "recall": 0.9899,
+          "f1": 0.9138,
+          "support": 198
+        },
+        "Suspension System": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 3
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.9067,
+          "recall": 1.0,
+          "f1": 0.951,
+          "support": 68
+        },
+        "Taillight Assembly": {
+          "precision": 0.9152,
+          "recall": 1.0,
+          "f1": 0.9557,
+          "support": 151
+        },
+        "Window Glass- Side": {
+          "precision": 0.8472,
+          "recall": 1.0,
+          "f1": 0.9173,
+          "support": 183
+        },
+        "Windshield": {
+          "precision": 0.8876,
+          "recall": 1.0,
+          "f1": 0.9404,
+          "support": 221
+        }
+      }
+    },
+    "valid": {
+      "accuracy": 0.1641,
+      "macro_precision": 0.5052,
+      "macro_recall": 0.7424,
+      "macro_f1": 0.5987,
+      "hamming_loss": 0.1027,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6,
+          "support": 8
+        },
+        "Alloy Wheel": {
+          "precision": 0.75,
+          "recall": 0.9268,
+          "f1": 0.8291,
+          "support": 123
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.4615,
+          "recall": 0.6316,
+          "f1": 0.5333,
+          "support": 19
+        },
+        "Door Handle": {
+          "precision": 0.618,
+          "recall": 0.873,
+          "f1": 0.7237,
+          "support": 63
+        },
+        "Engine Components": {
+          "precision": 0.4474,
+          "recall": 0.6538,
+          "f1": 0.5312,
+          "support": 26
+        },
+        "Exhaust System": {
+          "precision": 0.4545,
+          "recall": 0.7143,
+          "f1": 0.5556,
+          "support": 7
+        },
+        "Front Bumper Cover": {
+          "precision": 0.5443,
+          "recall": 0.8776,
+          "f1": 0.6719,
+          "support": 49
+        },
+        "Front Door": {
+          "precision": 0.5645,
+          "recall": 0.875,
+          "f1": 0.6863,
+          "support": 40
+        },
+        "Front Fender": {
+          "precision": 0.5345,
+          "recall": 0.8378,
+          "f1": 0.6526,
+          "support": 37
+        },
+        "Front Grille": {
+          "precision": 0.6422,
+          "recall": 0.9589,
+          "f1": 0.7692,
+          "support": 73
+        },
+        "Headlight Assembly": {
+          "precision": 0.7203,
+          "recall": 0.9239,
+          "f1": 0.8095,
+          "support": 92
+        },
+        "Hood -Bonnet": {
+          "precision": 0.6022,
+          "recall": 0.9032,
+          "f1": 0.7226,
+          "support": 62
+        },
+        "Misc Exterior": {
+          "precision": 0.4545,
+          "recall": 0.8333,
+          "f1": 0.5882,
+          "support": 6
+        },
+        "Misc Interior": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.4706,
+          "recall": 0.9412,
+          "f1": 0.6275,
+          "support": 17
+        },
+        "Radiator System": {
+          "precision": 0.5385,
+          "recall": 0.875,
+          "f1": 0.6667,
+          "support": 8
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.5,
+          "recall": 0.9444,
+          "f1": 0.6538,
+          "support": 18
+        },
+        "Rear Door": {
+          "precision": 0.46,
+          "recall": 0.6389,
+          "f1": 0.5349,
+          "support": 36
+        },
+        "Roof Panel": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Side View Mirror": {
+          "precision": 0.5849,
+          "recall": 0.8267,
+          "f1": 0.6851,
+          "support": 75
+        },
+        "Suspension System": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.6,
+          "recall": 0.8571,
+          "f1": 0.7059,
+          "support": 28
+        },
+        "Taillight Assembly": {
+          "precision": 0.7671,
+          "recall": 0.9333,
+          "f1": 0.8421,
+          "support": 60
+        },
+        "Window Glass- Side": {
+          "precision": 0.7283,
+          "recall": 0.9178,
+          "f1": 0.8121,
+          "support": 73
+        },
+        "Windshield": {
+          "precision": 0.6875,
+          "recall": 0.8652,
+          "f1": 0.7662,
+          "support": 89
+        }
+      }
+    },
+    "test": {
+      "accuracy": 0.1766,
+      "macro_precision": 0.4913,
+      "macro_recall": 0.7412,
+      "macro_f1": 0.5883,
+      "hamming_loss": 0.1068,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.5652,
+          "recall": 0.8667,
+          "f1": 0.6842,
+          "support": 15
+        },
+        "Alloy Wheel": {
+          "precision": 0.7689,
+          "recall": 0.9665,
+          "f1": 0.8564,
+          "support": 179
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.2571,
+          "recall": 0.4737,
+          "f1": 0.3333,
+          "support": 19
+        },
+        "Door Handle": {
+          "precision": 0.5541,
+          "recall": 0.8723,
+          "f1": 0.6777,
+          "support": 94
+        },
+        "Engine Components": {
+          "precision": 0.5143,
+          "recall": 0.6667,
+          "f1": 0.5806,
+          "support": 54
+        },
+        "Exhaust System": {
+          "precision": 0.5263,
+          "recall": 0.7692,
+          "f1": 0.625,
+          "support": 13
+        },
+        "Front Bumper Cover": {
+          "precision": 0.434,
+          "recall": 0.8364,
+          "f1": 0.5714,
+          "support": 55
+        },
+        "Front Door": {
+          "precision": 0.5682,
+          "recall": 0.8475,
+          "f1": 0.6803,
+          "support": 59
+        },
+        "Front Fender": {
+          "precision": 0.4235,
+          "recall": 0.7826,
+          "f1": 0.5496,
+          "support": 46
+        },
+        "Front Grille": {
+          "precision": 0.632,
+          "recall": 0.9405,
+          "f1": 0.756,
+          "support": 84
+        },
+        "Headlight Assembly": {
+          "precision": 0.6456,
+          "recall": 0.9533,
+          "f1": 0.7698,
+          "support": 107
+        },
+        "Hood -Bonnet": {
+          "precision": 0.6446,
+          "recall": 0.9176,
+          "f1": 0.7573,
+          "support": 85
+        },
+        "Misc Exterior": {
+          "precision": 0.3571,
+          "recall": 0.7692,
+          "f1": 0.4878,
+          "support": 13
+        },
+        "Misc Interior": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.4833,
+          "recall": 0.9062,
+          "f1": 0.6304,
+          "support": 32
+        },
+        "Radiator System": {
+          "precision": 0.5333,
+          "recall": 0.8,
+          "f1": 0.64,
+          "support": 10
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.6452,
+          "recall": 0.9302,
+          "f1": 0.7619,
+          "support": 43
+        },
+        "Rear Door": {
+          "precision": 0.4886,
+          "recall": 0.86,
+          "f1": 0.6232,
+          "support": 50
+        },
+        "Roof Panel": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "Side View Mirror": {
+          "precision": 0.5828,
+          "recall": 0.7788,
+          "f1": 0.6667,
+          "support": 113
+        },
+        "Suspension System": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.6377,
+          "recall": 0.88,
+          "f1": 0.7395,
+          "support": 50
+        },
+        "Taillight Assembly": {
+          "precision": 0.7368,
+          "recall": 0.9423,
+          "f1": 0.827,
+          "support": 104
+        },
+        "Window Glass- Side": {
+          "precision": 0.6299,
+          "recall": 0.8899,
+          "f1": 0.7376,
+          "support": 109
+        },
+        "Windshield": {
+          "precision": 0.6541,
+          "recall": 0.8814,
+          "f1": 0.7509,
+          "support": 118
+        }
+      }
+    }
+  },
+  "google": {
+    "train": {
+      "accuracy": 0.7668,
+      "macro_precision": 0.9451,
+      "macro_recall": 1.0,
+      "macro_f1": 0.9713,
+      "hamming_loss": 0.0107,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.9286,
+          "recall": 1.0,
+          "f1": 0.963,
+          "support": 13
+        },
+        "Alloy Wheel": {
+          "precision": 0.9599,
+          "recall": 1.0,
+          "f1": 0.9795,
+          "support": 455
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.8548,
+          "recall": 1.0,
+          "f1": 0.9217,
+          "support": 53
+        },
+        "Door Handle": {
+          "precision": 0.9479,
+          "recall": 1.0,
+          "f1": 0.9732,
+          "support": 200
+        },
+        "Engine Components": {
+          "precision": 0.939,
+          "recall": 1.0,
+          "f1": 0.9686,
+          "support": 77
+        },
+        "Exhaust System": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 7
+        },
+        "Front Bumper Cover": {
+          "precision": 0.971,
+          "recall": 1.0,
+          "f1": 0.9853,
+          "support": 201
+        },
+        "Front Door": {
+          "precision": 0.9174,
+          "recall": 1.0,
+          "f1": 0.9569,
+          "support": 200
+        },
+        "Front Fender": {
+          "precision": 0.9512,
+          "recall": 1.0,
+          "f1": 0.975,
+          "support": 117
+        },
+        "Front Grille": {
+          "precision": 0.9462,
+          "recall": 1.0,
+          "f1": 0.9724,
+          "support": 211
+        },
+        "Headlight Assembly": {
+          "precision": 0.9632,
+          "recall": 1.0,
+          "f1": 0.9813,
+          "support": 288
+        },
+        "Hood -Bonnet": {
+          "precision": 0.972,
+          "recall": 1.0,
+          "f1": 0.9858,
+          "support": 313
+        },
+        "Misc Exterior": {
+          "precision": 0.9524,
+          "recall": 1.0,
+          "f1": 0.9756,
+          "support": 20
+        },
+        "Misc Interior": {
+          "precision": 0.8,
+          "recall": 1.0,
+          "f1": 0.8889,
+          "support": 4
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.9885,
+          "recall": 1.0,
+          "f1": 0.9942,
+          "support": 86
+        },
+        "Radiator System": {
+          "precision": 0.9865,
+          "recall": 1.0,
+          "f1": 0.9932,
+          "support": 73
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.9639,
+          "recall": 1.0,
+          "f1": 0.9816,
+          "support": 160
+        },
+        "Rear Door": {
+          "precision": 0.9461,
+          "recall": 1.0,
+          "f1": 0.9723,
+          "support": 158
+        },
+        "Roof Panel": {
+          "precision": 0.9444,
+          "recall": 1.0,
+          "f1": 0.9714,
+          "support": 17
+        },
+        "Side View Mirror": {
+          "precision": 0.9251,
+          "recall": 1.0,
+          "f1": 0.9611,
+          "support": 309
+        },
+        "Suspension System": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 16
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.9192,
+          "recall": 1.0,
+          "f1": 0.9579,
+          "support": 182
+        },
+        "Taillight Assembly": {
+          "precision": 0.9736,
+          "recall": 1.0,
+          "f1": 0.9866,
+          "support": 221
+        },
+        "Window Glass- Side": {
+          "precision": 0.9258,
+          "recall": 1.0,
+          "f1": 0.9615,
+          "support": 287
+        },
+        "Windshield": {
+          "precision": 0.9505,
+          "recall": 1.0,
+          "f1": 0.9746,
+          "support": 422
+        }
+      }
+    },
+    "valid": {
+      "accuracy": 0.1246,
+      "macro_precision": 0.5431,
+      "macro_recall": 0.7608,
+      "macro_f1": 0.6245,
+      "hamming_loss": 0.1241,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.6,
+          "recall": 0.6667,
+          "f1": 0.6316,
+          "support": 9
+        },
+        "Alloy Wheel": {
+          "precision": 0.7887,
+          "recall": 0.9545,
+          "f1": 0.8638,
+          "support": 176
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.3095,
+          "recall": 0.8125,
+          "f1": 0.4483,
+          "support": 16
+        },
+        "Door Handle": {
+          "precision": 0.4444,
+          "recall": 0.7879,
+          "f1": 0.5683,
+          "support": 66
+        },
+        "Engine Components": {
+          "precision": 0.2769,
+          "recall": 0.5625,
+          "f1": 0.3711,
+          "support": 32
+        },
+        "Exhaust System": {
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1": 0.4,
+          "support": 5
+        },
+        "Front Bumper Cover": {
+          "precision": 0.5603,
+          "recall": 0.8667,
+          "f1": 0.6806,
+          "support": 75
+        },
+        "Front Door": {
+          "precision": 0.6,
+          "recall": 0.9146,
+          "f1": 0.7246,
+          "support": 82
+        },
+        "Front Fender": {
+          "precision": 0.5135,
+          "recall": 0.7755,
+          "f1": 0.6179,
+          "support": 49
+        },
+        "Front Grille": {
+          "precision": 0.6504,
+          "recall": 0.9412,
+          "f1": 0.7692,
+          "support": 85
+        },
+        "Headlight Assembly": {
+          "precision": 0.7466,
+          "recall": 0.9008,
+          "f1": 0.8165,
+          "support": 121
+        },
+        "Hood -Bonnet": {
+          "precision": 0.6933,
+          "recall": 0.8966,
+          "f1": 0.782,
+          "support": 116
+        },
+        "Misc Exterior": {
+          "precision": 0.2,
+          "recall": 0.4,
+          "f1": 0.2667,
+          "support": 5
+        },
+        "Misc Interior": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 4
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.4483,
+          "recall": 0.6667,
+          "f1": 0.5361,
+          "support": 39
+        },
+        "Radiator System": {
+          "precision": 0.575,
+          "recall": 0.7419,
+          "f1": 0.6479,
+          "support": 31
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.5165,
+          "recall": 0.94,
+          "f1": 0.6667,
+          "support": 50
+        },
+        "Rear Door": {
+          "precision": 0.6556,
+          "recall": 0.7763,
+          "f1": 0.7108,
+          "support": 76
+        },
+        "Roof Panel": {
+          "precision": 0.4444,
+          "recall": 0.8,
+          "f1": 0.5714,
+          "support": 5
+        },
+        "Side View Mirror": {
+          "precision": 0.5778,
+          "recall": 0.9043,
+          "f1": 0.7051,
+          "support": 115
+        },
+        "Suspension System": {
+          "precision": 0.75,
+          "recall": 0.5,
+          "f1": 0.6,
+          "support": 6
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.6019,
+          "recall": 0.9848,
+          "f1": 0.7471,
+          "support": 66
+        },
+        "Taillight Assembly": {
+          "precision": 0.789,
+          "recall": 0.9451,
+          "f1": 0.86,
+          "support": 91
+        },
+        "Window Glass- Side": {
+          "precision": 0.6533,
+          "recall": 0.9245,
+          "f1": 0.7656,
+          "support": 106
+        },
+        "Windshield": {
+          "precision": 0.7817,
+          "recall": 0.9565,
+          "f1": 0.8603,
+          "support": 161
+        }
+      }
+    },
+    "test": {
+      "accuracy": 0.1014,
+      "macro_precision": 0.5271,
+      "macro_recall": 0.7472,
+      "macro_f1": 0.6126,
+      "hamming_loss": 0.1261,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.2857,
+          "recall": 0.6667,
+          "f1": 0.4,
+          "support": 9
+        },
+        "Alloy Wheel": {
+          "precision": 0.8411,
+          "recall": 0.9215,
+          "f1": 0.8795,
+          "support": 293
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.3636,
+          "recall": 0.8421,
+          "f1": 0.5079,
+          "support": 38
+        },
+        "Door Handle": {
+          "precision": 0.6089,
+          "recall": 0.9179,
+          "f1": 0.7321,
+          "support": 134
+        },
+        "Engine Components": {
+          "precision": 0.2907,
+          "recall": 0.4717,
+          "f1": 0.3597,
+          "support": 53
+        },
+        "Exhaust System": {
+          "precision": 0.3333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "support": 4
+        },
+        "Front Bumper Cover": {
+          "precision": 0.5833,
+          "recall": 0.8376,
+          "f1": 0.6877,
+          "support": 117
+        },
+        "Front Door": {
+          "precision": 0.5522,
+          "recall": 0.8672,
+          "f1": 0.6748,
+          "support": 128
+        },
+        "Front Fender": {
+          "precision": 0.4636,
+          "recall": 0.7391,
+          "f1": 0.5698,
+          "support": 69
+        },
+        "Front Grille": {
+          "precision": 0.6193,
+          "recall": 0.9242,
+          "f1": 0.7416,
+          "support": 132
+        },
+        "Headlight Assembly": {
+          "precision": 0.784,
+          "recall": 0.8789,
+          "f1": 0.8288,
+          "support": 190
+        },
+        "Hood -Bonnet": {
+          "precision": 0.7922,
+          "recall": 0.915,
+          "f1": 0.8492,
+          "support": 200
+        },
+        "Misc Exterior": {
+          "precision": 0.1053,
+          "recall": 0.2222,
+          "f1": 0.1429,
+          "support": 9
+        },
+        "Misc Interior": {
+          "precision": 0.1429,
+          "recall": 0.1667,
+          "f1": 0.1538,
+          "support": 6
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.4634,
+          "recall": 0.7308,
+          "f1": 0.5672,
+          "support": 52
+        },
+        "Radiator System": {
+          "precision": 0.5469,
+          "recall": 0.7778,
+          "f1": 0.6422,
+          "support": 45
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.5401,
+          "recall": 0.9737,
+          "f1": 0.6948,
+          "support": 76
+        },
+        "Rear Door": {
+          "precision": 0.6471,
+          "recall": 0.8319,
+          "f1": 0.7279,
+          "support": 119
+        },
+        "Roof Panel": {
+          "precision": 0.4,
+          "recall": 0.5714,
+          "f1": 0.4706,
+          "support": 7
+        },
+        "Side View Mirror": {
+          "precision": 0.6864,
+          "recall": 0.8995,
+          "f1": 0.7787,
+          "support": 219
+        },
+        "Suspension System": {
+          "precision": 0.2667,
+          "recall": 0.3333,
+          "f1": 0.2963,
+          "support": 12
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.609,
+          "recall": 0.95,
+          "f1": 0.7422,
+          "support": 100
+        },
+        "Taillight Assembly": {
+          "precision": 0.7516,
+          "recall": 0.8846,
+          "f1": 0.8127,
+          "support": 130
+        },
+        "Window Glass- Side": {
+          "precision": 0.6805,
+          "recall": 0.9371,
+          "f1": 0.7885,
+          "support": 175
+        },
+        "Windshield": {
+          "precision": 0.8197,
+          "recall": 0.9198,
+          "f1": 0.8669,
+          "support": 262
+        }
+      }
+    }
+  },
+  "combined": {
+    "train": {
+      "accuracy": 0.85,
+      "macro_precision": 0.9624,
+      "macro_recall": 0.9999,
+      "macro_f1": 0.9806,
+      "hamming_loss": 0.0075,
+      "classes": {
+        "Airbag System": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 43
+        },
+        "Alloy Wheel": {
+          "precision": 0.973,
+          "recall": 1.0,
+          "f1": 0.9863,
+          "support": 757
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.8641,
+          "recall": 1.0,
+          "f1": 0.9271,
+          "support": 89
+        },
+        "Door Handle": {
+          "precision": 0.9573,
+          "recall": 1.0,
+          "f1": 0.9782,
+          "support": 359
+        },
+        "Engine Components": {
+          "precision": 0.9474,
+          "recall": 1.0,
+          "f1": 0.973,
+          "support": 144
+        },
+        "Exhaust System": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 31
+        },
+        "Front Bumper Cover": {
+          "precision": 0.9562,
+          "recall": 1.0,
+          "f1": 0.9776,
+          "support": 284
+        },
+        "Front Door": {
+          "precision": 0.9367,
+          "recall": 1.0,
+          "f1": 0.9673,
+          "support": 281
+        },
+        "Front Fender": {
+          "precision": 0.9565,
+          "recall": 1.0,
+          "f1": 0.9778,
+          "support": 198
+        },
+        "Front Grille": {
+          "precision": 0.9605,
+          "recall": 1.0,
+          "f1": 0.9799,
+          "support": 365
+        },
+        "Headlight Assembly": {
+          "precision": 0.9731,
+          "recall": 1.0,
+          "f1": 0.9864,
+          "support": 471
+        },
+        "Hood -Bonnet": {
+          "precision": 0.9687,
+          "recall": 1.0,
+          "f1": 0.9841,
+          "support": 464
+        },
+        "Misc Exterior": {
+          "precision": 0.973,
+          "recall": 1.0,
+          "f1": 0.9863,
+          "support": 36
+        },
+        "Misc Interior": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.9624,
+          "recall": 1.0,
+          "f1": 0.9808,
+          "support": 128
+        },
+        "Radiator System": {
+          "precision": 0.9886,
+          "recall": 1.0,
+          "f1": 0.9943,
+          "support": 87
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.9658,
+          "recall": 1.0,
+          "f1": 0.9826,
+          "support": 226
+        },
+        "Rear Door": {
+          "precision": 0.9213,
+          "recall": 1.0,
+          "f1": 0.959,
+          "support": 234
+        },
+        "Roof Panel": {
+          "precision": 0.9444,
+          "recall": 1.0,
+          "f1": 0.9714,
+          "support": 17
+        },
+        "Side View Mirror": {
+          "precision": 0.9477,
+          "recall": 1.0,
+          "f1": 0.9731,
+          "support": 507
+        },
+        "Suspension System": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 19
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.9766,
+          "recall": 1.0,
+          "f1": 0.9881,
+          "support": 250
+        },
+        "Taillight Assembly": {
+          "precision": 0.9662,
+          "recall": 1.0,
+          "f1": 0.9828,
+          "support": 372
+        },
+        "Window Glass- Side": {
+          "precision": 0.9553,
+          "recall": 1.0,
+          "f1": 0.9771,
+          "support": 470
+        },
+        "Windshield": {
+          "precision": 0.9654,
+          "recall": 0.9984,
+          "f1": 0.9817,
+          "support": 643
+        }
+      }
+    },
+    "valid": {
+      "accuracy": 0.1744,
+      "macro_precision": 0.5797,
+      "macro_recall": 0.7677,
+      "macro_f1": 0.6478,
+      "hamming_loss": 0.1095,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.5,
+          "recall": 0.7647,
+          "f1": 0.6047,
+          "support": 17
+        },
+        "Alloy Wheel": {
+          "precision": 0.7762,
+          "recall": 0.9398,
+          "f1": 0.8502,
+          "support": 299
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.3016,
+          "recall": 0.5429,
+          "f1": 0.3878,
+          "support": 35
+        },
+        "Door Handle": {
+          "precision": 0.5744,
+          "recall": 0.8682,
+          "f1": 0.6914,
+          "support": 129
+        },
+        "Engine Components": {
+          "precision": 0.3654,
+          "recall": 0.6552,
+          "f1": 0.4691,
+          "support": 58
+        },
+        "Exhaust System": {
+          "precision": 0.4444,
+          "recall": 0.6667,
+          "f1": 0.5333,
+          "support": 12
+        },
+        "Front Bumper Cover": {
+          "precision": 0.6289,
+          "recall": 0.8065,
+          "f1": 0.7067,
+          "support": 124
+        },
+        "Front Door": {
+          "precision": 0.5852,
+          "recall": 0.8443,
+          "f1": 0.6913,
+          "support": 122
+        },
+        "Front Fender": {
+          "precision": 0.5323,
+          "recall": 0.7674,
+          "f1": 0.6286,
+          "support": 86
+        },
+        "Front Grille": {
+          "precision": 0.7041,
+          "recall": 0.8734,
+          "f1": 0.7797,
+          "support": 158
+        },
+        "Headlight Assembly": {
+          "precision": 0.7848,
+          "recall": 0.8732,
+          "f1": 0.8267,
+          "support": 213
+        },
+        "Hood -Bonnet": {
+          "precision": 0.6824,
+          "recall": 0.8933,
+          "f1": 0.7737,
+          "support": 178
+        },
+        "Misc Exterior": {
+          "precision": 0.5,
+          "recall": 0.6364,
+          "f1": 0.56,
+          "support": 11
+        },
+        "Misc Interior": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 4
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.47,
+          "recall": 0.8393,
+          "f1": 0.6026,
+          "support": 56
+        },
+        "Radiator System": {
+          "precision": 0.6471,
+          "recall": 0.8462,
+          "f1": 0.7333,
+          "support": 39
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.525,
+          "recall": 0.9265,
+          "f1": 0.6702,
+          "support": 68
+        },
+        "Rear Door": {
+          "precision": 0.5742,
+          "recall": 0.7946,
+          "f1": 0.6667,
+          "support": 112
+        },
+        "Roof Panel": {
+          "precision": 0.5,
+          "recall": 0.8,
+          "f1": 0.6154,
+          "support": 5
+        },
+        "Side View Mirror": {
+          "precision": 0.5867,
+          "recall": 0.8368,
+          "f1": 0.6898,
+          "support": 190
+        },
+        "Suspension System": {
+          "precision": 1.0,
+          "recall": 0.375,
+          "f1": 0.5455,
+          "support": 8
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.6984,
+          "recall": 0.9362,
+          "f1": 0.8,
+          "support": 94
+        },
+        "Taillight Assembly": {
+          "precision": 0.6814,
+          "recall": 0.9205,
+          "f1": 0.7831,
+          "support": 151
+        },
+        "Window Glass- Side": {
+          "precision": 0.6585,
+          "recall": 0.905,
+          "f1": 0.7624,
+          "support": 179
+        },
+        "Windshield": {
+          "precision": 0.7719,
+          "recall": 0.88,
+          "f1": 0.8224,
+          "support": 250
+        }
+      }
+    },
+    "test": {
+      "accuracy": 0.1647,
+      "macro_precision": 0.578,
+      "macro_recall": 0.7779,
+      "macro_f1": 0.6582,
+      "hamming_loss": 0.1034,
+      "classes": {
+        "Airbag System": {
+          "precision": 0.5,
+          "recall": 0.5833,
+          "f1": 0.5385,
+          "support": 24
+        },
+        "Alloy Wheel": {
+          "precision": 0.8511,
+          "recall": 0.9449,
+          "f1": 0.8956,
+          "support": 472
+        },
+        "B-Pillar - Between doors": {
+          "precision": 0.37,
+          "recall": 0.6491,
+          "f1": 0.4713,
+          "support": 57
+        },
+        "Door Handle": {
+          "precision": 0.6358,
+          "recall": 0.9035,
+          "f1": 0.7464,
+          "support": 228
+        },
+        "Engine Components": {
+          "precision": 0.4497,
+          "recall": 0.6262,
+          "f1": 0.5234,
+          "support": 107
+        },
+        "Exhaust System": {
+          "precision": 0.4815,
+          "recall": 0.7647,
+          "f1": 0.5909,
+          "support": 17
+        },
+        "Front Bumper Cover": {
+          "precision": 0.5966,
+          "recall": 0.8081,
+          "f1": 0.6864,
+          "support": 172
+        },
+        "Front Door": {
+          "precision": 0.587,
+          "recall": 0.8663,
+          "f1": 0.6998,
+          "support": 187
+        },
+        "Front Fender": {
+          "precision": 0.4973,
+          "recall": 0.7913,
+          "f1": 0.6107,
+          "support": 115
+        },
+        "Front Grille": {
+          "precision": 0.7046,
+          "recall": 0.9167,
+          "f1": 0.7968,
+          "support": 216
+        },
+        "Headlight Assembly": {
+          "precision": 0.7988,
+          "recall": 0.9091,
+          "f1": 0.8504,
+          "support": 297
+        },
+        "Hood -Bonnet": {
+          "precision": 0.7493,
+          "recall": 0.9123,
+          "f1": 0.8228,
+          "support": 285
+        },
+        "Misc Exterior": {
+          "precision": 0.4643,
+          "recall": 0.5909,
+          "f1": 0.52,
+          "support": 22
+        },
+        "Misc Interior": {
+          "precision": 0.25,
+          "recall": 0.1667,
+          "f1": 0.2,
+          "support": 6
+        },
+        "Quarter Panel - Rear Side": {
+          "precision": 0.4521,
+          "recall": 0.7857,
+          "f1": 0.5739,
+          "support": 84
+        },
+        "Radiator System": {
+          "precision": 0.6716,
+          "recall": 0.8182,
+          "f1": 0.7377,
+          "support": 55
+        },
+        "Rear Bumper Cover": {
+          "precision": 0.5956,
+          "recall": 0.916,
+          "f1": 0.7219,
+          "support": 119
+        },
+        "Rear Door": {
+          "precision": 0.5992,
+          "recall": 0.8757,
+          "f1": 0.7115,
+          "support": 169
+        },
+        "Roof Panel": {
+          "precision": 0.2941,
+          "recall": 0.7143,
+          "f1": 0.4167,
+          "support": 7
+        },
+        "Side View Mirror": {
+          "precision": 0.6549,
+          "recall": 0.8404,
+          "f1": 0.7361,
+          "support": 332
+        },
+        "Suspension System": {
+          "precision": 0.375,
+          "recall": 0.4615,
+          "f1": 0.4138,
+          "support": 13
+        },
+        "Tailgate Boot Lid": {
+          "precision": 0.6959,
+          "recall": 0.9,
+          "f1": 0.7849,
+          "support": 150
+        },
+        "Taillight Assembly": {
+          "precision": 0.709,
+          "recall": 0.906,
+          "f1": 0.7955,
+          "support": 234
+        },
+        "Window Glass- Side": {
+          "precision": 0.6658,
+          "recall": 0.912,
+          "f1": 0.7697,
+          "support": 284
+        },
+        "Windshield": {
+          "precision": 0.8,
+          "recall": 0.8842,
+          "f1": 0.84,
+          "support": 380
+        }
+      }
+    }
+  }
+}

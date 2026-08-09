@@ -281,11 +281,10 @@ def get_stats():
         with open(ev_path) as f:
             out["evaluation"] = json.load(f)
 
-    # Include full splits (train/valid/test) from latest retraining
-    splits_path = EVAL_DIR / "full_splits_metrics.json"
-    if splits_path.exists():
-        with open(splits_path) as f:
-            out["full_splits"] = json.load(f)
+    ml_path = EVAL_DIR / "multilabel_metrics.json"
+    if ml_path.exists():
+        with open(ml_path) as f:
+            out["multilabel_evaluation"] = json.load(f)
 
     cls_path = STATS_DIR / "unified_classes.json"
     if cls_path.exists():
@@ -363,7 +362,7 @@ async def predict(
         try:
             with torch.no_grad():
                 logits = m(tensor)
-                probs  = torch.softmax(logits, dim=1)[0].cpu().numpy()
+                probs  = torch.sigmoid(logits)[0].cpu().numpy()
         except Exception as e:
             err_msg = str(e).lower()
             if "out of memory" in err_msg or "cuda" in err_msg or "allocation" in err_msg:
@@ -372,13 +371,15 @@ async def predict(
                 tensor = tensor.to(run_device)
                 with torch.no_grad():
                     logits = m(tensor)
-                    probs  = torch.softmax(logits, dim=1)[0].cpu().numpy()
+                    probs  = torch.sigmoid(logits)[0].cpu().numpy()
             else:
                 raise e
         elapsed = round((time.time() - t0) * 1000, 1)
 
-        # Top-5
-        top5_idx  = probs.argsort()[::-1][:5]
+        # Multi-label: show all classes above threshold + top-5 by confidence
+        THRESHOLD = 0.5
+        active_idx = np.where(probs >= THRESHOLD)[0]
+        top5_idx = probs.argsort()[::-1][:5]
         top5 = [
             {"class": classes[i], "class_idx": int(i), "probability": round(float(probs[i]), 4)}
             for i in top5_idx
@@ -412,7 +413,7 @@ async def predict(
                             crop_tensor = EVAL_TF(crop_pil).unsqueeze(0).to(run_device)
                             with torch.no_grad():
                                 crop_logits = m(crop_tensor)
-                                crop_probs = torch.softmax(crop_logits, dim=1)[0].cpu().numpy()
+                                crop_probs = torch.sigmoid(crop_logits)[0].cpu().numpy()
                         except Exception as e:
                             err_msg = str(e).lower()
                             if ("out of memory" in err_msg or "cuda" in err_msg or "allocation" in err_msg) and run_device != torch.device("cpu"):
@@ -421,7 +422,7 @@ async def predict(
                                 crop_tensor = EVAL_TF(crop_pil).unsqueeze(0).to(run_device)
                                 with torch.no_grad():
                                     crop_logits = m(crop_tensor)
-                                    crop_probs = torch.softmax(crop_logits, dim=1)[0].cpu().numpy()
+                                    crop_probs = torch.sigmoid(crop_logits)[0].cpu().numpy()
                             else:
                                 raise e
 
@@ -447,10 +448,16 @@ async def predict(
                 # Log or handle segmentation error gracefully
                 pass
 
+        active_classes = [
+            {"class": classes[i], "probability": round(float(probs[i]), 4)}
+            for i in active_idx
+        ]
+
         predictions[tag] = {
             "top_class": classes[int(probs.argmax())],
             "top_probability": round(float(probs.max()), 4),
             "top5": top5,
+            "active_classes": active_classes,
             "inference_ms": elapsed,
             "overlay_image_b64": overlay_image_b64,
             "parts": classified_parts
