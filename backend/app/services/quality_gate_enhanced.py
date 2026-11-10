@@ -1,1 +1,1 @@
-../../../modules/m0_quality_gate/backend/quality_gate_enhanced.py
+../../../modules/m0_quality/service.py

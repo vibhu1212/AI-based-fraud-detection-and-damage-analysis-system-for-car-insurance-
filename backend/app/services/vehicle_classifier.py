@@ -1,1 +1,1 @@
-../../../modules/m2_vehicle_identification/backend/vehicle_classifier.py
+../../../modules/m2_vehicle/service.py

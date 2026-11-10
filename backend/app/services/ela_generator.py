@@ -1,1 +1,1 @@
-../../../modules/m1_fraud_detection/backend/ela_generator.py
+../../../modules/m1_fraud/ela_generator.py

@@ -1,1 +1,1 @@
-../../../modules/m1_fraud_detection/backend/exif_analyzer.py
+../../../modules/m1_fraud/exif_analyzer.py

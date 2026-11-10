@@ -182,6 +182,19 @@ class DamageAnalyzerEnhanced:
     MAX_DET = 100
     MIN_MASK_AREA_RATIO = 0.001   # Minimum 0.1% of image area
     MAX_MASK_AREA_RATIO = 0.60    # Maximum 60% of image area
+    # D-22 (10 Nov 2026): per-class confidence floor for `dent`, SEG PATH ONLY
+    # (the det fallback keeps its baseline gates — see _analyze_with_det).
+    # Measured on the frozen val split (58 GT dents, full analyze() path,
+    # warm timing): no floor = 11/58 dents (0.190 recall); seg-only 0.02
+    # floor = 13/58 (0.224, +18% relative) with byte-identical non-dent
+    # outputs (0 diffs / 109 imgs) and no latency change (318/181 ms vs
+    # 327/184); dent FPs on clean images 0.65 -> 1.13 per img. Flooring
+    # BOTH paths reached 14/58 but broke merge-NMS parity (2 non-dent
+    # regions uncovered) and cost +235 ms/img — rejected. 0.01 added no
+    # recall over 0.02 (+37% FP); 0.03 added nothing over 0.15. An E3-model
+    # union was measured and rejected too (recall dropped to 0.172/0.155).
+    # Every other class keeps CONF_THRESHOLD (0.15) unchanged.
+    DENT_CONF_FLOOR = 0.02
 
     def __init__(self, min_confidence: Optional[float] = None):
         self.min_confidence = min_confidence or self.CONF_THRESHOLD
@@ -350,8 +363,15 @@ class DamageAnalyzerEnhanced:
         if self._det_model is not None:
             det_damages = self._analyze_with_det(image, conf=self.min_confidence)
 
-        # If BOTH models were run and both found zero detections, retry with a lower baseline confidence
-        total_found = len(seg_damages) + len(det_damages)
+        # If BOTH models were run and both found zero detections *at the baseline
+        # gate*, retry with a lower baseline confidence. D-22: floored low-conf
+        # `dent` candidates are ignored for this decision, otherwise the dent
+        # fix would silently cost the 0.08–0.15 non-dent pickups the retry
+        # used to make on images whose first pass came up empty.
+        total_found = sum(
+            1 for d in (*seg_damages, *det_damages)
+            if float(d.get("confidence", 0.0)) >= self.min_confidence
+        )
         if total_found == 0 and self.min_confidence > 0.08:
             logger.info(f"[M4] No detections found at baseline conf={self.min_confidence}. Retrying with fallback conf=0.08")
             if self._seg_model is not None:
@@ -373,10 +393,15 @@ class DamageAnalyzerEnhanced:
             damages = []
             model_used = "none"
 
-        # 4. Fall back to heuristic if both ML models found nothing
-        if len(damages) == 0:
+        # 4. Fall back to heuristic if both ML models found nothing above the
+        #    fallback gate. D-22: floored low-conf `dent` candidates are ignored
+        #    for this decision (baseline parity — the heuristic used to fire
+        #    whenever ML found nothing at 0.08+) but are kept alongside the
+        #    heuristic result instead of being discarded.
+        fallback_gate = min(0.08, self.min_confidence)
+        if not any(float(d.get("confidence", 0.0)) >= fallback_gate for d in damages):
             logger.warning("[M4] No boxes detected by ML models — using heuristic fallback")
-            damages = self._analyze_heuristic(image)
+            damages = self._analyze_heuristic(image) + damages
             model_used = "heuristic"
 
         # Filter by area constraints
@@ -481,12 +506,27 @@ class DamageAnalyzerEnhanced:
                        raw, cls_id)
         return None
 
+    def _class_conf_floor(self, class_name: Optional[str], requested: float) -> float:
+        """Confidence bar for one predicted class (post-predict gate, D-22).
+
+        ``dent`` is admitted down to :attr:`DENT_CONF_FLOOR` (never above the
+        requested confidence); every other class keeps ``requested`` exactly,
+        so the global operating point (0.15) is unchanged for non-dent damage.
+        """
+        if class_name is not None and str(class_name).strip().lower() == "dent":
+            return min(float(requested), self.DENT_CONF_FLOOR)
+        return float(requested)
+
     def _analyze_with_seg(self, image: np.ndarray, conf: Optional[float] = None) -> List[Dict]:
         """Run YOLO segmentation model and extract polygon masks."""
         confidence = conf if conf is not None else self.min_confidence
+        # D-22: one predict pass at the lowest per-class bar (the dent floor);
+        # non-dent classes are re-gated to `confidence` inside the loop below.
+        # Identical to predicting at `confidence` for non-dent boxes, because
+        # NMS never lets a lower-confidence candidate suppress a kept box.
         results = self._seg_model.predict(
             image,
-            conf=confidence,
+            conf=min(confidence, self.DENT_CONF_FLOOR),
             iou=self.IOU_THRESHOLD,
             max_det=self.MAX_DET,
             verbose=False,
@@ -497,7 +537,11 @@ class DamageAnalyzerEnhanced:
             if result.masks is None or result.boxes is None:
                 continue
 
-            masks = result.masks.data.cpu().numpy()   # (N, H, W)
+            # D-22 perf: keep masks on-device and transfer only boxes that pass
+            # the per-class gates below — a low-conf pass can return ~100 masks,
+            # and moving all of them to CPU dominated inference latency.
+            masks = result.masks.data   # (N, H, W) tensor; moved per kept box
+            masks_xy = None             # D-22 perf: fetched once (property recomputes per access)
             boxes = result.boxes
             classes = boxes.cls.cpu().numpy().astype(int)
             confidences = boxes.conf.cpu().numpy()
@@ -511,12 +555,18 @@ class DamageAnalyzerEnhanced:
 
                 conf = float(confidences[i])
                 cls_name = DAMAGE_CLASSES[cls_id]
-                mask = masks[i]  # (H, W) binary mask
+                if conf < self._class_conf_floor(cls_name, confidence):
+                    continue  # D-22: non-dent below global bar, dent below floor
+                mask = masks[i]  # (H, W) — transfer this one mask only (D-22 perf)
+                if hasattr(mask, "cpu"):
+                    mask = mask.detach().cpu().numpy()
 
                 # Extract polygon directly from result.masks.xy if available, otherwise fallback
                 polygon_img = []
-                if result.masks.xy is not None and len(result.masks.xy) > i:
-                    poly_xy = result.masks.xy[i]
+                if masks_xy is None:
+                    masks_xy = result.masks.xy   # single fetch for the whole result (D-22 perf)
+                if len(masks_xy) > i:
+                    poly_xy = masks_xy[i]
                     if len(poly_xy) >= 3:
                         pts = np.array(poly_xy, dtype=np.int32).reshape((-1, 1, 2))
                         epsilon = 0.005 * cv2.arcLength(pts, True)
@@ -558,6 +608,13 @@ class DamageAnalyzerEnhanced:
     def _analyze_with_det(self, image: np.ndarray, conf: Optional[float] = None) -> List[Dict]:
         """Fallback: bbox-only detection (no polygon masks)."""
         confidence = conf if conf is not None else self.min_confidence
+        # D-22: the det path intentionally does NOT get the dent floor — the
+        # seg path supplies the floored dents. Keeping det at `confidence`
+        # preserves two measured invariants: (1) its output is byte-identical
+        # to pre-fix, so `_merge_damages` runs its NMS on exactly the same
+        # inputs as before (det-empty images early-return without NMS), and
+        # (2) its ~60 ms/box polygon refinement is not paid for low-conf
+        # candidates (stage-timed: 148 ms → 369 ms/img when det was floored).
         results = self._det_model.predict(
             image,
             conf=confidence,
@@ -585,6 +642,8 @@ class DamageAnalyzerEnhanced:
                     continue
 
                 conf = float(confidences[i])
+                if conf < confidence:
+                    continue  # D-22: det keeps baseline gates (dent floor is seg-only)
                 bbox = [int(v) for v in xyxy[i].tolist()]
 
                 # Generate refined organic polygon from bbox

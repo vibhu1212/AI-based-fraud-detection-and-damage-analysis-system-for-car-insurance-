@@ -9,8 +9,14 @@ import logging
 import time
 import tempfile
 import base64
+import sys
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any, Optional, Tuple, cast
+
+# Ensure backend root is in sys.path so 'app.services...' imports work regardless of working directory
+_backend_root = Path(__file__).resolve().parent.parent.parent
+if str(_backend_root) not in sys.path:
+    sys.path.insert(0, str(_backend_root))
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +69,7 @@ class PipelineOrchestrator:
         modules = modules or self.DEFAULT_MODULES
         config = config or {}
 
-        result = {
+        result: Dict[str, Any] = {
             "pipeline_version": self.PIPELINE_VERSION,
             "modules_executed": [],
             "modules_skipped": [],
@@ -124,15 +130,15 @@ class PipelineOrchestrator:
             try:
                 logger.info("[Pipeline] Running M1: Fraud Detection")
                 m1_start = time.time()
-                
+
                 from app.services.fraud_detector import FraudDetector
-                
+
                 detector = FraudDetector()
                 # M1 must inspect the original evidence, not the redacted/re-encoded
                 # image produced by M0, otherwise metadata is destroyed and the
                 # redaction itself can create false tamper artifacts.
                 fraud_result = detector.analyze(original_image, original_bytes)
-                
+
                 context["m1"] = {
                     **fraud_result,
                     "inference_time_ms": round((time.time() - m1_start) * 1000),
@@ -140,7 +146,7 @@ class PipelineOrchestrator:
                 result["fraud_analysis"] = context["m1"]
                 result["modules_executed"].append("M1")
                 logger.info(f"[Pipeline] M1 complete: fraud_score={fraud_result.get('fraud_score')}")
-                
+
             except Exception as e:
                 logger.error(f"[Pipeline] M1 failed: {e}")
                 result["modules_failed"].append("M1")
@@ -250,29 +256,38 @@ class PipelineOrchestrator:
                     try:
                         from app.services.part_segmenter import PartSegmenter
                         seg_inferrer = PartSegmenter(model_select=config.get("m3_model"))
+                        parts_list = cast(List[Dict[str, Any]], result.get("parts", []))
+                        damages_list = cast(List[Dict[str, Any]], result.get("damages", []))
+                        img_shape = (int(processed_image.shape[0]), int(processed_image.shape[1]))
+
                         inferred_parts = seg_inferrer.infer_internal_parts(
-                            result.get("parts", []),
-                            result.get("damages", []),
-                            processed_image.shape[:2]
+                            parts_list,
+                            damages_list,
+                            img_shape
                         )
                         # Re-assign damages to parts including inferred ones
-                        result["damages"] = analyzer._assign_parts_to_damages(result["damages"], inferred_parts)
-                        m4_result["damages"] = result["damages"]
-                        
+                        updated_damages = analyzer._assign_parts_to_damages(damages_list, inferred_parts)
+                        result["damages"] = updated_damages
+                        m4_result["damages"] = updated_damages
+
                         # Update parts lists in both context and result
                         result["parts"] = inferred_parts
-                        context["m3"]["parts"] = inferred_parts
-                        context["m3"]["total_parts_detected"] = len(inferred_parts)
-                        
+                        m3_ctx = cast(Dict[str, Any], context.get("m3", {}))
+                        m3_ctx["parts"] = inferred_parts
+                        m3_ctx["total_parts_detected"] = len(inferred_parts)
+                        context["m3"] = m3_ctx
+
                         # Re-compute overall severity since critical parts affected may have changed!
-                        result["severity"] = analyzer._compute_overall_severity_enhanced(result["damages"], processed_image)
-                        m4_result["severity"] = result["severity"]
+                        updated_severity = analyzer._compute_overall_severity_enhanced(updated_damages, processed_image)
+                        result["severity"] = updated_severity
+                        m4_result["severity"] = updated_severity
                         logger.info(f"[Pipeline] Internal Part Inference complete: total parts={len(inferred_parts)}")
                     except Exception as inf_e:
                         logger.error(f"[Pipeline] Internal part inference post-processing failed: {inf_e}")
 
+                sev_dict = cast(Dict[str, Any], result.get("severity", {}))
                 logger.info(f"[Pipeline] M4 complete: {m4_result.get('total_damages')} damages, "
-                            f"severity={result.get('severity', {}).get('severity_level')}, "
+                            f"severity={sev_dict.get('severity_level')}, "
                             f"model={m4_result.get('model_used')}")
 
             except Exception as e:
@@ -287,23 +302,27 @@ class PipelineOrchestrator:
             context["m4"] = {"damages": [], "severity": {}}
 
         # ============================================================
-        # M5 — 3D Depth Estimation
+        # M5 — Internal Damage Analysis
         # ============================================================
         if "M5" in modules:
             try:
-                logger.info("[Pipeline] Running M5: 3D Depth Estimation")
+                logger.info("[Pipeline] Running M5: Internal Damage Analysis")
                 m5_start = time.time()
 
                 from app.services.depth_estimator import DepthEstimator
 
                 depth_estimator = DepthEstimator()
                 damages_for_m5 = context.get("m4", {}).get("damages", [])
-                vehicle_info_for_m5 = context.get("m2", {})  # Pass vehicle info for scale calibration
+                vehicle_info_for_m5 = context.get("m2", {})
+                parts_for_m5 = context.get("m3", {}).get("parts", [])
+                severity_for_m5 = context.get("m4", {}).get("severity", {})
 
                 m5_result = depth_estimator.estimate(
                     image=processed_image,
                     damages=damages_for_m5,
-                    vehicle_info=vehicle_info_for_m5,  # NEW: Pass vehicle info
+                    vehicle_info=vehicle_info_for_m5,
+                    parts=parts_for_m5,
+                    severity=severity_for_m5,
                 )
 
                 m5_result["inference_time_ms"] = round((time.time() - m5_start) * 1000)
@@ -312,8 +331,8 @@ class PipelineOrchestrator:
                 result["modules_executed"].append("M5")
                 logger.info(
                     f"[Pipeline] M5 complete: method={m5_result.get('method')}, "
-                    f"max_depth={m5_result.get('max_deformation_depth_mm', 0):.1f} mm, "
-                    f"volume={m5_result.get('total_volume_cm3', 0):.3f} cm³"
+                    f"damages_analyzed={m5_result.get('num_damages_analyzed', 0)}, "
+                    f"vehicle_risk={m5_result.get('vehicle_level_internal_damage_risk', 0):.1%}"
                 )
 
             except Exception as e:
@@ -338,18 +357,18 @@ class PipelineOrchestrator:
 
                 estimator = CostEstimatorV3()
 
-                # Get vehicle type and damages
                 vehicle_type = context.get("m2", {}).get("vehicle_type", "Car")
                 vehicle_confidence = context.get("m2", {}).get("confidence", 1.0)
                 damages = context.get("m4", {}).get("damages", [])
                 severity = context.get("m4", {}).get("severity", {})
+                m5_data = context.get("m5", {})
 
-                # Estimate cost with severity adjustments
                 cost_result = estimator.estimate_with_severity(
                     vehicle_type=vehicle_type,
                     damages=damages,
                     severity=severity,
                     vehicle_confidence=vehicle_confidence,
+                    internal_damage_data=m5_data,
                 )
 
                 cost_result["inference_time_ms"] = round((time.time() - m6_start) * 1000)
@@ -383,10 +402,10 @@ class PipelineOrchestrator:
                 try:
                     from app.services.report_generator_enhanced import ReportGeneratorEnhanced
                     import os
-                    
+
                     # Get OpenRouter API key from environment or config
                     api_key = config.get("openrouter_api_key") or os.getenv("OPENROUTER_API_KEY")
-                    
+
                     reporter = ReportGeneratorEnhanced(openrouter_api_key=api_key)
                     m7_result = reporter.generate(
                         image=processed_image,
@@ -400,12 +419,12 @@ class PipelineOrchestrator:
                         fraud_data=context.get("m1"),
                     )
                     logger.info("[Pipeline] M7 using enhanced version with LLM")
-                    
+
                 except ImportError:
                     # Fallback to template-based version
                     logger.info("[Pipeline] M7 falling back to template version")
                     from app.services.report_generator_enhanced import ReportGeneratorEnhanced as ReportGenerator
-                    
+
                     reporter = ReportGenerator()
                     m7_result = reporter.generate(
                         image=processed_image,
@@ -436,6 +455,15 @@ class PipelineOrchestrator:
         # ============================================================
         result["total_time_ms"] = round((time.time() - start_time) * 1000)
         result["status"] = "success" if not result["modules_failed"] else "partial"
+
+        try:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except ImportError:
+            pass
+
+        del original_image, original_bytes, context
 
         logger.info(f"[Pipeline] Complete in {result['total_time_ms']}ms — "
                      f"executed: {result['modules_executed']}, "

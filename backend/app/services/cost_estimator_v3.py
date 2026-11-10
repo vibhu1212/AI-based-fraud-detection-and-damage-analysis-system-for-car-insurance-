@@ -1,1 +1,1 @@
-../../../modules/m6_icve_pricing/backend/cost_estimator_v3.py
+../../../modules/m6_cost/service.py

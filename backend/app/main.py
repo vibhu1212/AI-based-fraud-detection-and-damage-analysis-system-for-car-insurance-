@@ -1,7 +1,9 @@
-"""
-InsurAI FastAPI Application Entry Point
-P0 Master Locks Enforced: AI Drafts, Human Approves
-"""
+import sys
+from pathlib import Path
+_backend_root = Path(__file__).resolve().parent.parent
+if str(_backend_root) not in sys.path:
+    sys.path.insert(0, str(_backend_root))
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
@@ -30,6 +32,11 @@ app.add_middleware(
 
 # Include routers
 app.include_router(health.router, prefix="/api", tags=["Health"])
+# Same handler again at the root, so a bare `GET /health` also answers 200.
+# Health checkers conventionally probe `/health`; before this alias we logged
+# 215 `GET /health ... 404` from localhost. Both paths share one response model,
+# so the two cannot drift apart.
+app.include_router(health.router, tags=["Health"])
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(profile.router, prefix="/api/users", tags=["Profile"])
 app.include_router(claims.router, prefix="/api/claims", tags=["Claims"])
@@ -46,13 +53,40 @@ app.include_router(explanations.router, prefix="/api", tags=["Explanations"])
 app.include_router(modules.router, prefix="/api", tags=["Module Testing"])
 from app.api import pipeline_api
 app.include_router(pipeline_api.router, prefix="/api", tags=["Pipeline"])
-from app.api import classification_experiment
-app.include_router(classification_experiment.router, tags=["Classification Experiment"])
+
+
+@app.get("/v1/models", tags=["Discovery"])
+async def openai_compatible_model_list():
+    """OpenAI-shaped ``GET /v1/models`` — returns an **empty** list.
+
+    Something on this machine polls ``GET /v1/models`` against the backend and
+    was logging a stream of 404s into the terminal (owner report,
+    2026-10-02). The caller was never identified: no file in the repository
+    requests that path (grep over ``.py/.ts/.tsx/.js/.html/.env/.sh``), no
+    OpenCode/provider config points at ``127.0.0.1:8000``, a decoy server on
+    port 8001 received no probes at all, and live ``ss`` sampling over 105 s
+    saw only this machine's own batch script and idle keep-alive sockets.
+    Investigation recorded in ``docs/work_log.md``.
+
+    Answering is preferable to 404 noise for a path that is a de-facto
+    standard, and the honest answer for *this* service is "none": the backend
+    does not expose an OpenAI-compatible chat API, so ``data`` is deliberately
+    empty. That also makes the route safe — an SDK that discovers it will find
+    zero models and move on rather than adopting the claim pipeline as an LLM
+    provider. It serves no model weights and exposes no inference surface.
+    """
+    return {"object": "list", "data": []}
 
 
 @app.on_event("startup")
 async def startup_event():
     """Application startup tasks."""
+    import logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        force=True
+    )
     print(f"🚀 {settings.APP_NAME} v{settings.APP_VERSION} starting...")
     print(f"📍 Environment: {'Development' if settings.DEBUG else 'Production'}")
     print(f"🔒 P0 Master Locks: ENFORCED")
@@ -71,5 +105,6 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.HOST,
         port=settings.PORT,
-        reload=settings.DEBUG
+        reload=settings.DEBUG,
+        reload_dirs=["app"] if settings.DEBUG else None
     )

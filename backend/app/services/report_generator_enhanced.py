@@ -1,1 +1,1 @@
-../../../modules/m7_report_generator/backend/report_generator_enhanced.py
+../../../modules/m7_report/service.py

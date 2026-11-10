@@ -1,48 +1,175 @@
 import { useState, useRef, useCallback } from 'react'
+import M5PipelineSection from './M5PipelineSection'
 
-interface PipelineResult {
+export interface PipelineResult {
   status: string
   total_time_ms: number
   modules_executed: string[]
   modules_failed: string[]
+  errors: string[]
   quality_gate?: {
     passed: boolean
-    blur_score: number
-    exposure_score: number
+    blur_score: number | null
+    exposure_score: number | null
     pii_found: boolean
     faces_detected: number
     plates_detected: number
+    faces_blurred: number
+    plates_blurred: number
+    damage_aware: boolean
+    redacted_image_b64: string
+    status: string
+    // IQA fields from validate_photo()
+    quality_score?: number
+    brisque?: number
+    niqe?: number
+    sharpness?: number
+    vehicle_coverage_pct?: number
+    night_score?: number
+    color_score?: number
+    jpeg_quality?: number
+    failure_reasons?: string[]
+    rejection_code?: string
+    user_message?: string
+    inference_time_ms?: number
+  }
+  fraud_analysis?: {
+    fraud_score: number
+    fraud_type: string
+    method: string
+    evidence_quality: string
+    ela_image_b64: string
+    exif_valid: boolean
+    exif_anomalies: string[]
+    exif_warnings: string[]
+    decision_factors: {
+      heuristic_score: number
+      ela_score: number
+      model_score: number | null
+      metadata_risk: number
+    }
   }
   vehicle_id?: {
     vehicle_type: string
     confidence: number
     display_name: string
+    raw_class: string
   }
   parts?: Array<{
     name: string
     confidence: number
+    bounding_box: number[]
+    polygon: number[][]
   }>
   damages?: Array<{
     damage_type: string
+    damage_class: string
+    damage_index: number
     part: string
+    part_name: string
     severity: string
+    severity_score: number
     confidence: number
     area_percentage: number
+    bounding_box: number[]
+    polygon: number[][]
   }>
   severity?: {
     severity_level: string
     severity_score: number
-    damage_count: number
+    total_damages: number
     total_area_percentage: number
+    has_critical_damage: boolean
+    max_damage_score: number
+    avg_damage_score: number
   }
   depth_estimation?: {
+    status: string
     method: string
-    max_deformation_depth_mm: number
-    total_volume_cm3: number
+    vehicle_level_internal_damage_risk: number
+    has_internal_damage_detected?: boolean
+    binary_classification?: {
+      has_internal_damage: boolean
+      label: string
+      threshold: number
+      confidence: number
+    }
+    num_damages_analyzed: number
+    // ── M5 v4 measurement contract (plan §10) ───────────────────────────
+    // A magnitude is only meaningful together with its grade, its 95 %
+    // interval and the depth source that produced it. Anything that can be
+    // undefined here was genuinely absent from the response, not defaulted.
+    depth_source?: string
+    measurement_grade?: string
+    measurement_warnings?: string[]
+    max_deformation_depth_mm?: number
+    max_deformation_interval_mm?: number[] | null
+    total_volume_cm3?: number
+    num_damages_measured?: number
+    active_methods?: string[]
+    scale_source?: string
+    focal_length_px?: number | null
+    scale_factor_m_per_px?: number | null
+    inference_time_ms?: number
+    /** per-stage wall clock inside M5; `depth_total` is a subtotal of its parts */
+    stage_timings_ms?: Record<string, number>
     per_damage?: Array<{
+      damage_index: number
       damage_type: string
-      relative_depth_score: number
-      relative_volume_score: number
+      part: string
+      grade: string
+      published: boolean
+      deformation_depth_mm: number
+      interval_mm: number[] | null
+      damage_volume_cm3: number
+      affected_area_mm2: number
+      num_pixels: number
+      num_reference_pixels: number
+      confidence: number
+      warnings: string[]
+    }>
+    depth_map_b64?: string
+    depth_overlay_b64?: string
+    depth_overlay_30_b64?: string
+    sidebyside_b64?: string
+    depth_contours_b64?: string
+    depth_heatmap_annotated_b64?: string
+    analyses: Array<{
+      damage_index: number
+      damage_type: string
+      part_name: string
+      confidence: number
+      /** M5 ROI in source-image pixels; falls back to the M4 bbox */
+      bbox?: number[]
+      polygon?: number[][]
+      measurement_grade?: string
+      depth_analysis?: {
+        relative_depth?: number
+        depth_range_mm?: number[] | null
+        deformation_area_pct?: number
+        surface_deformation_score?: number
+        baseline_deviation_mm?: number
+        local_curvature?: number
+        published?: boolean
+      }
+      internal_damage_probability?: number
+      risk_level?: string
+      reasoning_factors?: string[]
+      baseline_deviation_mm?: number
+      local_curvature?: number
+      deformation_area_pct?: number
+      uncertainty_score?: number
+      internal_damage_prediction?: {
+        probability: number
+        has_internal_damage?: boolean
+        binary_label?: string
+        risk_level: string
+        reasoning_factors: string[]
+      }
+      possible_internal_components: string[]
+      uncertainty: { overall: number }
+      /** per-region reasons the magnitude was withheld (or flagged) */
+      warnings?: string[]
     }>
   }
   cost?: {
@@ -52,10 +179,20 @@ interface PipelineResult {
     labor_cost: number
     severity_markup: number
     severity_markup_percent: number
+    internal_damage_markup: number
+    internal_damage_markup_percent: number
+    internal_damage_risk: number
     confidence_level: string
-    cost_breakdown?: Array<{
+    severity_level: string
+    notes: string[]
+    cost_breakdown: Array<{
       damage_type: string
       part: string
+      confidence: number
+      area_percentage: number
+      base_cost: number
+      parts_cost: number
+      labor_cost: number
       total_cost: number
     }>
   }
@@ -64,13 +201,58 @@ interface PipelineResult {
     recommendations: string[]
     annotated_image_b64: string
     report_version: string
-    decision?: string
-    decision_reason?: string
-    recommendation?: string
+    decision: string
+    decision_reason: string
+    recommendation: string
+    generated_at: string
+    report_json: Record<string, unknown>
   }
 }
 
 const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/api`
+
+const SEVERITY_COLORS: Record<string, string> = {
+  severe: 'var(--error)',
+  moderate: 'var(--warning)',
+  minor: 'rgba(34, 197, 94, 1)',
+  negligible: 'var(--text-muted)',
+  none: 'var(--text-muted)',
+}
+
+function Badge({ children, color }: { children: React.ReactNode; color: string }) {
+  return (
+    <span style={{
+      padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 600,
+      background: `${color}22`, color, border: `1px solid ${color}44`,
+    }}>{children}</span>
+  )
+}
+
+function MetricRow({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '3px 0' }}>
+      <span style={{ color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontWeight: 600 }}>{value}{unit || ''}</span>
+    </div>
+  )
+}
+
+function ModuleCard({ icon, title, subtitle, children }: {
+  icon: string; title: string; subtitle?: string; children: React.ReactNode
+}) {
+  return (
+    <div style={{
+      padding: 16, border: '1px solid var(--border)', borderRadius: 8,
+      background: 'var(--bg-secondary)',
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <h4 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{icon} {title}</h4>
+        {subtitle && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{subtitle}</span>}
+      </div>
+      {children}
+    </div>
+  )
+}
 
 export default function PipelineTestMode() {
   const [isRunning, setIsRunning] = useState(false)
@@ -83,21 +265,14 @@ export default function PipelineTestMode() {
   const fileInput = useRef<HTMLInputElement>(null)
 
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      action()
-    }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action() }
   }
 
   const handleImageSelect = useCallback((file: File) => {
     setImage(file)
     setError(null)
     setResult(null)
-    
-    // Create preview instantly via URL.createObjectURL
-    if (imagePreview) {
-      URL.revokeObjectURL(imagePreview)
-    }
+    if (imagePreview) URL.revokeObjectURL(imagePreview)
     setImagePreview(URL.createObjectURL(file))
   }, [imagePreview])
 
@@ -105,33 +280,20 @@ export default function PipelineTestMode() {
     e.preventDefault()
     setDragOver(false)
     const file = e.dataTransfer.files?.[0]
-    if (file && file.type.startsWith('image/')) {
-      handleImageSelect(file)
-    }
+    if (file && file.type.startsWith('image/')) handleImageSelect(file)
   }, [handleImageSelect])
 
   const runPipeline = useCallback(async () => {
     if (!image) return
-    
     setIsRunning(true)
     setError(null)
     setResult(null)
-
     try {
       const fd = new FormData()
       fd.append('files', image)
-      
-      const res = await fetch(`${API_BASE}/pipeline/run`, {
-        method: 'POST',
-        body: fd
-      })
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`)
-      }
-
-      const data = await res.json()
-      setResult(data)
+      const res = await fetch(`${API_BASE}/pipeline/run`, { method: 'POST', body: fd })
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
+      setResult(await res.json())
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Pipeline execution failed')
     } finally {
@@ -140,21 +302,19 @@ export default function PipelineTestMode() {
   }, [image])
 
   const handleCopy = useCallback(() => {
-    if (result) {
-      navigator.clipboard.writeText(JSON.stringify(result, null, 2))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }
+    if (result) { navigator.clipboard.writeText(JSON.stringify(result, null, 2)); setCopied(true); setTimeout(() => setCopied(false), 2000) }
   }, [result])
+
+  const piiImage = result?.quality_gate?.redacted_image_b64
 
   return (
     <div className="module-test-panel">
       <div className="page-header">
         <h2>🚀 Production Pipeline</h2>
-        <p>Complete M0→M7 pipeline with enhanced modules, depth estimation, and AI-powered reports</p>
+        <p>M0→M7 pipeline: Quality gate → Fraud check → Vehicle ID → Part segmentation → Damage analysis → Internal damage depth → Pricing → Report</p>
       </div>
 
-      {/* Image Upload */}
+      {/* ── Image Upload ── */}
       <div className="card">
         <div className="card-header">
           <h3>📤 Upload Vehicle Image</h3>
@@ -162,9 +322,7 @@ export default function PipelineTestMode() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: imagePreview ? '1fr 1fr' : '1fr', gap: 16, padding: 16 }}>
           <div
-            role="button"
-            tabIndex={0}
-            aria-label="Upload image for pipeline"
+            role="button" tabIndex={0} aria-label="Upload image"
             className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
             onDragLeave={() => setDragOver(false)}
@@ -175,62 +333,30 @@ export default function PipelineTestMode() {
           >
             <div className="upload-icon" style={{ fontSize: 48 }}>📷</div>
             <h4 style={{ margin: '12px 0 4px' }}>{image ? `✅ ${image.name}` : 'Drop image here or click to upload'}</h4>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-              Upload a car damage image for analysis
-            </p>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              style={{ display: 'none' }}
-              onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0])}
-            />
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>Vehicle damage image for full analysis</p>
+            <input ref={fileInput} type="file" accept="image/*" style={{ display: 'none' }}
+              onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0])} />
           </div>
-          
           {imagePreview && (
             <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-              <img 
-                src={imagePreview} 
-                alt="Preview" 
-                style={{ width: '100%', height: '100%', objectFit: 'contain', maxHeight: 300 }}
-              />
+              <img src={imagePreview} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'contain', maxHeight: 300 }} />
             </div>
           )}
         </div>
-        
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 12, alignItems: 'center' }}>
-          <button
-            className="btn btn-primary"
-            onClick={(e) => {
-              if (isRunning || !image) {
-                e.preventDefault();
-                return;
-              }
-              runPipeline();
-            }}
-            aria-disabled={isRunning || !image}
-            aria-busy={isRunning}
-            style={{ fontSize: 16, padding: '12px 24px' }}
-            title={!image ? "Upload an image first to run the pipeline" : isRunning ? "Pipeline is currently running" : "Run full pipeline"}
-          >
-            {isRunning ? (
-              <>
-                <span className="loading-spinner" />
-                Running Pipeline...
-              </>
-            ) : (
-              <>▶ Run Complete Pipeline (M0→M7)</>
-            )}
+          <button className="btn btn-primary" disabled={isRunning || !image}
+            onClick={(e) => { if (isRunning || !image) { e.preventDefault(); return } runPipeline() }}
+            style={{ fontSize: 16, padding: '12px 24px' }}>
+            {isRunning ? <><span className="loading-spinner" /> Running Pipeline...</> : <>▶ Run Complete Pipeline (M0→M7)</>}
           </button>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            All modules: M0 (Quality) → M2 (Vehicle) → M3 (Parts) → M4 (Damage) → M5 (Depth) → M6 (Cost) → M7 (Report)
+            All modules run sequentially — PII redacted automatically by M0
           </span>
         </div>
       </div>
 
-      {/* Error Display */}
       {error && (
-        <div className="card" role="alert" aria-live="assertive" style={{ borderLeft: '4px solid var(--error)', background: 'rgba(239, 68, 68, 0.1)' }}>
+        <div className="card" role="alert" style={{ borderLeft: '4px solid var(--error)', background: 'rgba(239, 68, 68, 0.1)' }}>
           <div style={{ padding: 16 }}>
             <h4 style={{ color: 'var(--error)', margin: '0 0 8px' }}>❌ Pipeline Error</h4>
             <p style={{ margin: 0, fontSize: 14 }}>{error}</p>
@@ -238,10 +364,9 @@ export default function PipelineTestMode() {
         </div>
       )}
 
-      {/* Results */}
       {result && (
         <>
-          {/* Summary Metrics */}
+          {/* ── Summary Metrics ── */}
           <div className="metrics-grid">
             <div className="metric-card">
               <div className="metric-value" style={{ color: result.status === 'success' ? 'var(--success)' : 'var(--warning)' }}>
@@ -254,291 +379,280 @@ export default function PipelineTestMode() {
               <div className="metric-label">Total Time</div>
             </div>
             <div className="metric-card">
-              <div className="metric-value">{result.modules_executed?.length || 0}/7</div>
+              <div className="metric-value">{result.modules_executed?.length || 0}/8</div>
               <div className="metric-label">Modules Executed</div>
             </div>
             <div className="metric-card">
-              <div className="metric-value" style={{ color: result.severity?.severity_level === 'severe' ? 'var(--error)' : result.severity?.severity_level === 'moderate' ? 'var(--warning)' : 'var(--success)' }}>
+              <div className="metric-value" style={{ color: SEVERITY_COLORS[result.severity?.severity_level || 'none'] || 'var(--text-muted)' }}>
                 {result.severity?.severity_level?.toUpperCase() || 'NONE'}
               </div>
-              <div className="metric-label">Severity</div>
+              <div className="metric-label">Overall Severity</div>
             </div>
           </div>
 
-          {/* Annotated Image */}
+          {/* ── PII-Redacted Image (M0) ── */}
+          {piiImage && (
+            <div className="card">
+              <div className="card-header">
+                <h3>🔒 PII-Redacted Image (M0)</h3>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  Faces & plates automatically blurred — DPDP Act compliant
+                </span>
+              </div>
+              <div style={{ padding: 16 }}>
+                <img src={`data:image/jpeg;base64,${piiImage}`} alt="PII-redacted"
+                  style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }} />
+                <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+                  <span>👤 {result.quality_gate?.faces_blurred || 0} faces blurred</span>
+                  <span>🚗 {result.quality_gate?.plates_blurred || 0} plates blurred</span>
+                  {result.quality_gate?.damage_aware && <span>🩹 Damage-aware masking</span>}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Annotated Damage Image (M7) ── */}
           {result.report?.annotated_image_b64 && (
             <div className="card">
               <div className="card-header">
-                <h3>🖼️ Annotated Damage Image</h3>
+                <h3>🖼️ Annotated Damage Overlay (M7)</h3>
                 <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  AI-generated damage overlay with severity indicators
+                  Damage bounding boxes with severity colors
                 </span>
               </div>
               <div style={{ padding: 16 }}>
-                <img 
-                  src={`data:image/jpeg;base64,${result.report.annotated_image_b64}`}
-                  alt="Annotated damage"
-                  style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }}
-                />
+                <img src={`data:image/jpeg;base64,${result.report.annotated_image_b64}`} alt="Annotated damage"
+                  style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }} />
               </div>
             </div>
           )}
 
-          {/* AI Summary & Recommendations */}
-          {result.report && (
-            <div className="card">
-              <div className="card-header">
-                <h3>🤖 AI-Powered Assessment</h3>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Report v{result.report.report_version}
-                </span>
-              </div>
-              <div style={{ padding: 16 }}>
-                {/* Unified Claim Decision */}
-                {(result.report.decision || result.report.recommendation) && (
-                  <div style={{ 
-                    marginBottom: 20, 
-                    padding: 16, 
-                    borderRadius: 8, 
-                    background: result.report.decision === 'APPROVED' ? 'rgba(34, 197, 94, 0.1)' : result.report.decision === 'REJECTED' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(251, 191, 36, 0.1)',
-                    borderLeft: `4px solid ${result.report.decision === 'APPROVED' ? 'var(--success)' : result.report.decision === 'REJECTED' ? 'var(--error)' : 'var(--warning)'}`
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
-                      <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: result.report.decision === 'APPROVED' ? 'var(--success)' : result.report.decision === 'REJECTED' ? 'var(--error)' : 'var(--warning)' }}>
-                        ⚖️ CLAIM DECISION: {result.report.decision || 'PENDING'}
-                      </h4>
-                      {result.report.recommendation && (
-                        <span style={{ 
-                          fontSize: 11, 
-                          fontWeight: 700, 
-                          padding: '3px 8px', 
-                          borderRadius: 4, 
-                          background: 'rgba(255,255,255,0.15)',
-                          color: 'var(--text-primary)',
-                          border: '1px solid rgba(255,255,255,0.2)'
-                        }}>
-                          {result.report.recommendation.replace(/_/g, ' ')}
-                        </span>
-                      )}
-                    </div>
-                    {result.report.decision_reason && (
-                      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, opacity: 0.9 }}>
-                        <strong>Reason:</strong> {result.report.decision_reason}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <div style={{ marginBottom: 20 }}>
-                  <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>
-                    📝 Summary
-                  </h4>
-                  <p style={{ margin: 0, lineHeight: 1.6, fontSize: 14 }}>
-                    {result.report.summary_text}
-                  </p>
-                </div>
-                
-                {result.report.recommendations && result.report.recommendations.length > 0 && (
-                  <div>
-                    <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>
-                      💡 Recommendations
-                    </h4>
-                    <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.8 }}>
-                      {result.report.recommendations.map((rec, i) => (
-                        <li key={i}>{rec}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Damage Details */}
-          {result.damages && result.damages.length > 0 && (
-            <div className="card">
-              <div className="card-header">
-                <h3>🔬 Damage Analysis</h3>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {result.damages.length} damage(s) detected · {result.severity?.total_area_percentage.toFixed(1)}% total area
-                </span>
-              </div>
-              <div style={{ padding: 16 }}>
-                <div style={{ display: 'grid', gap: 12 }}>
-                  {result.damages.map((dmg, i) => (
-                    <div key={i} style={{ 
-                      padding: 12, 
-                      border: '1px solid var(--border)', 
-                      borderRadius: 8,
-                      background: 'var(--bg-secondary)'
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 8 }}>
-                        <div>
-                          <h4 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600 }}>
-                            #{i + 1}: {dmg.damage_type} on {dmg.part}
-                          </h4>
-                          <div style={{ display: 'flex', gap: 8, fontSize: 12 }}>
-                            <span style={{ 
-                              padding: '2px 8px', 
-                              borderRadius: 4, 
-                              background: dmg.severity === 'severe' ? 'rgba(239, 68, 68, 0.2)' : dmg.severity === 'moderate' ? 'rgba(251, 191, 36, 0.2)' : 'rgba(34, 197, 94, 0.2)',
-                              color: dmg.severity === 'severe' ? 'var(--error)' : dmg.severity === 'moderate' ? 'var(--warning)' : 'var(--success)'
-                            }}>
-                              {dmg.severity}
-                            </span>
-                            <span style={{ color: 'var(--text-muted)' }}>
-                              {(dmg.confidence * 100).toFixed(1)}% confidence
-                            </span>
-                          </div>
-                        </div>
-                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                          {dmg.area_percentage.toFixed(1)}% area
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Cost Breakdown */}
-          {result.cost && (
-            <div className="card">
-              <div className="card-header">
-                <h3>💰 Cost Estimation</h3>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Confidence: {result.cost.confidence_level.toUpperCase()}
-                </span>
-              </div>
-              <div style={{ padding: 16 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
-                  <div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Parts Cost</div>
-                    <div style={{ fontSize: 20, fontWeight: 600 }}>₹{result.cost.parts_cost.toLocaleString()}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Labor Cost</div>
-                    <div style={{ fontSize: 20, fontWeight: 600 }}>₹{result.cost.labor_cost.toLocaleString()}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Severity Markup ({result.cost.severity_markup_percent}%)</div>
-                    <div style={{ fontSize: 20, fontWeight: 600 }}>₹{result.cost.severity_markup.toLocaleString()}</div>
-                  </div>
-                  <div style={{ borderLeft: '2px solid var(--primary)', paddingLeft: 16 }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>TOTAL ESTIMATE</div>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary)' }}>₹{result.cost.adjusted_total.toLocaleString()}</div>
-                  </div>
-                </div>
-
-                {result.cost.cost_breakdown && result.cost.cost_breakdown.length > 0 && (
-                  <div>
-                    <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, color: 'var(--text-secondary)' }}>
-                      Breakdown by Damage
-                    </h4>
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {result.cost.cost_breakdown.map((item, i) => (
-                        <div key={i} style={{ 
-                          display: 'flex', 
-                          justifyContent: 'space-between', 
-                          padding: '8px 12px', 
-                          background: 'var(--bg-secondary)', 
-                          borderRadius: 6,
-                          fontSize: 13
-                        }}>
-                          <span>{item.damage_type} on {item.part}</span>
-                          <span style={{ fontWeight: 600 }}>₹{item.total_cost.toLocaleString()}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Module Details */}
+          {/* ── Per-Module Results ── */}
           <div className="card">
             <div className="card-header">
-              <h3>📊 Module Execution Details</h3>
+              <h3>📊 Module Results</h3>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Execution order: M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7
+              </span>
             </div>
-            <div style={{ padding: 16 }}>
-              <div style={{ display: 'grid', gap: 12 }}>
-                {/* M0 - Quality Gate */}
-                {result.quality_gate && (
-                  <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8 }}>
-                    <h4 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 600 }}>
-                      🔒 M0 — Quality Gate & PII Masking
-                    </h4>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, fontSize: 12 }}>
-                      <div>Status: <strong style={{ color: result.quality_gate.passed ? 'var(--success)' : 'var(--error)' }}>
-                        {result.quality_gate.passed ? '✅ PASSED' : '❌ FAILED'}
-                      </strong></div>
-                      <div>Blur: <strong>{result.quality_gate.blur_score.toFixed(1)}</strong></div>
-                      <div>Exposure: <strong>{result.quality_gate.exposure_score.toFixed(1)}</strong></div>
-                      <div>PII: <strong>{result.quality_gate.pii_found ? `${result.quality_gate.faces_detected} faces, ${result.quality_gate.plates_detected} plates` : 'None'}</strong></div>
-                    </div>
-                  </div>
-                )}
+            <div style={{ padding: 16, display: 'grid', gap: 16 }}>
 
-                {/* M2 - Vehicle ID */}
-                {result.vehicle_id && (
-                  <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8 }}>
-                    <h4 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 600 }}>
-                      🚗 M2 — Vehicle Identification
-                    </h4>
-                    <div style={{ fontSize: 12 }}>
-                      Type: <strong>{result.vehicle_id.display_name || result.vehicle_id.vehicle_type}</strong> ({(result.vehicle_id.confidence * 100).toFixed(1)}% confidence)
-                    </div>
+              {/* ── M0: Quality Gate ── */}
+              {result.quality_gate && (
+                <ModuleCard icon="🔒" title="M0 — Quality Gate & PII Masking" subtitle={result.quality_gate.inference_time_ms ? `${result.quality_gate.inference_time_ms}ms` : result.quality_gate.status ?? ''}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, fontSize: 12 }}>
+                    <div>Status: <Badge color={result.quality_gate.passed ? SEVERITY_COLORS.minor : SEVERITY_COLORS.severe}>
+                      {result.quality_gate.passed ? '✅ PASSED' : '❌ FAILED'}
+                    </Badge></div>
+                    {result.quality_gate.quality_score != null && (
+                      <div>IQA Score: <Badge color={result.quality_gate.quality_score >= 60 ? SEVERITY_COLORS.minor : result.quality_gate.quality_score >= 40 ? SEVERITY_COLORS.moderate : SEVERITY_COLORS.severe}>
+                        {result.quality_gate.quality_score.toFixed(1)}/100
+                      </Badge></div>
+                    )}
+                    <MetricRow label="Exposure" value={result.quality_gate.exposure_score?.toFixed(1) ?? 'N/A'} />
+                    <MetricRow label="Blur/Sharpness" value={result.quality_gate.sharpness != null ? result.quality_gate.sharpness.toFixed(1) : result.quality_gate.blur_score?.toFixed(1) ?? 'N/A'} />
+                    {result.quality_gate.brisque != null && <MetricRow label="BRISQUE" value={`${result.quality_gate.brisque.toFixed(1)} (${result.quality_gate.brisque < 40 ? '✅ Good' : result.quality_gate.brisque < 70 ? '⚠️ Marginal' : '❌ Poor'})`} />}
+                    {result.quality_gate.niqe != null && <MetricRow label="NIQE" value={`${result.quality_gate.niqe.toFixed(2)} (${result.quality_gate.niqe < 5 ? '✅ Excellent' : result.quality_gate.niqe < 10 ? '⚠️ OK' : '❌ Poor'})`} />}
+                    {result.quality_gate.vehicle_coverage_pct != null && <MetricRow label="Vehicle Coverage" value={`${result.quality_gate.vehicle_coverage_pct.toFixed(1)}%`} />}
+                    <MetricRow label="Faces" value={`${result.quality_gate.faces_detected} detected, ${result.quality_gate.faces_blurred} blurred`} />
+                    <MetricRow label="Plates" value={`${result.quality_gate.plates_detected} detected, ${result.quality_gate.plates_blurred} blurred`} />
+                    <MetricRow label="Damage-aware" value={result.quality_gate.damage_aware ? 'Yes' : 'No'} />
                   </div>
-                )}
+                  {result.quality_gate.user_message && (
+                    <div style={{ marginTop: 8, padding: '6px 10px', background: 'rgba(239,68,68,0.1)', borderRadius: 6, fontSize: 12, color: 'var(--error, #ef4444)' }}>
+                      💡 {result.quality_gate.user_message}
+                    </div>
+                  )}
+                  {result.quality_gate.failure_reasons && result.quality_gate.failure_reasons.length > 0 && (
+                    <div style={{ marginTop: 6, fontSize: 11, color: 'var(--warning, #f59e0b)' }}>
+                      ⚠️ {result.quality_gate.failure_reasons.join(' · ')}
+                    </div>
+                  )}
+                </ModuleCard>
+              )}
 
-                {/* M3 - Parts */}
-                {result.parts && result.parts.length > 0 && (
-                  <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8 }}>
-                    <h4 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 600 }}>
-                      🏷️ M3 — Part Segmentation
-                    </h4>
-                    <div style={{ fontSize: 12 }}>
-                      {result.parts.length} parts detected: {result.parts.slice(0, 3).map(p => `${p.name} (${(p.confidence * 100).toFixed(0)}%)`).join(', ')}
-                      {result.parts.length > 3 && ` +${result.parts.length - 3} more`}
-                    </div>
+              {/* ── M1: Fraud Detection ── */}
+              {result.fraud_analysis && (
+                <ModuleCard icon="🔍" title="M1 — Fraud Detection" subtitle={result.fraud_analysis.method}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, fontSize: 12 }}>
+                    <div>Fraud Risk: <Badge color={result.fraud_analysis.fraud_score > 0.7 ? SEVERITY_COLORS.severe : result.fraud_analysis.fraud_score > 0.45 ? SEVERITY_COLORS.moderate : SEVERITY_COLORS.minor}>
+                      {(result.fraud_analysis.fraud_score * 100).toFixed(1)}%
+                    </Badge></div>
+                    <MetricRow label="Type" value={result.fraud_analysis.fraud_type} />
+                    <MetricRow label="Evidence" value={result.fraud_analysis.evidence_quality} />
+                    <MetricRow label="EXIF" value={result.fraud_analysis.exif_valid ? 'Valid' : 'Missing/Invalid'} />
+                    <MetricRow label="Heuristic" value={result.fraud_analysis.decision_factors.heuristic_score.toFixed(3)} />
+                    <MetricRow label="ELA" value={result.fraud_analysis.decision_factors.ela_score.toFixed(3)} />
+                    {result.fraud_analysis.decision_factors.model_score != null && (
+                      <MetricRow label="CNN Model" value={result.fraud_analysis.decision_factors.model_score.toFixed(3)} />
+                    )}
                   </div>
-                )}
+                  {result.fraud_analysis.exif_warnings.length > 0 && (
+                    <div style={{ marginTop: 8, fontSize: 11, color: 'var(--warning)' }}>
+                      ⚠️ {result.fraud_analysis.exif_warnings.join('; ')}
+                    </div>
+                  )}
+                </ModuleCard>
+              )}
 
-                {/* M5 - Depth */}
-                {result.depth_estimation && (
-                  <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8 }}>
-                    <h4 style={{ margin: '0 0 8px', fontSize: 14, fontWeight: 600 }}>
-                      🌐 M5 — 3D Depth Estimation
-                    </h4>
-                    <div style={{ fontSize: 12 }}>
-                      Method: <strong>{result.depth_estimation.method}</strong> · 
-                      Relative depth scores computed for {result.depth_estimation.per_damage?.length || 0} damage(s)
+              {/* ── M2: Vehicle ID ── */}
+              {result.vehicle_id && (
+                <ModuleCard icon="🚗" title="M2 — Vehicle Identification" subtitle={`${(result.vehicle_id.confidence * 100).toFixed(1)}% confidence`}>
+                  <div style={{ fontSize: 13 }}>
+                    <strong>{result.vehicle_id.display_name || result.vehicle_id.vehicle_type}</strong>
+                    <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>({result.vehicle_id.raw_class})</span>
+                  </div>
+                </ModuleCard>
+              )}
+
+              {/* ── M3: Part Segmentation ── */}
+              {result.parts && result.parts.length > 0 && (
+                <ModuleCard icon="🏷️" title="M3 — Part Segmentation" subtitle={`${result.parts.length} parts detected`}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 6 }}>
+                    {result.parts.map((p, i) => (
+                      <div key={i} style={{ fontSize: 12, padding: '4px 8px', background: 'var(--bg-primary)', borderRadius: 4, border: '1px solid var(--border)' }}>
+                        <span style={{ fontWeight: 600 }}>{p.name}</span>
+                        <span style={{ marginLeft: 6, color: 'var(--text-muted)' }}>{(p.confidence * 100).toFixed(0)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </ModuleCard>
+              )}
+
+              {/* ── M4: Damage Analysis ── */}
+              {result.damages && result.damages.length > 0 && (
+                <ModuleCard icon="🔬" title="M4 — Damage Detection & Analysis" subtitle={`${result.damages.length} damages · ${result.severity?.total_area_percentage?.toFixed(1) ?? 0}% total area`}>
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {result.damages.map((dmg, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--bg-primary)', borderRadius: 6, border: '1px solid var(--border)', fontSize: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontWeight: 600 }}>#{i + 1}</span>
+                          <Badge color={SEVERITY_COLORS[dmg.severity] || SEVERITY_COLORS.none}>{dmg.severity}</Badge>
+                          <span><strong>{dmg.damage_type}</strong> on <strong>{dmg.part}</strong></span>
+                        </div>
+                        <div style={{ display: 'flex', gap: 12, color: 'var(--text-muted)' }}>
+                          <span>{(dmg.confidence * 100).toFixed(1)}% conf</span>
+                          <span>{dmg.area_percentage?.toFixed(1) ?? '0.0'}% area</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ModuleCard>
+              )}
+
+              {/* ── M5: Internal Damage Analysis ── */}
+              {result.depth_estimation && (
+                <ModuleCard
+                  icon="🌐"
+                  title="M5 — 3D Damage Depth Estimation"
+                  subtitle={`Method: ${result.depth_estimation.method} · Source: ${result.depth_estimation.depth_source ?? 'n/a'} · Grade: ${result.depth_estimation.measurement_grade ?? 'UNAVAILABLE'}`}
+                >
+                  <M5PipelineSection result={result} />
+                </ModuleCard>
+              )}
+
+              {/* ── M6: Cost Estimation ── */}
+              {result.cost && (
+                <ModuleCard icon="💰" title="M6 — Repair Cost Estimation" subtitle={`Confidence: ${result.cost.confidence_level.toUpperCase()}`}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
+                    <div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Parts Cost</div>
+                      <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.parts_cost.toLocaleString()}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Labor Cost</div>
+                      <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.labor_cost.toLocaleString()}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Severity Markup ({result.cost.severity_markup_percent}%)</div>
+                      <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.severity_markup.toLocaleString()}</div>
+                    </div>
+                    {result.cost.internal_damage_markup > 0 && (
+                      <div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Internal Damage Markup ({(result.cost.internal_damage_risk * 100).toFixed(0)}% risk)</div>
+                        <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.internal_damage_markup.toLocaleString()}</div>
+                      </div>
+                    )}
+                    <div style={{ borderLeft: '2px solid var(--primary)', paddingLeft: 12 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>TOTAL ESTIMATE</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--primary)' }}>₹{result.cost.adjusted_total.toLocaleString()}</div>
                     </div>
                   </div>
-                )}
-              </div>
+
+                  {result.cost.cost_breakdown && result.cost.cost_breakdown.length > 0 && (
+                    <div>
+                      <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>Breakdown by Damage</h5>
+                      <div style={{ display: 'grid', gap: 6 }}>
+                        {result.cost.cost_breakdown.map((item, i) => (
+                          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--bg-primary)', borderRadius: 4, fontSize: 12, border: '1px solid var(--border)' }}>
+                            <span>{item.damage_type} on <strong>{item.part}</strong></span>
+                            <span style={{ fontWeight: 600 }}>₹{item.total_cost.toLocaleString()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {result.cost.notes && result.cost.notes.length > 0 && (
+                    <div style={{ marginTop: 10, fontSize: 10, color: 'var(--text-muted)' }}>
+                      {result.cost.notes.map((n, i) => <div key={i}>• {n}</div>)}
+                    </div>
+                  )}
+                </ModuleCard>
+              )}
+
+              {/* ── M7: AI Report ── */}
+              {result.report && (
+                <ModuleCard icon="📝" title="M7 — AI Survey Report" subtitle={`v${result.report.report_version} · ${result.report.generated_at ? new Date(result.report.generated_at).toLocaleString() : ''}`}>
+                  {/* Decision Banner */}
+                  {result.report.decision && (
+                    <div style={{
+                      marginBottom: 12, padding: 12, borderRadius: 6,
+                      background: result.report.decision === 'APPROVED' ? 'rgba(34, 197, 94, 0.1)' : result.report.decision === 'REJECTED' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(251, 191, 36, 0.1)',
+                      borderLeft: `4px solid ${result.report.decision === 'APPROVED' ? SEVERITY_COLORS.minor : result.report.decision === 'REJECTED' ? SEVERITY_COLORS.severe : SEVERITY_COLORS.moderate}`,
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                        <strong style={{ fontSize: 14, color: result.report.decision === 'APPROVED' ? SEVERITY_COLORS.minor : result.report.decision === 'REJECTED' ? SEVERITY_COLORS.severe : SEVERITY_COLORS.moderate }}>
+                          ⚖️ CLAIM DECISION: {result.report.decision}
+                        </strong>
+                        {result.report.recommendation && (
+                          <Badge color="var(--warning)">{result.report.recommendation.replace(/_/g, ' ')}</Badge>
+                        )}
+                      </div>
+                      {result.report.decision_reason && (
+                        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>{result.report.decision_reason}</p>
+                      )}
+                    </div>
+                  )}
+
+                  <div style={{ marginBottom: 12 }}>
+                    <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>Summary</h5>
+                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6 }}>{result.report.summary_text}</p>
+                  </div>
+
+                  {result.report.recommendations && result.report.recommendations.length > 0 && (
+                    <div>
+                      <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>💡 Recommendations</h5>
+                      <ul style={{ margin: 0, paddingLeft: 20, fontSize: 12, lineHeight: 1.8 }}>
+                        {result.report.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </ModuleCard>
+              )}
             </div>
           </div>
 
-          {/* Raw JSON (collapsible) */}
+          {/* ── Raw JSON ── */}
           <details className="card">
             <summary style={{ padding: 16, cursor: 'pointer', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>📄 View Raw JSON Response</span>
-              <button
-                className="btn btn-secondary"
-                onClick={(e) => {
-                  e.preventDefault()
-                  handleCopy()
-                }}
-                aria-live="polite"
-                style={{ padding: '4px 8px', fontSize: 12 }}
-              >
-                {copied ? '✅ Copied!' : '📋 Copy JSON'}
+              <span>📄 Raw JSON Response</span>
+              <button className="btn btn-secondary" onClick={(e) => { e.preventDefault(); handleCopy() }}
+                style={{ padding: '4px 8px', fontSize: 12 }}>
+                {copied ? '✅ Copied!' : '📋 Copy'}
               </button>
             </summary>
-            <div className="json-viewer" style={{ maxHeight: 400, overflow: 'auto', padding: 16, fontSize: 12 }}>
+            <div className="json-viewer" style={{ maxHeight: 400, overflow: 'auto', padding: 16, fontSize: 11 }}>
               {JSON.stringify(result, null, 2)}
             </div>
           </details>

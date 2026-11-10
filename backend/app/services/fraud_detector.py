@@ -1,1 +1,1 @@
-../../../modules/m1_fraud_detection/backend/fraud_detector.py
+../../../modules/m1_fraud/service.py

@@ -1,1 +1,1 @@
-../../../modules/m3_part_segmentation/backend/part_segmenter.py
+../../../modules/m3_segmentation/service.py

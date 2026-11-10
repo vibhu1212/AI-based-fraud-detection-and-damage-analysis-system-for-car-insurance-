@@ -3,7 +3,7 @@ import M0PIIMaskRenderer from '../../../modules/m0_quality_gate/frontend/M0PIIMa
 import M1FraudRenderer from '../../../modules/m1_fraud_detection/frontend/M1FraudRenderer'
 import M3PartSegmentationRenderer from '../../../modules/m3_part_segmentation/frontend/M3PartSegmentationRenderer'
 import M4DamageDetectionRenderer from '../../../modules/m4_damage_analysis/frontend/M4DamageDetectionRenderer'
-import M5DepthRenderer from '../../../modules/m5_depth_estimation/frontend/M5DepthRenderer'
+import M5DepthRenderer from './M5DepthRenderer'
 import M6CostRenderer from '../../../modules/m6_icve_pricing/frontend/M6CostRenderer'
 
 interface ModuleInfo {
@@ -62,7 +62,7 @@ export default function ModuleTestPanel({ module }: Props) {
   const handleFiles = useCallback((files: FileList) => {
     const newFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
     setImages(prev => [...prev, ...newFiles])
-    
+
     const newPreviews = newFiles.map(file => URL.createObjectURL(file))
     setPreviews(prev => [...prev, ...newPreviews])
   }, [])

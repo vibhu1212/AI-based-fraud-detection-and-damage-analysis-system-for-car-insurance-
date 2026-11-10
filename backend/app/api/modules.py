@@ -15,9 +15,12 @@ from typing import List, Optional
 logger = logging.getLogger(__name__)
 
 
-def _image_to_b64(img: np.ndarray, fmt: str = ".jpg") -> str:
-    """Encode a BGR numpy image to base64 JPEG/PNG string."""
-    ok, buf = cv2.imencode(fmt, img)
+def _image_to_b64(img: np.ndarray, fmt: str = ".jpg", quality: int = 75, max_width: int = 640) -> str:
+    h, w = img.shape[:2]
+    if w > max_width:
+        scale = max_width / w
+        img = cv2.resize(img, (max_width, int(h * scale)), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(fmt, img, [cv2.IMWRITE_JPEG_QUALITY, quality])
     if not ok:
         return ""
     return base64.b64encode(buf.tobytes()).decode("utf-8")
@@ -94,13 +97,13 @@ async def get_samples(module_id: str):
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
-    
+
     sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
     if not sample_dir.exists():
         return []
-        
+
     samples = sorted([
-        f.name for f in sample_dir.iterdir() 
+        f.name for f in sample_dir.iterdir()
         if f.is_file() and f.suffix.lower() in ['.jpg', '.jpeg', '.png']
     ])
     return samples
@@ -112,7 +115,7 @@ async def get_sample_file(module_id: str, sample_name: str):
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
-        
+
     sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
     sample_path = (sample_dir / sample_name).resolve()
 
@@ -121,7 +124,7 @@ async def get_sample_file(module_id: str, sample_name: str):
 
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail="Sample not found")
-        
+
     return FileResponse(sample_path)
 
 
@@ -135,7 +138,7 @@ async def process_sample(
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
-        
+
     sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
     sample_path = (sample_dir / sample_name).resolve()
 
@@ -144,19 +147,19 @@ async def process_sample(
 
     if not sample_path.exists():
         raise HTTPException(status_code=404, detail=f"Sample image not found: {sample_name}")
-        
+
     with open(sample_path, "rb") as f:
         data = f.read()
-        
+
     logger.info(f"[{module_id}] Processing sample: {sample_name} ({len(data)} bytes)")
     start = time.time()
-    
+
     try:
         output = await _dispatch(module_id, data, model_select)
     except Exception as e:
         logger.exception(f"[{module_id}] Failed to process sample: {e}")
         output = {"status": "error", "message": str(e)}
-        
+
     elapsed_ms = round((time.time() - start) * 1000)
     return {
         "module_id": module_id,
@@ -209,7 +212,7 @@ def _run_m0(data: bytes) -> dict:
 def _run_m1(data: bytes) -> dict:
     """M1 — Fraud Detection (Deepfake/Tamper + EXIF)"""
     from app.services.fraud_detector import FraudDetector
-    
+
     img = _read_image(data)
     detector = FraudDetector()
     result = detector.analyze(img, data)
@@ -243,11 +246,11 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
     img = _read_image(data)
     segmenter = PartSegmenter(model_select=model_select)
     result = segmenter.segment(img)
-    
+
     # Generate overlay visualization
     overlay = img.copy()
     parts = result.get("parts", [])
-    
+
     # Color palette for parts (high-fidelity tailored colors)
     colors = [
         (230, 25, 75),   # Red
@@ -270,12 +273,12 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
         (255, 215, 180), # Coral
         (0, 0, 128),     # Navy
     ]
-    
+
     for idx, part in enumerate(parts):
         polygon = part.get("polygon")
         bbox = part.get("bounding_box", [])
         color = colors[idx % len(colors)]
-        
+
         # Get coordinates for bounding box and polygon drawing
         if len(bbox) >= 4:
             x1, y1, x2, y2 = map(int, bbox)
@@ -311,7 +314,7 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
             cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
             cv2.addWeighted(overlay_temp, 0.3, overlay, 0.7, 0, overlay)
             cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2)
-            
+
         # Draw label text at premium spatial-density heuristic position
         part_name = part.get('name', 'unknown')
         is_inferred = part.get("inferred", False)
@@ -320,11 +323,11 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
             label += " (est.)"
         conf = part.get('confidence', 0)
         label_full = f"{label} {conf:.0%}"
-        
+
         font_scale = 0.45
         thickness = 1
         (tw, th), _ = cv2.getTextSize(label_full, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness)
-        
+
         # Heuristic spatial-density label positioning
         cx, cy = int((x1 + x2) / 2), int((y1 + y2) / 2)
         if polygon and len(polygon) > 0:
@@ -339,7 +342,7 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
                         if area > max_area:
                             max_area = area
                             best_contour = pts
-                            
+
                 if best_contour is not None and max_area > 100:
                     pts_flat = best_contour.reshape(-1, 2)
                     h_bbox = y2 - y1
@@ -351,7 +354,7 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
                         filtered_pts = pts_flat[pts_flat[:, 1] > threshold_y]
                     else:
                         filtered_pts = pts_flat
-                        
+
                     if len(filtered_pts) >= 3:
                         M = cv2.moments(filtered_pts.reshape((-1, 1, 2)))
                         if M["m00"] > 0:
@@ -367,26 +370,26 @@ def _run_m3(data: bytes, model_select: Optional[str] = None) -> dict:
                             cy = int(M["m01"] / M["m00"])
             except Exception:
                 pass
-                
+
         # Center label box at (cx, cy)
         lx = int(cx - tw / 2)
         ly = int(cy + th / 2)
-        
+
         h_img, w_img = overlay.shape[:2]
         lx = max(10, min(lx, w_img - tw - 10))
         ly = max(th + 10, min(ly, h_img - 10))
-        
+
         cv2.rectangle(overlay, (lx - 4, ly - th - 6), (lx + tw + 4, ly + 2), color, -1)
         cv2.putText(overlay, label_full, (lx, ly - 2),
                     cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), thickness, lineType=cv2.LINE_AA)
-    
+
     # Add header bar
     h, w = overlay.shape[:2]
     cv2.rectangle(overlay, (0, 0), (w, 40), (20, 20, 20), -1)
     header_text = f"Parts Detected: {len(parts)} | Model: {result.get('model_used', 'unknown')}"
     cv2.putText(overlay, header_text, (15, 25),
                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1, lineType=cv2.LINE_AA)
-    
+
     result["overlay_image_b64"] = _image_to_b64(overlay)
     result["status"] = "success"
     return result
@@ -448,7 +451,7 @@ def _run_m4(data: bytes) -> dict:
             cv2.fillPoly(overlay_temp, [pts], color)
             # 30% fill opacity
             cv2.addWeighted(overlay_temp, 0.30, overlay, 0.70, 0, overlay)
-            
+
             # Glowing neon borders
             glow = overlay.copy()
             cv2.polylines(glow, [pts], isClosed=True, color=color, thickness=6, lineType=cv2.LINE_AA)
@@ -472,13 +475,13 @@ def _run_m4(data: bytes) -> dict:
             overlay_temp = overlay.copy()
             cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
             cv2.addWeighted(overlay_temp, 0.25, overlay, 0.75, 0, overlay)
-            
+
             # Glowing fallback bbox borders
             glow = overlay.copy()
             cv2.rectangle(glow, (x1, y1), (x2, y2), color, 6, lineType=cv2.LINE_AA)
             cv2.addWeighted(glow, 0.40, overlay, 0.60, 0, overlay)
             cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2, lineType=cv2.LINE_AA)
-            
+
             cx = (x1 + x2) // 2
             cy = (y1 + y2) // 2
         else:
@@ -490,27 +493,27 @@ def _run_m4(data: bytes) -> dict:
         full_label = f"#{idx+1} {dmg_title} ({confidence:.0%}) | {part_title}"
         font_scale = 0.42
         font_thickness = 1
-        
+
         (tw, th), baseline = cv2.getTextSize(full_label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thickness)
-        
+
         # Position tag centered above centroid
         lx = cx - tw // 2
         ly = cy - 5
-        
+
         # Keep inside image bounds
         h_img, w_img = overlay.shape[:2]
         lx = max(15, min(lx, w_img - tw - 15))
         ly = max(th + 15, min(ly, h_img - 15))
-        
+
         # Semi-transparent dark background (75% opacity)
         bg_rect = overlay.copy()
         cv2.rectangle(bg_rect, (lx - 8, ly - th - 6), (lx + tw + 8, ly + baseline + 4), (18, 18, 18), -1)
         cv2.addWeighted(bg_rect, 0.75, overlay, 0.25, 0, overlay)
-        
+
         # Border and vertical indicator line
         cv2.rectangle(overlay, (lx - 8, ly - th - 6), (lx + tw + 8, ly + baseline + 4), color, 1, lineType=cv2.LINE_AA)
         cv2.rectangle(overlay, (lx - 8, ly - th - 6), (lx - 5, ly + baseline + 4), color, -1)
-        
+
         # White text
         cv2.putText(overlay, full_label, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX,
                     font_scale, (255, 255, 255), font_thickness, lineType=cv2.LINE_AA)
@@ -536,162 +539,94 @@ def _run_m4(data: bytes) -> dict:
 
 
 def _run_m5(data: bytes) -> dict:
-    """M5 — 3D Depth Estimation + Volume Quantification with enhanced visualizations."""
     from app.services.depth_estimator import DepthEstimator
     from app.services.damage_analyzer_enhanced import DamageAnalyzerEnhanced
     from app.services.part_segmenter import PartSegmenter
 
     img = _read_image(data)
 
-    # Run M4 first to get damage masks for depth-aware volume computation
     segmenter = PartSegmenter()
     parts_result = segmenter.segment(img)
+    parts = parts_result.get("parts", [])
 
     analyzer = DamageAnalyzerEnhanced()
-    m4_result = analyzer.analyze(img, parts=parts_result.get("parts", []))
+    m4_result = analyzer.analyze(img, parts=parts)
     damages = m4_result.get("damages", [])
+    severity = m4_result.get("severity", {})
 
-    # Run M5
+    # W08: M5 needs vehicle_info. vehicle_type selects the real-world width
+    # used by the image-plane scale's fallback branches. M2 supplies the type
+    # (and no bounding box), so it is cheap to run here; if it fails we say so
+    # by falling back to the documented default rather than pretending.
+    vehicle_info = {"vehicle_type": "CAR", "confidence": 0.0, "source": "default"}
+    try:
+        import tempfile
+        from app.services.vehicle_classifier import VehicleClassifier
+
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
+            cv2.imwrite(tmp.name, img)
+            tmp_path = tmp.name
+        try:
+            vr = VehicleClassifier().classify(tmp_path)
+        finally:
+            Path(tmp_path).unlink(missing_ok=True)
+        if vr and vr.get("vehicle_type"):
+            vehicle_info = {
+                "vehicle_type": vr["vehicle_type"],
+                "confidence": vr.get("confidence", 0.0),
+                "raw_class": vr.get("raw_class"),
+                "source": "M2",
+            }
+    except Exception as e:
+        logger.warning(f"[M5] vehicle_info unavailable, using default: {e}")
+
     estimator = DepthEstimator()
-    result = estimator.estimate(image=img, damages=damages)
+    result = estimator.estimate(
+        image=img,
+        damages=damages,
+        vehicle_info=vehicle_info,
+        parts=parts,
+        severity=severity,
+    )
 
-    # ── Enhanced Visualizations ──
-    depth_colored = result.get("depth_colorized")
-    
-    if depth_colored is not None and isinstance(depth_colored, np.ndarray):
-        h, w = img.shape[:2]
-        
-        # 1. Colorized depth map (Inferno heat map)
-        if depth_colored.shape[:2] != (h, w):
-            depth_colored = cv2.resize(depth_colored, (w, h))
-        result["depth_map_b64"] = _image_to_b64(depth_colored)
+    # ── Visualizations from M5 saved files ──
+    depth_path = result.get("depth_map_path")
+    if depth_path and Path(depth_path).exists():
+        depth_vis = cv2.imread(depth_path)
+        if depth_vis is not None:
+            result["depth_map_b64"] = _image_to_b64(depth_vis)
+            overlay = cv2.addWeighted(img, 0.5, depth_vis, 0.5, 0)
+            result["depth_overlay_b64"] = _image_to_b64(overlay)
 
-        # 2. Depth overlay — blend depth map with original at 50% opacity
-        overlay_50 = cv2.addWeighted(img, 0.5, depth_colored, 0.5, 0)
-        result["depth_overlay_b64"] = _image_to_b64(overlay_50)
-        
-        # 3. Depth overlay — blend at 30% opacity (more subtle)
-        overlay_30 = cv2.addWeighted(img, 0.7, depth_colored, 0.3, 0)
-        result["depth_overlay_30_b64"] = _image_to_b64(overlay_30)
-        
-        # 4. Side-by-side comparison
-        sidebyside = np.hstack([img, depth_colored])
-        result["sidebyside_b64"] = _image_to_b64(sidebyside)
-        
-        # 5. Depth contours overlay
-        depth_gray = cv2.cvtColor(depth_colored, cv2.COLOR_BGR2GRAY)
-        contour_img = img.copy()
-        
-        # Draw contour lines at different depth levels
-        for level in range(50, 250, 40):
-            _, thresh = cv2.threshold(depth_gray, level, 255, cv2.THRESH_BINARY)
-            contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            color = (0, 255 - level, level)  # Gradient color
-            cv2.drawContours(contour_img, contours, -1, color, 2)
-        
-        result["depth_contours_b64"] = _image_to_b64(contour_img)
-        
-        # 6. 3D-style depth visualization with damage highlights
-        depth_3d = img.copy()
-        
-        # Add depth-based shading
-        depth_alpha = cv2.cvtColor(depth_gray, cv2.COLOR_GRAY2BGR)
-        depth_3d = cv2.addWeighted(depth_3d, 0.6, depth_alpha, 0.4, 0)
-        
-        # Highlight damage regions with depth information
-        for idx, dmg in enumerate(damages):
-            bbox = dmg.get("bounding_box", [])
-            if len(bbox) >= 4:
-                x1, y1, x2, y2 = map(int, bbox)
-                
-                # Draw damage box with depth-based color
-                damage_depth = depth_gray[y1:y2, x1:x2]
-                if damage_depth.size > 0:
-                    avg_depth = int(np.mean(damage_depth))
-                    color = (0, 255 - avg_depth, avg_depth)
-                    
-                    # Draw box
-                    cv2.rectangle(depth_3d, (x1, y1), (x2, y2), color, 3)
-                    
-                    # Draw depth indicator
-                    label = f"#{idx+1} Depth: {avg_depth}"
-                    cv2.putText(depth_3d, label, (x1, y1 - 10),
-                               cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
-        
-        result["depth_3d_highlight_b64"] = _image_to_b64(depth_3d)
-        
-        # 7. Heatmap with damage annotations
-        heatmap = depth_colored.copy()
-        
-        # Add header
-        cv2.rectangle(heatmap, (0, 0), (w, 40), (0, 0, 0), -1)
-        header_text = f"Depth Analysis: {len(damages)} damage(s) | Max Depth: {result.get('max_deformation_depth_mm', 0):.1f}mm"
-        cv2.putText(heatmap, header_text, (10, 25),
-                   cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-        
-        # Pre-build depth info map to optimize from O(N*M) to O(N)
-        per_damage = result.get("per_damage", [])
-        depth_info_map = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
+    analyses = result.get("analyses", [])
+    if analyses:
+        risk_img = img.copy()
+        for a in analyses:
+            bbox = a.get("bbox", [])
+            if len(bbox) < 4:
+                continue
+            x1, y1, x2, y2 = [int(v) for v in bbox]
+            prob = a.get("internal_damage_prediction", {}).get("probability", 0)
+            risk_level = a.get("internal_damage_prediction", {}).get("risk_level", "UNKNOWN")
+            color = (0, 255, 0) if risk_level == "LOW" else \
+                    (0, 255, 255) if risk_level == "MODERATE" else \
+                    (0, 128, 255) if risk_level == "HIGH" else (0, 0, 255)
+            cv2.rectangle(risk_img, (x1, y1), (x2, y2), color, 2)
+            label = f"{a.get('part_name', '?')}: {prob:.0%} ({risk_level})"
+            cv2.putText(risk_img, label, (x1, y1 - 5),
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+        result["risk_overlay_b64"] = _image_to_b64(risk_img)
 
-        # Annotate damages
-        # ⚡ Bolt Optimization: O(N) lookup dictionary for depth data instead of O(N*M) nested loops
-        per_damage = result.get("per_damage", [])
-        depth_lookup = {pd.get("damage_index"): pd for pd in per_damage if "damage_index" in pd}
-
-        for idx, dmg in enumerate(damages):
-            bbox = dmg.get("bounding_box", [])
-            if len(bbox) >= 4:
-                x1, y1, x2, y2 = map(int, bbox)
-                
-                # Find corresponding depth data
-                depth_info = depth_lookup.get(idx)
-                
-                if depth_info:
-                    depth_mm = depth_info.get("deformation_depth_mm", 0)
-                    volume_cm3 = depth_info.get("damage_volume_cm3", 0)
-                    
-                    # Color based on depth
-                    if depth_mm > 7:
-                        color = (0, 0, 255)  # Red - deep
-                    elif depth_mm > 3:
-                        color = (0, 165, 255)  # Orange - moderate
-                    else:
-                        color = (0, 255, 255)  # Yellow - shallow
-                    
-                    # Draw box
-                    cv2.rectangle(heatmap, (x1, y1), (x2, y2), color, 2)
-                    
-                    # Draw label with depth info
-                    label = f"#{idx+1}: {depth_mm:.1f}mm"
-                    (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
-                    cv2.rectangle(heatmap, (x1, y1 - th - 8), (x1 + tw + 4, y1), color, -1)
-                    cv2.putText(heatmap, label, (x1 + 2, y1 - 4),
-                               cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        
-        result["depth_heatmap_annotated_b64"] = _image_to_b64(heatmap)
-        
-    else:
-        result["depth_map_b64"] = None
-        result["depth_overlay_b64"] = None
-        result["depth_overlay_30_b64"] = None
-        result["sidebyside_b64"] = None
-        result["depth_contours_b64"] = None
-        result["depth_3d_highlight_b64"] = None
-        result["depth_heatmap_annotated_b64"] = None
-
-    # Remove non-serializable numpy arrays from result
-    result.pop("depth_map", None)
-    result.pop("depth_map_metric", None)
-    result.pop("depth_colorized", None)
-
-    result["status"] = "success"
+    result["vehicle_info"] = vehicle_info
     result["damages_used"] = len(damages)
-    result["damages"] = damages  # Pass damage info for the frontend table
+    result["damages"] = damages
+    # NOTE: status is deliberately NOT set here. M5 sets it truthfully —
+    # "degraded" when no metric depth model produced the numbers — and
+    # overwriting it to "success" is how a broken measurement once looked fine.
     return result
 
 
 def _run_m6(data: bytes) -> dict:
-    """M6 — ICVE Cost Estimation. Runs M4 internally, then costs each damage."""
     from app.services.cost_estimator_v3 import EnhancedCostEstimator
     from app.services.damage_analyzer_enhanced import DamageAnalyzerEnhanced as DamageAnalyzer
     from app.services.part_segmenter import PartSegmenter
@@ -699,22 +634,24 @@ def _run_m6(data: bytes) -> dict:
 
     img = _read_image(data)
 
-    # ── Step 1: Run M4 to detect damages ──
     segmenter = PartSegmenter()
     parts_result = segmenter.segment(img)
+    parts = parts_result.get("parts", [])
+
     analyzer = DamageAnalyzer()
-    m4_result = analyzer.analyze(img, parts=parts_result.get("parts", []))
+    m4_result = analyzer.analyze(img, parts=parts)
     damages = m4_result.get("damages", [])
     severity_info = m4_result.get("severity", {})
 
-    # ── Step 2: Run M5 for depth data ──
     try:
         depth_est = DepthEstimator()
-        m5_result = depth_est.estimate(image=img, damages=damages)
-        per_damage_depths = m5_result.get("per_damage", [])
+        m5_result = depth_est.estimate(
+            image=img, damages=damages, parts=parts, severity=severity_info
+        )
+        analyses = m5_result.get("analyses", [])
     except Exception:
         m5_result = {}
-        per_damage_depths = []
+        analyses = []
 
     # ── Step 3: Cost estimation per damage ──
     estimator = EnhancedCostEstimator()
@@ -754,8 +691,10 @@ def _run_m6(data: bytes) -> dict:
     total_depreciation = 0
     total_settlement = 0
 
-    # ⚡ Bolt Optimization: O(N) lookup dictionary for depth data instead of O(N*M) nested loops
-    depth_lookup = {m5d.get("damage_index"): m5d.get("deformation_depth_mm", 0.0) for m5d in per_damage_depths if "damage_index" in m5d}
+    depth_lookup = {
+        a["damage_index"]: a.get("depth_analysis", {}).get("baseline_deviation_mm", 0.0)
+        for a in analyses if "damage_index" in a
+    }
 
     for idx, dmg in enumerate(damages):
         part_key = part_map.get(dmg.get("part_name", dmg.get("part", "")), "front-bumper")

@@ -1,1 +1,1 @@
-../../../modules/m5_depth_estimation/backend/depth_estimator.py
+../../../modules/m5_depth/depth_estimator.py
