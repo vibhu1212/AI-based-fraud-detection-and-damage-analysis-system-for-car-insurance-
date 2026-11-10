@@ -17,6 +17,17 @@ BOLD='\033[1m'
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# ── Pin the HuggingFace cache to a persistent location ───────────────────────
+# backend/app/services/pii_masker.py::_load_ocr_reader() sets HOME=/tmp (so
+# PaddleOCR writes to /tmp), but M5 (Depth Pro, ~1.9 GB) is imported LATER and
+# resolves its HF cache from $HOME -> /tmp/.cache/huggingface. On a fresh boot
+# that directory is empty, so the first pipeline run re-downloads 1.9 GB, which
+# exceeds the server-side PIPELINE_TIMEOUT_SEC = 300 and fails the request.
+# Setting HF_HOME here is evaluated before Python starts, so huggingface_hub
+# picks it up regardless of the later HOME=/tmp assignment. Points at the cache
+# that already holds apple/DepthPro-hf (1.9 GB, verified present) — no re-download.
+export HF_HOME="${HF_HOME:-${HOME}/.cache/huggingface}"
+
 echo ""
 echo -e "${PURPLE}${BOLD}  🧠 InsurAI — AI Insurance Survey Agent${NC}"
 echo -e "${CYAN}  Module Testing Dashboard${NC}"
@@ -107,6 +118,12 @@ echo ""
 echo -e "${YELLOW}▸ Starting services...${NC}"
 echo ""
 
+# Kill any stale processes on our ports before starting fresh
+echo -e "  Checking for stale processes..."
+fuser -k 8000/tcp 2>/dev/null && echo -e "  ${YELLOW}⚠${NC}  Killed stale process on port 8000" || true
+fuser -k 5173/tcp 2>/dev/null && echo -e "  ${YELLOW}⚠${NC}  Killed stale process on port 5173" || true
+sleep 1
+
 # Trap to kill background processes on exit
 cleanup() {
     echo ""
@@ -121,7 +138,7 @@ trap cleanup SIGINT SIGTERM
 
 # Start backend
 echo -e "  Starting backend on ${CYAN}http://localhost:8000${NC} ..."
-(cd "$BACKEND_DIR" && uvicorn app.main:app --reload --port 8000 --host 0.0.0.0) &
+(cd "$BACKEND_DIR" && uvicorn app.main:app --reload --reload-dir app --port 8000 --host 0.0.0.0) &
 BACKEND_PID=$!
 
 # Give backend a moment to start
