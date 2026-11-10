@@ -1,0 +1,94 @@
+claim,location,value,source_file,status
+"Manual surveyor workflow causes 15-30 day claim turn-around",Abstract;Sec 1,15-30 days,none,unverified
+"Pipeline comprises seven modules",Abstract;Sec 1;Table 2,7 modules (M0-M6),backend/app/pipeline/orchestrator.py DEFAULT_MODULES runs 8 (M0-M7),contradicted
+"Dataset spans six primary vehicle categories (Car/Motorcycle/Auto-Rickshaw/Bus/Truck/Van)",Abstract;Sec 1;Sec 4.3,6 categories,frontend + backend vehicle class list,verified
+"Damage Segmentation achieves 96.0% image-level recall on real-world field validation data",Abstract;Sec 5;Sec 6;Sec 8,96.0%,no result file in repo computes image-level recall,unverified
+"Damage Segmentation box mAP@50 = 34.67%",Abstract;Sec 4.9;Fig 8;Sec 8,34.67%,backend/runs/damage_seg/yolo11l_damage_seg_local/results.csv (epoch 133 metrics/mAP50(B)=0.34672),verified
+"Damage Segmentation mask mAP@50 = 32.54%",Abstract;Sec 4.9;Fig 8;Sec 8,32.54%,backend/runs/damage_seg/yolo11l_damage_seg_local/results.csv (epoch 133 metrics/mAP50(M)=0.32539),verified
+"Damage Segmentation precision 51.7% / recall 35.0%",Sec 4.9;Fig 9;Table 6,51.7% / 35.0%,backend/runs/damage_seg/yolo11l_damage_seg_local/results.csv (0.517 / 0.3496),verified
+"Every pricing and report output is citation-backed - zero-hallucination auditability",Abstract;Sec 4.12;Sec 6,qualitative absolute,none,contradicted
+"Built-in PII masking under the DPDP Act 2023",Abstract;Sec 7.3,qualitative compliance claim,modules/m0_quality/pii_masker.py exists but no compliance assessment,unverified
+"India processes more than 30 million motor vehicle claims each year",Sec 1,30000000,none,unverified
+"Motor Own Damage segment made over Rs 72,000 crore premiums in 2023-24",Sec 1,72000 INR crore,none,unverified
+"Damage-cost estimates differ by 20 to 40 percent depending on surveyor",Sec 1,20-40%,none,unverified
+"15 to 20 percent of claims show signs of fraud",Sec 1,15-20%,none,unverified
+"DPDP Act 2023 requires faces and license plates to be masked before storage/sharing",Sec 1,legal interpretation,none,unverified
+"Pricing inputs come from government labor-wage data and a 2025 manufacturer parts inventory database",Sec 1,qualitative,none,unverified
+"Chaubal et al. ResNet-18 reaches 89 percent accuracy",Sec 2;ref [3],89%,none,unverified
+"Agarwal et al. system achieves more than 95 percent accuracy",Sec 2;ref [5],95%,none,unverified
+"Zhang et al. reaches 96.68 percent detection accuracy and 83.14 percent mask accuracy (mIoU)",Sec 2;ref [7],96.68 / 83.14,none,unverified
+"Ramazhan et al. uses 767 Kaggle images / five damage classes / validation F1 0.949",Sec 2;ref [8],767 / 5 / 0.949,none,unverified
+"VehiDE is a benchmark of 13945 annotated damage images",Sec 2;ref [11],13945,none,unverified
+"HL-YOLO gives 2.5-5.8% relative gains over YOLO11 baseline",Sec 2;ref [13],2.5-5.8%,none,unverified
+"Original 11-paper benchmark set",Sec 2,11,Table 1 caption says 20 screened / 13 shown; Sec 4.2 says 111 screened / 15 primary,contradicted
+"Table 1 caption: 20 screened studies; 13 shown meet the minimum benchmarking bar",Table 1 caption,20 / 13,Sec 4.2 PRISMA reports 111 screened / 48 full-text / 15 primary,contradected
+"O2 Fraud module detects tampering with at least 0.90 accuracy",Sec 3 (O2),0.90,Table 6 reports Fraud Detection = N/A (heuristic-based),contradicted
+"O3 Vehicle classifier trained on 2116 train / 576 val images",Sec 3 (O3);Sec 4.7;Table 3,2116 / 576,none in repo,unverified
+"O3 accuracy target over 95%",Sec 3 (O3),95%,none in repo,unverified
+"O4 Train YOLO11l-seg on 40 vehicle-part classes validated by IRDAI",Sec 3 (O4);Sec 4.8;Table 3,40 classes,modules/m3_segmentation/service.py CAR_PARTS (40 list in backend/scripts/prepare_m3_datasets.py UNIFIED_CLASSES),verified (count); IRDAI validation unverified
+"O5 seven damage types",Sec 3 (O5);Sec 4.9,7,modules/m4_damage/service.py DAMAGE_CLASSES (7),verified (count)
+"Damage class names = Dent / Scratch / Broken Part / Windscreen Damage / Paint Damage / Light Damage / Crumpled",Sec 4.9,7 names,modules/m4_damage/service.py and convert_coco_to_yolo_seg.py use 'major-damage' not 'Crumpled',contradicted
+"Dynamic Triage Router built on MobileNetV3 with 0.4 threshold",Sec 4.1;Sec 4.4;Fig 1;Table 2,0.4,not present anywhere in backend/app (no MobileNet/triage code),contradicted
+"Fast Track: latency <5 s, ~80% of claims",Sec 4.1;Sec 4.4;Table 2,<5 s / 80%,none,unverified
+"Full Track: latency <2 min, ~20% of claims",Sec 4.1;Sec 4.4;Table 2,<120 s / 20%,backend/app/pipeline/orchestrator.py FAST_TRACK_MODULES exists but no timing data,unverified
+"PRISMA: 180 records identified",Sec 4.2;Fig 2,180,none,unverified
+"PRISMA: 41 duplicates removed",Sec 4.2,41,none,unverified
+"PRISMA: 28 off-topic titles removed",Sec 4.2,28,none,unverified
+"PRISMA: 111 records screened",Sec 4.2,111,180-41-28=111 (arithmetically consistent),unverified
+"PRISMA: 63 records dropped at title/abstract screening",Sec 4.2,63,none,unverified
+"PRISMA: 48 reports remained for full-text eligibility",Sec 4.2,48,111-63=48 (arithmetically consistent),unverified
+"PRISMA: 32 excluded (15+10+4+3)",Sec 4.2,32,15+10+4+3=32 (arithmetically consistent),unverified
+"PRISMA: 15 primary studies kept",Sec 4.2,15,48-32=16 not 15,contradicted
+"Multi-tier dataset of 14898 annotated damage images across seven categories",Sec 4.2,14898,Sec 4.9 uses 14898 as the TRAINING split size plus 4258 validation,contradicted
+"M0 damage pre-detection confidence 0.25",Sec 4.5,0.25,modules/m0_quality/pii_masker.py DAMAGE_CONFIDENCE=0.25,verified
+"M0 face detection YOLO11n 2.6M params / conf 0.20 / NMS IoU 0.5",Sec 4.5;Table 3,2.6M / 0.20 / 0.5,modules/m0_quality/pii_masker.py FACE_CONFIDENCE=0.20,verified (params unverified)
+"M0 Gaussian blur 99x99 kernel over 35% of face bbox",Sec 4.5,99x99 / 35%,modules/m0_quality/pii_masker.py BLUR_KERNEL=(99,99) verified; 35% not yet located,partially verified
+"M0 plate detection YOLO11m 20.1M params / conf 0.08 / imgsz 1280",Sec 4.5;Table 3,20.1M / 0.08 / 1280,modules/m0_quality/pii_masker.py PLATE_CONFIDENCE=0.08 and PLATE_IMGSZ=1280,verified (params unverified)
+"M0 plate geometry gate >= 50x15 px and aspect ratio 0.8-10.0",Sec 4.5,50x15 / 0.8-10.0,modules/m0_quality/pii_masker.py,partially verified
+"M0 OCR upscale 2.5x with CLAHE",Sec 4.5,2.5x,modules/m0_quality/pii_masker.py,partially verified
+"M0 plate regex XX-00-XX-0000 or 00-BH-0000-XX",Sec 4.5,2 formats,modules/m0_quality/pii_masker.py,partially verified
+"M0 damage/PII overlap IoU > 0.25 keeps damage visible",Sec 4.5,0.25,modules/m0_quality/pii_masker.py DAMAGE_OVERLAP_THRESHOLD=0.25,verified
+"M0 fallback plate rotation +/-30 degrees",Sec 4.5,30 deg,modules/m0_quality/pii_masker.py,unverified
+"M1 EfficientNet-B4 has 19.3M parameters",Sec 4.6;Table 3,19.3M,backend/models/efficientnet_b4_fraud.pt,unverified
+"M1 EfficientNet trained on more than 10000 images validated on over 2000",Sec 4.6;Table 3,10000 / 2000,none,unverified
+"M1 heuristic score = 0.05 + 0.45*ela_score + 0.50*metadata_risk",Sec 4.6,formula,modules/m1_fraud/service.py lines 291 and 322,verified
+"M1 thresholds: >0.70 high-probability tampering / 0.40-0.70 suspicious / <0.40 no signals",Sec 4.6,0.70 / 0.40,modules/m1_fraud/service.py,verified
+"M2 YOLO26n-cls has 1.54M parameters",Sec 4.7;Table 3,1.54M,backend/models/yolo26n_finetuned.pt,unverified
+"M2 validation accuracy 98.1% and mAP@50 98.1%",Sec 4.7;Table 6;Sec 8,98.1%,output/m2_validation_report.json reports 66.67% accuracy on 99 field images (different protocol),unverified (locally contradicted under a different protocol)
+"M3 Part Segmentation YOLO11l-seg 27.6M params",Sec 4.8;Table 3,27.6M,yolo11l-seg.pt at repo root,verified
+"M3 trained on 900 train / 192 val images over 80 epochs",Sec 4.8;Table 3,900 / 192 / 80,backend/runs/part_segmentation/yolo11l_parts_combined_v2/args.yaml (epochs=80),verified for the combined run only
+"M3 box mAP@50 61.5%",Sec 4.8;Fig 4;Sec 8,61.5%,best saved results.csv is yolo11l_parts_google_video_v2 at 0.5908 (combined_v2 0.4859; surveyor_v2 0.4706),contradicted
+"M3 mask mAP@50 49.2%",Sec 4.8;Fig 4;Sec 8,49.2%,best saved results.csv is yolo11l_parts_google_video_v2 at 0.4953 (combined_v2 0.4233; surveyor_v2 0.4044),partially supported (only google_video_v2 reaches ~49.5%; no run reaches 49.2 exactly as a final figure for the reported model)
+"M3 TTA at imgsz 640 and 832; conf >= 0.30; decision conf 0.18; NMS IoU 0.45",Sec 4.8,0.30 / 0.18 / 0.45,modules/m3_segmentation/service.py,partially verified
+"M3 field evaluation: 94.9% image-level recall and 64.8% F1",Sec 4.8;Table 6,94.9% / 64.8%,no result file computes image-level recall or this F1; Table 6 has no F1 column,unverified
+"M3 per-part metrics reported across 26 profiled part classes (Fig 12) while module claims 40 classes",Sec 4.8;Fig 12;Sec 8,26 vs 40,modules/m3_segmentation/service.py CAR_PARTS has 26 runtime names vs 40 training classes,contradicted (internal inconsistency)
+"M4 trained for 133 epochs on 14898 train / 4258 val images",Sec 4.9;Table 3,133 / 14898 / 4258,backend/runs/damage_seg/yolo11l_damage_seg_local/results.csv has 133 rows (args epochs=150); dataset files absent,partially verified
+"M4 conf threshold 0.15 / IoU 0.45 / max 100 detections",Sec 4.9,0.15 / 0.45 / 100,modules/m4_damage/service.py,partially verified
+"M4 mask area ratio gate 0.001 to 0.60",Sec 4.9,0.001 / 0.60,modules/m4_damage/service.py,partially verified
+"M4 polygon cleanup 5x5 kernel / 2 closing / 1 opening / min 80 px / 1% of largest contour",Sec 4.9,5x5 / 80 px,modules/m4_damage/service.py,partially verified
+"M4 part assignment 250 px proximity filter",Sec 4.9,250 px,modules/m4_damage/service.py,partially verified
+"M4 dynamic confidence retry baseline 0.25 fallback 0.15",Sec 4.9,0.25 / 0.15,modules/m4_damage/service.py,partially verified
+"Human annotators rarely exceed 60% IoU agreement on polygon labels",Sec 4.9,60%,none,unverified (needs citation)
+"Base repair cost: dent 8000 / scratch 5000 / crack 12000 / shatter 22000 / deformation 25000 (2026 market)",Sec 4.10,5 fixed prices,modules/m6_cost/service.py DAMAGE_BASE_COSTS (lines 587-592) contains the same literals but no published source,contradicted (matches code but has no verifiable external source and no region/date)
+"Labour multipliers: dent 0.60 / scratch 0.50 / crack 0.70 / deformation 0.80",Sec 4.10,4 multipliers,modules/m6_cost/service.py lines 652-657,verified (code only; no external source)
+"GST 28% on parts and 18% on labour",Sec 4.10,28% / 18%,data/repair_costs_inr.json metadata.gst_rate_parts=28 and gst_rate_labor=18,verified (code only; no cited source)
+"Table 4 cost multipliers (vehicle type / part location / damage size / detection confidence)",Table 4,16 values,modules/m6_cost/service.py (different key names; SUV appears in Table 4 but vehicle_segments has no 'suv' key),partially verified
+"M6 LLM is google/gemini-3.7-flash via OpenRouter at temperature 0.3 with 1024 max tokens",Sec 4.11,3 / 1024,modules/m7_report/service.py,verified
+"M6 auto-approval when severity minor and cost below Rs 50000 and no fraud flags",Sec 4.11,50000,modules/m7_report/service.py (50000 literal present),verified
+"Field validation: 202 distinct damage instances",Sec 5,202,output/batch_audit/batch_summary.csv sums to 187 damage instances over 99 images,contradicted
+"Dent 150 instances (35-91% confidence) / Broken Part 21 / Windscreen 19 / Scratch 8",Sec 5,150 / 21 / 19 / 8,output/batch_audit/batch_summary.csv gives dent 79 / glass_damage 17 / crack 12 / scratch 5 / deformation 4,contradicted
+"Instance counts sum: 150+21+19+8 = 198 but text states 202",Sec 5,198 vs 202,arithmetic within the paper itself,contradicted
+"Average inference latency 3054 ms/image",Sec 5,3054 ms,output/batch_audit/batch_summary.csv mean processing_ms = 334.3 ms,contradicted
+"Fig 10 confusion matrix: Dent 0.72 / Windscreen 0.70 / Broken Part 0.68 / Light Damage 0.58 / Scratch->Paint 0.10",Sec 5;Fig 10,5 values,no saved confusion-matrix data file found,unverified
+"Fig 11 confusion matrix: Front 0.82 / Rear 0.79 / Light 0.65",Sec 5;Fig 11,3 values,no saved confusion-matrix data file found,unverified
+"Fig 12: rear_door / front_fender / front_wheel F1 all above 0.70",Sec 5;Fig 12,0.70,no saved per-class metrics file found,unverified
+"Table 6 Vehicle ID P/R/mAP50 = 0.981 / 0.981 / 0.981 and field recall 100.0%",Table 6,0.981 / 100.0%,no result file found,unverified
+"Table 6 Part Segmentation P/R/mAP50 box/mAP50 mask = 0.594 / 0.622 / 0.615 / 0.492 and field recall 94.9%",Table 6,0.594 / 0.622 / 0.615 / 0.492 / 94.9%,saved results.csv gives combined_v2 0.607/0.470/0.486/0.423,contradicted
+"Table 6 Damage Segmentation P/R/mAP50 box/mAP50 mask = 0.517 / 0.350 / 0.347 / 0.325 and field recall 96.0%",Table 6,0.517 / 0.350 / 0.347 / 0.325 / 96.0%,results.csv verified for P/R/mAP; 96.0% field recall has no source file,partially verified
+"Table 6 Fraud Detection reported as N/A - heuristic-based",Table 6,N/A,modules/m1_fraud/service.py runs heuristics by default,verified
+"Report writing time reduced from 45 minutes to less than 5 minutes",Sec 7.2,45 -> 5 min,none,unverified
+"Conclusion: Part Segmentation gives 94.9% image-level recall and 64.8% F1 across 40 part classes",Sec 8,94.9% / 64.8%,no source file; F1 not in Table 6,unverified
+"Conclusion: Vehicle-Type Classification F1 0.981 and mAP 98.1%",Sec 8,0.981 / 98.1%,no source file,unverified
+"Conclusion: production-grade performance",Sec 8,qualitative absolute,none,contradicted
+"Section 7.3: reference implementation of regulation-compliant insurance AI in India",Sec 7.3,qualitative absolute,none,contradicted
+"Seven objectives O1-O7 mapped to seven modules M0-M6",Sec 3;Sec 4.1,7 objectives / 7 modules,code has 8 modules M0-M7 (M5 depth estimation omitted from paper),contradicted

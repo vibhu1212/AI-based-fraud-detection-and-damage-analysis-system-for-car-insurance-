@@ -14,6 +14,14 @@ build/
 venv/
 env/
 backend/venv/
+backend/venv_m4/
+
+# Secrets — local env files must never enter git (M4/Roboflow keys live here)
+# Already-tracked environment files remain tracked until explicitly removed
+# from the index; this rule protects new local environment files.
+.env
+.env.*
+!.env.example
 # Model weights (download separately)
 *.pt
 *.pth
@@ -78,3 +86,9 @@ modules/output/
 .openclaude
 .pytest_cache
 testsprite_tests/
+
+# Batch audit outputs
+output/batch_audit/
+
+# Raw datasets at root (should be in classification_experiment/datasets/)
+My\ First\ Project*.v1i.coco/

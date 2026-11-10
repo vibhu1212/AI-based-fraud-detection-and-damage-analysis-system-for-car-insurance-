@@ -1,1 +1,0 @@
-/home/kartikay/Desktop/car detection/backend/classification_experiment/run_retraining_pipeline.sh
