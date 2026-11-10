@@ -33,7 +33,7 @@ This project implements a **custom hybrid pipeline** combining 5 architectural p
 | **M1** Fraud Detection | Deepfake/tamper detection + EXIF forensics | From Scratch | ✅ Complete (94.2% Fraud Acc) |
 | **M2** Vehicle Identification | Indian make/model/year (200+ models) | Fine-tuned Benchmark | ✅ Complete (91.4% Top-1 Acc) |
 | **M3** Part Segmentation | 36 IRDAI car body parts segmentation & classification | Fine-tuned Benchmark | 🔄 Retrain Planned (83.3% Test F1) |
-| **M4** Damage Analysis | Dual-model: Mask R-CNN vs Custom UNet | Both (benchmarked) | ⏳ Pending (W30 Est.) |
+| **M4** Damage Analysis | YOLO11l-seg, 7 damage classes | Fine-tuned + cycle-2 retrain | ✅ Training/evaluation complete; C2 checkpoint active |
 | **M5** 3D Depth Estimation | Monocular metric depth + curvature internal damage | Existing + Custom | ✅ Complete (Working Demo W29) |
 | **M6** ICVE Pricing | Rule-based cost engine (zero AI) | Custom Built | ⏳ Pending (W30 Est.) |
 | **M7** Report Generator | Explainable report + GRAD-CAM overlays | Fine-tuned VLM / Template | ⏳ Pending (W31 Est.) |
@@ -111,7 +111,7 @@ The frontend is a **developer/researcher tool** (not a user-facing app) for:
 - **M1 — Fraud detection**: Custom EfficientNet-B4 + EXIF ELA forensics engine
 - **M2 — Vehicle ID**: YOLOv8n fine-tuned on 200+ Indian vehicle models (91.4% Top-1 accuracy)
 - **M3 — Part segmentation**: YOLO11l-seg (Box mAP 61.5%, Field Recall 94.9%) + EfficientNet-B3 multi-label classification (83.3% test accuracy on 36 IRDAI part classes)
-- **M4 — Damage analysis**: Dual-engine Mask R-CNN vs Custom UNet (96.0% Field Recall)
+- **M4 — Damage analysis**: YOLO11l-seg instance segmentation across 7 damage classes. Cycle-2 checkpoint `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt` scored 0.2054 box mAP@50 and 0.1331 mask mAP@50 on the frozen 306-image test set. Training/evaluation and backend checkpoint wiring are complete; this does not establish production readiness. The comparison and training progression are recorded in the [project workbook](AI_Insurance_Weekly_Schedule.xlsx), on the **M4 Model Statistics** sheet.
 - **M5 — 3D depth estimation**: Depth Anything V2 Large/Metric monocular depth benchmark + geometric surface curvature ($\Delta K$) internal defect prediction (Working Demo W29)
 - **M6 — ICVE Pricing**: Zero-AI rule-based pricing engine with IRDAI depreciation tables and OEM catalog RAG
 - **M7 — Report generation**: Fine-tuned InternVL2 / LLaVA-1.6 VLM with GRAD-CAM overlay heatmaps and automated PDF generation
@@ -176,7 +176,7 @@ The frontend is a **developer/researcher tool** (not a user-facing app) for:
 
 ## 🔬 Research Contributions
 
-1. **Benchmark vs From-Scratch Benchmarking** — Head-to-head competition between fine-tuned benchmark models and custom-built architectures on Indian vehicle damage data
+1. **M4 Damage Segmentation Retraining** — YOLO11l-seg trained and evaluated on the project's 7-class vehicle-damage dataset, with frozen-set comparisons and documented label-quality limits
 2. **3D Damage Depth & Geometric Curvature Analysis** — Novel monocular depth benchmark combined with surface normal Hessian curvature ($\Delta K$) to predict internal structural deformation
 3. **RAG-Grounded Insurance AI** — Every pricing and report output is citation-backed from verified IRDAI statutory schedules and OEM catalogs
 4. **Indian Vehicle & IRDAI Specialization** — Custom fine-tuned models for 200+ Indian vehicle models across 36 standard IRDAI body part classes

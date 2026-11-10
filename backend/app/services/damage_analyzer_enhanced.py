@@ -1,1 +1,1 @@
-../../../modules/m4_damage_analysis/backend/damage_analyzer_enhanced.py
+../../../modules/m4_damage/service.py

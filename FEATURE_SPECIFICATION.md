@@ -31,11 +31,15 @@ This document outlines the feature specifications for the **AI Automated Insuran
 - **Multi-Label Part Classification (EfficientNet-B3):** Evaluated Sigmoid BCE Loss pipeline (+104% gain, **83.3% test F1 accuracy** on Google/Video dataset).
 - **REST Endpoint:** `POST /api/modules/M3/process` (returns `parts_detected`, `confidence`, `masks_b64`).
 
-### 2.5 M4: Dual-Stream Damage Analysis Engine
-**Status: ⏳ Pending (W30 Est.)**
-- **Dual-Model Benchmark:** Benchmarks Engine A (Mask R-CNN instance segmentation) vs. Engine B (Custom UNet semantic segmentation).
-- **Damage Severity Grading:** Categorizes damage into Minor (<15% area), Moderate (15–40%), or Severe (>40%). 96.0% Field Recall.
-- **REST Endpoint:** `POST /api/modules/M4/process` (returns `damages`, `polygons`, `severity_grade`).
+### 2.5 M4: Damage Analysis Engine
+**Status: ✅ Training and evaluation complete; cycle-2 checkpoint is wired into the backend. Production readiness is not established.**
+- **Model:** Ultralytics YOLO11l-seg, fine-tuned for 7 damage classes. Current checkpoint: `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt` (150 epochs; best epoch 142; initialized from the cycle-1 E3 checkpoint).
+- **Damage classes:** `broken-part`, `dent`, `light-damage`, `major-damage`, `paint-damage`, `scratch`, and `windscreen-damage`.
+- **Inputs:** vehicle image; optionally consumes M3 part detections/masks in the pipeline for part attribution/clipping.
+- **Outputs:** `damages`, `severity`, `total_damages`, `model_used`, `inference_time_ms`, `damage_class_counts`, and `confidence_threshold`; each damage record includes its class, confidence, box/polygon localization, severity, part assignment, and area fields where available.
+- **Evaluation:** frozen 306-image test set; box precision 0.339, recall 0.270, mAP@50 0.2054, mAP@50–95 0.1342; mask mAP@50 0.1331 and mAP@50–95 0.0691. Against cycle-1 E3, box mAP@50 improved 41%; `dent` AP@50 regressed from 0.0268 to 0.0133.
+- **Data limitation:** mask labels are rectangles derived from bounding boxes, so mask metrics do not establish polygon-boundary quality. Absolute performance is modest; see the **M4 Model Statistics** sheet in `AI_Insurance_Weekly_Schedule.xlsx` and the run evaluation artifacts under `backend/runs/damage_seg/`.
+- **REST Endpoint:** `POST /api/modules/M4/process` (response contract is implemented in the M4 service/API; see `modules/m4_damage/service.py`).
 
 ### 2.6 M5: 3D Depth Estimation & Internal Deformation Module
 **Status: ✅ Complete (Working Demo W29)**

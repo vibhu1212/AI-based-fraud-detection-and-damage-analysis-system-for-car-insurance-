@@ -20,7 +20,7 @@ ai-insurance-survey-agent/
 │   ├── m1_fraud_detection/
 │   ├── m2_vehicle_identification/
 │   ├── m3_part_segmentation/
-│   ├── m4_damage_analysis/
+│   ├── m4_damage/                  # active YOLO11l-seg damage service
 │   ├── m5_depth_estimation/
 │   ├── m6_icve_pricing/
 │   └── m7_report_generator/
@@ -196,6 +196,22 @@ class BaseModule(ABC):
   }
 }
 ```
+
+#### M4 implementation status (2026-11-10)
+
+The active M4 implementation is `modules/m4_damage/service.py`, using the
+Ultralytics YOLO11l-seg cycle-2 checkpoint at
+`backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt`. It accepts vehicle
+images and emits the existing damage detection response consumed by the M4 API,
+the pipeline, and downstream M5/M6 stages. Optional M3 part results are used for
+part attribution/clipping. The checkpoint was trained for 150 epochs (best epoch
+142, seed 42) and evaluated on the frozen test set: box mAP@50 0.2054, precision
+0.339, recall 0.270, and mask mAP@50 0.1331. Its masks are rectangles derived from
+bbox labels, which limits mask-boundary interpretation. This records implemented
+behavior; it does not claim production deployment. Detailed comparisons and
+training progression are in the **M4 Model Statistics** sheet of
+`AI_Insurance_Weekly_Schedule.xlsx` and the run artifacts under
+`backend/runs/damage_seg/`.
 
 ### M6 → M7 (Pricing → Report)
 ```json
