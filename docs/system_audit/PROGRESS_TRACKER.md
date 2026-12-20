@@ -34,6 +34,12 @@ Last updated: 2026-12-20
 - Focused polygon, part-attribution, pipeline-safety, and M2 gate checks passed. After the new end-to-end gate test, the full backend suite passed **204 tests, 34 warnings** from the CI working directory (`backend/`).
 - Existing local GPU smoke evidence reports successful M3/M4 checkpoint loading and execution on several vehicle-damage images, but no annotations were available; detection quality is not measured. M3/M4 model source/labels remain protected pending separate provenance and validation work.
 
+## M5–M7 focused verification
+
+- M5 measurement, risk-semantics, and ROI/polygon tests plus M6 quote/guardrail tests passed (**69 passed, 4 warnings**). These verify code contracts and synthetic geometry, not real-car physical measurement or pricing accuracy.
+- M7 report, pipeline safety, and claim-task contract tests passed (**12 passed, 3 warnings**). Reports remain drafts requiring human review; no adjudicated report-factuality set is available.
+- M5’s depth-estimator source is already modified in the shared worktree and was not overwritten. Existing GPU smoke evidence used a cached DepthPro revision; CPU completion, cold-cache institutional provisioning, and measurement ground truth remain unverified.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.
