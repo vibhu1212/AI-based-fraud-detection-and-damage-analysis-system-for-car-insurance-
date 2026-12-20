@@ -6,17 +6,29 @@ GET  /api/pipeline/health    — Check all module readiness
 """
 import asyncio
 import functools
+import io
 import logging
+from pathlib import Path
 import numpy as np
 import cv2
+from PIL import Image, UnidentifiedImageError
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from typing import List, Optional
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Server-side timeout for the full pipeline (seconds)
 PIPELINE_TIMEOUT_SEC = 300
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+MAX_REQUEST_SIZE_BYTES = 40 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
+MAX_FILES_PER_REQUEST = 10
+PIPELINE_ADMISSION_TIMEOUT_SEC = 2
+SUPPORTED_MODULES = {f"M{i}" for i in range(8)}
+SUPPORTED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png"}
+_PIPELINE_ADMISSION = asyncio.Semaphore(1)
 
 
 def _sanitize(obj):
@@ -42,6 +54,51 @@ def _read_image(data: bytes) -> np.ndarray:
     if img is None:
         raise ValueError("Could not decode image")
     return img
+
+
+def _validate_upload(data: bytes, content_type: Optional[str]) -> tuple[int, int]:
+    """Validate encoded image size, format, and declared/actual dimensions."""
+    if not data:
+        raise ValueError("Image file is empty")
+    if len(data) > MAX_FILE_SIZE_BYTES:
+        raise OverflowError(f"Image exceeds the {MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB limit")
+    if content_type not in SUPPORTED_IMAGE_TYPES:
+        raise ValueError("Only JPEG and PNG images are supported")
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if image.format not in {"JPEG", "PNG"}:
+                raise ValueError("Only JPEG and PNG image data are supported")
+            width, height = image.size
+            if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+                raise ValueError("Image dimensions are invalid or exceed the 40 megapixel limit")
+            image.verify()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise ValueError("Image data is invalid or corrupted") from exc
+    return width, height
+
+
+def _parse_module_list(modules: Optional[str]) -> Optional[List[str]]:
+    if not modules:
+        return None
+    parsed = [module_id.strip().upper() for module_id in modules.split(",")]
+    if not parsed or any(not module_id for module_id in parsed):
+        raise ValueError("Module list contains an empty module ID")
+    if len(set(parsed)) != len(parsed):
+        raise ValueError("Module list contains duplicate module IDs")
+    unsupported = sorted(set(parsed) - SUPPORTED_MODULES)
+    if unsupported:
+        raise ValueError(f"Unsupported module IDs: {', '.join(unsupported)}")
+    return parsed
+
+
+def _run_pipeline(orchestrator, image, image_bytes, module_list, m3_model):
+    """Synchronous worker body; called only after admission control."""
+    return orchestrator.run(
+        image,
+        image_bytes=image_bytes,
+        modules=module_list,
+        config={"m3_model": m3_model},
+    )
 
 
 @router.post("/pipeline/run")
@@ -71,54 +128,99 @@ async def run_pipeline(
     """
     from app.pipeline.orchestrator import PipelineOrchestrator
 
+    # These experimental inference endpoints have no claim ownership, audit,
+    # or authorization contract. Do not expose them as production APIs.
+    if not settings.DEBUG:
+        raise HTTPException(status_code=404, detail="Pipeline test endpoint is disabled outside development mode")
+
     if not files:
         raise HTTPException(status_code=400, detail="At least one image file is required")
+    if len(files) > MAX_FILES_PER_REQUEST:
+        raise HTTPException(status_code=413, detail=f"A request may contain at most {MAX_FILES_PER_REQUEST} images")
 
     # Parse module list
-    module_list = None
-    if modules:
-        module_list = [m.strip().upper() for m in modules.split(",")]
+    try:
+        module_list = _parse_module_list(modules)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if m3_model is not None and m3_model not in {"surveyor", "google", "combined"}:
+        raise HTTPException(status_code=400, detail="m3_model must be one of: surveyor, google, combined")
 
     results = []
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
+    total_upload_bytes = 0
 
     for file in files:
-        if not file.content_type or not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail=f"File {file.filename} is not an image")
+        if file.content_type not in SUPPORTED_IMAGE_TYPES:
+            raise HTTPException(status_code=400, detail=f"File {file.filename} must be JPEG or PNG")
 
-        data = await file.read()  # type: ignore
+        data = await file.read(MAX_FILE_SIZE_BYTES + 1)
+        total_upload_bytes += len(data)
+        if total_upload_bytes > MAX_REQUEST_SIZE_BYTES:
+            raise HTTPException(status_code=413, detail="Combined image payload exceeds the 40 MB request limit")
         logger.info(f"[Pipeline] Processing: {file.filename} ({len(data)} bytes)")
 
         try:
+            _validate_upload(data, file.content_type)
             img = _read_image(data)
             orchestrator = PipelineOrchestrator()
 
             # Run the heavy synchronous pipeline in a thread-pool executor so we
             # don't block the asyncio event loop (which would freeze the server,
             # suppress all log output, and cause the frontend to hang).
-            run_fn = functools.partial(
-                orchestrator.run,
-                img,
-                image_bytes=data,
-                modules=module_list,
-                config={"m3_model": m3_model},
-            )
+            run_fn = functools.partial(_run_pipeline, orchestrator, img, data, module_list, m3_model)
             try:
+                await asyncio.wait_for(
+                    _PIPELINE_ADMISSION.acquire(),
+                    timeout=PIPELINE_ADMISSION_TIMEOUT_SEC,
+                )
+            except asyncio.TimeoutError:
+                results.append({
+                    "filename": file.filename,
+                    "status": "busy",
+                    "message": "Another full pipeline job is running; retry this image shortly.",
+                })
+                continue
+
+            release_admission = True
+            worker = None
+            try:
+                worker = loop.run_in_executor(None, run_fn)
                 result = await asyncio.wait_for(
-                    loop.run_in_executor(None, run_fn),
+                    asyncio.shield(worker),
                     timeout=PIPELINE_TIMEOUT_SEC,
                 )
             except asyncio.TimeoutError:
                 logger.error(f"[Pipeline] Timed out after {PIPELINE_TIMEOUT_SEC}s for {file.filename}")
+                # wait_for must not cancel the asyncio future while its worker
+                # is still using the GPU. Keep the slot until the real worker
+                # finishes so another request cannot overlap it.
+                worker.add_done_callback(lambda _future: _PIPELINE_ADMISSION.release())
+                release_admission = False
                 results.append({
                     "filename": file.filename,
                     "status": "error",
-                    "message": f"Pipeline timed out after {PIPELINE_TIMEOUT_SEC} seconds",
+                    "message": f"Pipeline exceeded {PIPELINE_TIMEOUT_SEC} seconds; worker is still finishing and GPU capacity remains reserved.",
                 })
                 continue
+            except asyncio.CancelledError:
+                # A client disconnect cancels this coroutine, not its running
+                # thread. Preserve GPU admission until the worker actually ends.
+                if worker is not None and not worker.done():
+                    worker.add_done_callback(lambda _future: _PIPELINE_ADMISSION.release())
+                    release_admission = False
+                raise
+            finally:
+                if release_admission:
+                    _PIPELINE_ADMISSION.release()
 
             result["filename"] = file.filename
             results.append(_sanitize(result))
+        except OverflowError as e:
+            raise HTTPException(status_code=413, detail=str(e)) from e
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
         except Exception as e:
             logger.exception(f"[Pipeline] Failed for {file.filename}: {e}")
             results.append({
@@ -137,14 +239,24 @@ async def pipeline_health():
     Returns per-module health status and available models.
     Each module check runs in a thread pool so it never blocks the event loop.
     """
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
 
     def _check_modules():
         """Run all blocking model-load checks in a background thread."""
         module_status = {}
 
-        # M0 — Quality Gate (always available, no model needed)
-        module_status["M0"] = {"name": "Quality Gate + PII", "available": True, "model": "YOLO11m + Haar"}
+        # M0 quality metrics are model-free; PII depends on local weights and
+        # has not yet passed a labeled privacy evaluation.
+        repo_root = Path(__file__).resolve().parents[3]
+        face_weights = repo_root / "backend/models/yolo11n_face.pt"
+        plate_weights = repo_root / "backend/models/yolo11m_plates.pt"
+        module_status["M0"] = {
+            "name": "Image Quality + PII Review",
+            "available": True,
+            "model": "warning-only quality metrics",
+            "pii_detection_assets_present": face_weights.exists() and plate_weights.exists(),
+            "pii_privacy_verified": False,
+        }
 
         # M1 — Fraud Detection
         try:
@@ -159,6 +271,7 @@ async def pipeline_health():
                 "model_loaded": runtime.get("model_loaded", False),
                 "model_enabled": runtime.get("model_enabled", False),
                 "runtime_mode": runtime.get("runtime_mode", "heuristic_only"),
+                "assessment_semantics": "review indicators; not a calibrated fraud probability",
                 "promotion_status": runtime.get("promotion_status"),
                 "generalization_risk": runtime.get("generalization_risk"),
                 "source_run": runtime.get("source_run"),
@@ -171,9 +284,9 @@ async def pipeline_health():
             from app.services.vehicle_classifier import VehicleClassifier
             vc = VehicleClassifier()
             module_status["M2"] = {
-                "name": "Vehicle Identification",
+                "name": "Vehicle Category Classification",
                 "available": vc.is_available(),
-                "model": "YOLOv8n-cls" if vc.is_available() else "not loaded",
+                "model": "local six-category classifier" if vc.is_available() else "not loaded",
             }
         except Exception:
             module_status["M2"] = {"name": "Vehicle Identification", "available": False, "model": "error"}
@@ -205,39 +318,40 @@ async def pipeline_health():
         except Exception:
             module_status["M4"] = {"name": "Damage Analysis", "available": False, "model": "error"}
 
-        # M5 — 3D Depth Estimation
-        # Do NOT instantiate DepthEstimator here — it triggers a full model download.
-        # Instead report its static metadata.
+        # M5 — 3D Depth Estimation. Do not instantiate the estimator here:
+        # initialization may load a large model and perform network access.
         try:
             from app.services.depth_estimator import DepthEstimator
             de_cls = DepthEstimator
             module_status["M5"] = {
                 "name": "3D Depth Estimation",
-                "available": True,
-                "model": getattr(de_cls, "VERSION", "3.0.0"),
+                "available": None,
+                "status": "not_probed",
+                "model": getattr(de_cls, "VERSION", "unknown"),
+                "note": "Health check does not load or download depth weights.",
             }
         except Exception:
             module_status["M5"] = {"name": "3D Depth Estimation", "available": False, "model": "error"}
 
         # M6 — Cost Estimation (Enhanced V3)
         module_status["M6"] = {
-            "name": "ICVE Pricing (Enhanced V3)",
+            "name": "Repair Cost Estimation",
             "available": True,
-            "model": "production-grade v3.0",
-            "features": ["realistic_costs", "labor_included", "size_weighting", "confidence_adjustment"]
+            "model": "local reference-price estimator",
+            "pricing_status": "illustrative; per-item source citations not verified",
+            "claim_settlement_ready": False,
         }
 
         # M7 — Report Generator (Enhanced with LLM)
         try:
-            import os
             from app.services.report_generator_enhanced import ReportGeneratorEnhanced  # noqa: F401
-            api_key = os.getenv("OPENROUTER_API_KEY")
+            reporter = ReportGeneratorEnhanced()
             module_status["M7"] = {
-                "name": "Report Generator (Enhanced)",
+                "name": "Evidence-Grounded Draft Report",
                 "available": True,
-                "model": "enhanced v2.0",
-                "llm_enabled": bool(api_key),
-                "llm_model": "claude-3.5-sonnet" if api_key else None,
+                "model": "deterministic template",
+                "llm_enabled": reporter.llm_enabled,
+                "claim_decision": "human surveyor review required",
             }
         except ImportError:
             module_status["M7"] = {

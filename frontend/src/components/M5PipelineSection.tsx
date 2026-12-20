@@ -188,6 +188,7 @@ interface TabDef {
 
 export default function M5PipelineSection({ result }: { result: PipelineResult }) {
   const d = result.depth_estimation!
+  const riskLevel = (d as typeof d & { risk_level?: string }).risk_level
   const damages = result.damages ?? []
   const original = result.quality_gate?.redacted_image_b64
 
@@ -236,7 +237,11 @@ export default function M5PipelineSection({ result }: { result: PipelineResult }
     const point = per?.deformation_depth_mm ?? a.depth_analysis?.baseline_deviation_mm
     const iv = per?.interval_mm ?? a.depth_analysis?.depth_range_mm
     const risk = a.internal_damage_prediction?.risk_level ?? a.risk_level ?? 'UNKNOWN'
-    const prob = a.internal_damage_prediction?.probability ?? a.internal_damage_probability
+    const prediction = a.internal_damage_prediction as typeof a.internal_damage_prediction & {
+      risk_index?: number
+      assessment_status?: string
+    }
+    const prob = prediction?.risk_index ?? prediction?.probability ?? a.internal_damage_probability
     const curv = a.depth_analysis?.local_curvature ?? a.local_curvature
     const area = a.depth_analysis?.deformation_area_pct ?? a.deformation_area_pct
     const unc = a.uncertainty?.overall ?? a.uncertainty_score
@@ -253,7 +258,6 @@ export default function M5PipelineSection({ result }: { result: PipelineResult }
   const analyzed = d.num_damages_analyzed ?? rows.length
   const nothingMeasured = measured === 0
   const risk = d.vehicle_level_internal_damage_risk ?? 0
-  const detected = d.has_internal_damage_detected ?? risk >= 0.5
   const peak = d.max_deformation_depth_mm
   const peakIv = d.max_deformation_interval_mm
   const vol = d.total_volume_cm3
@@ -285,24 +289,21 @@ export default function M5PipelineSection({ result }: { result: PipelineResult }
         <div className="m5-summary-cells">
         <div className="m5-summary-cell">
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
-            Vehicle-Level Internal Damage Risk
+            Internal Damage Review Priority (uncalibrated)
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 22, fontWeight: 700, color: risk >= 0.5 ? '#ef4444' : '#10b981' }}>
-              {(risk * 100).toFixed(1)}%
+            <span style={{ fontSize: 22, fontWeight: 700, color: RISK_FG[riskLevel || 'UNKNOWN'] || RISK_FG.UNKNOWN }}>
+              {num(risk) ? `${risk.toFixed(2)} / 1.00` : '—'}
             </span>
-            <Badge color={detected ? '#ef4444' : '#10b981'}>
-              {detected ? '🔴 INTERNAL DAMAGE DETECTED' : '🟢 NO INTERNAL DAMAGE'}
+            <Badge color={RISK_FG[riskLevel || 'UNKNOWN'] || RISK_FG.UNKNOWN}>
+              {riskLevel ? `${riskLevel} REVIEW PRIORITY` : 'REVIEW'}
             </Badge>
           </div>
           <div className="m5-risk-track">
             <div className="m5-risk-fill" style={{ width: `${Math.min(100, risk * 100)}%` }} />
-            <div className="m5-risk-threshold" title="decision threshold 0.5" />
           </div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
-            {d.binary_classification
-              ? `classifier “${d.binary_classification.label}” · threshold ${d.binary_classification.threshold} · confidence ${(d.binary_classification.confidence * 100).toFixed(1)}%`
-              : 'no binary classifier returned'}
+            Heuristic inspection-priority index only; it is not a calibrated probability or confirmation of hidden damage.
           </div>
         </div>
 
@@ -577,7 +578,7 @@ export default function M5PipelineSection({ result }: { result: PipelineResult }
                             )}
                           </div>
                           <span style={{ fontWeight: 700, color: '#a78bfa' }}>
-                            {num(r.prob) ? `${(r.prob! * 100).toFixed(1)}% risk` : 'N/A'}
+                            {num(r.prob) ? `Review index ${r.prob!.toFixed(2)} / 1.00` : 'Review index unavailable'}
                           </span>
                         </div>
 
@@ -605,7 +606,7 @@ export default function M5PipelineSection({ result }: { result: PipelineResult }
                         <CiBar published={r.published} iv={r.iv} point={r.point} grade={r.grade} />
 
                         {r.published && r.per?.cross_section_profile && (
-                          <CrossSectionChart profile={r.per.cross_section_profile as Array<Record<string, unknown>>} />
+                          <CrossSectionChart profile={r.per.cross_section_profile} />
                         )}
 
                         {r.per && r.published && num(r.per.damage_volume_cm3) && (

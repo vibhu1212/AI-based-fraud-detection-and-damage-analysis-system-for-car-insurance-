@@ -18,6 +18,7 @@ from datetime import datetime
 
 from app.models.base import get_db
 from app.models.user import User
+from app.models.enums import UserRole
 from app.models.claim import Claim
 from app.models.icve import ICVEEstimate, ICVELineItem
 from app.models.policy import Policy
@@ -56,7 +57,7 @@ class CostBreakdownResponse(BaseModel):
     total_with_gst: int = Field(..., description="Total including GST")
     depreciation_percent: int = Field(..., description="IRDA depreciation percentage")
     depreciation_amount: int = Field(..., description="Depreciation amount")
-    claim_settlement_estimate: int = Field(..., description="Final settlement amount")
+    claim_settlement_estimate: Optional[int] = Field(None, description="Unavailable until policy review")
 
 
 class LineItemResponse(BaseModel):
@@ -97,6 +98,10 @@ class ICVEEstimateResponse(BaseModel):
     workshop_type: Optional[str] = None
     damages_processed: int = 0
     created_at: datetime
+    estimate_status: str = "legacy_unverified"
+    pricing_source_status: str = "source_provenance_not_verified"
+    claim_settlement_ready: bool = False
+    review_warning: str = "Stored ICVE values are unverified reference calculations, not a payable settlement amount."
     
     class Config:
         from_attributes = True
@@ -141,6 +146,25 @@ class EstimatePreviewResponse(BaseModel):
     breakdown: CostBreakdownResponse
     multipliers: MultipliersResponse
     notes: List[str]
+    estimate_status: str = "illustrative_unverified"
+    pricing_source_status: str = "local_reference_table_without_per_item_citations"
+    claim_settlement_ready: bool = False
+    review_warning: str = "This preview is illustrative only; confirm current vehicle-specific prices with a workshop."
+
+
+def _require_claim_read_access(claim: Claim, current_user: User) -> None:
+    """Restrict claim valuation records to the owner, assigned surveyor, or admin."""
+    role = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role == UserRole.ADMIN.value:
+        return
+    if role == UserRole.CUSTOMER.value and claim.customer_id == str(current_user.id):
+        return
+    if role == UserRole.SURVEYOR.value and claim.assigned_surveyor_id == str(current_user.id):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Not authorized to view this claim's valuation",
+    )
 
 
 # ============================================================================
@@ -173,12 +197,7 @@ async def get_claim_icve_estimate(
             detail="Claim not found"
         )
     
-    # Check access (customer can see their own, surveyor can see assigned)
-    if current_user.role == "customer" and claim.customer_id != str(current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to view this claim"
-        )
+    _require_claim_read_access(claim, current_user)
     
     # Get latest ICVE estimate
     icve = db.query(ICVEEstimate).filter(
@@ -238,7 +257,7 @@ async def get_claim_icve_estimate(
         total_with_gst=int(total_with_gst),
         depreciation_percent=depreciation_percent,
         depreciation_amount=int(depreciation_amount),
-        claim_settlement_estimate=int(total_estimate)
+        claim_settlement_estimate=None
     )
     
     # Extract multipliers from line items meta (if available)
@@ -285,7 +304,10 @@ async def get_claim_icve_estimate(
         location=None,
         workshop_type=None,
         damages_processed=damages_count,
-        created_at=icve.created_at
+        created_at=icve.created_at,
+        estimate_status="legacy_unverified",
+        pricing_source_status="stored_record_source_provenance_not_verified",
+        claim_settlement_ready=False,
     )
 
 
@@ -380,12 +402,9 @@ async def preview_cost_estimate(
     db: Session = Depends(get_db)
 ):
     """
-    Preview cost estimate before claim submission.
+    Illustrative reference calculation from the local unverified cost table.
     
-    Useful for:
-    - Customer transparency (show estimated costs upfront)
-    - Surveyor reference (quick cost lookup)
-    - Testing cost calculations
+    This does not produce a current vehicle-specific repair quote or settlement amount.
     
     Does not create any database records.
     """
@@ -421,6 +440,16 @@ async def preview_cost_estimate(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to estimate cost: {str(e)}"
         )
+
+    if estimate.estimate_status == "unavailable":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "message": "No supported reference price is available for this damage/severity pair.",
+                "warnings": estimate.warnings,
+                "claim_settlement_ready": False,
+            },
+        )
     
     # Build response
     breakdown = CostBreakdownResponse(
@@ -433,7 +462,7 @@ async def preview_cost_estimate(
         total_with_gst=estimate.breakdown.total_with_gst,
         depreciation_percent=estimate.breakdown.depreciation_percent,
         depreciation_amount=estimate.breakdown.depreciation_amount,
-        claim_settlement_estimate=estimate.breakdown.claim_settlement_estimate
+        claim_settlement_estimate=None
     )
     
     multipliers = MultipliersResponse(
@@ -459,7 +488,10 @@ async def preview_cost_estimate(
         },
         breakdown=breakdown,
         multipliers=multipliers,
-        notes=estimate.notes
+        notes=estimate.notes,
+        estimate_status=estimate.estimate_status,
+        pricing_source_status="local_reference_table_without_per_item_citations",
+        claim_settlement_ready=False,
     )
 
 

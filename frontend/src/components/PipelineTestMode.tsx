@@ -9,6 +9,8 @@ export interface PipelineResult {
   errors: string[]
   quality_gate?: {
     passed: boolean
+    quality_decision?: string
+    quality_score_type?: string
     blur_score: number | null
     exposure_score: number | null
     pii_found: boolean
@@ -51,9 +53,11 @@ export interface PipelineResult {
   }
   vehicle_id?: {
     vehicle_type: string
-    confidence: number
+    confidence: number | null
     display_name: string
     raw_class: string
+    status?: string
+    needs_review?: boolean
   }
   parts?: Array<{
     name: string
@@ -127,6 +131,7 @@ export interface PipelineResult {
       num_reference_pixels: number
       confidence: number
       warnings: string[]
+      cross_section_profile?: Array<Record<string, unknown>>
     }>
     depth_map_b64?: string
     depth_overlay_b64?: string
@@ -173,27 +178,33 @@ export interface PipelineResult {
     }>
   }
   cost?: {
-    adjusted_total: number
-    base_total: number
-    parts_cost: number
-    labor_cost: number
-    severity_markup: number
-    severity_markup_percent: number
-    internal_damage_markup: number
-    internal_damage_markup_percent: number
-    internal_damage_risk: number
-    confidence_level: string
-    severity_level: string
-    notes: string[]
-    cost_breakdown: Array<{
+    status?: string
+    estimate_status?: string
+    claim_settlement_ready?: boolean
+    reason?: string
+    total_cost?: number | null
+    adjusted_total?: number | null
+    base_total?: number | null
+    parts_cost?: number | null
+    labor_cost?: number | null
+    severity_markup?: number | null
+    severity_markup_percent?: number | null
+    internal_damage_markup?: number | null
+    internal_damage_markup_percent?: number | null
+    internal_damage_risk?: number | null
+    confidence_level?: string
+    severity_level?: string
+    notes?: string[]
+    cost_breakdown?: Array<{
       damage_type: string
       part: string
-      confidence: number
-      area_percentage: number
-      base_cost: number
-      parts_cost: number
-      labor_cost: number
-      total_cost: number
+      confidence?: number
+      area_percentage?: number
+      base_cost?: number
+      parts_cost?: number
+      labor_cost?: number
+      total_cost?: number | null
+      status?: string
     }>
   }
   report?: {
@@ -441,9 +452,15 @@ export default function PipelineTestMode() {
               {result.quality_gate && (
                 <ModuleCard icon="🔒" title="M0 — Quality Gate & PII Masking" subtitle={result.quality_gate.inference_time_ms ? `${result.quality_gate.inference_time_ms}ms` : result.quality_gate.status ?? ''}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, fontSize: 12 }}>
-                    <div>Status: <Badge color={result.quality_gate.passed ? SEVERITY_COLORS.minor : SEVERITY_COLORS.severe}>
-                      {result.quality_gate.passed ? '✅ PASSED' : '❌ FAILED'}
+                    <div>Image decode: <Badge color={result.quality_gate.passed ? SEVERITY_COLORS.minor : SEVERITY_COLORS.severe}>
+                      {result.quality_gate.passed ? 'processable' : 'invalid'}
                     </Badge></div>
+                    {result.quality_gate.quality_decision && (
+                      <MetricRow label="Quality review" value={result.quality_gate.quality_decision.replace(/_/g, ' ')} />
+                    )}
+                    {result.quality_gate.quality_score_type && (
+                      <MetricRow label="Score semantics" value={result.quality_gate.quality_score_type.replace(/_/g, ' ')} />
+                    )}
                     {result.quality_gate.quality_score != null && (
                       <div>IQA Score: <Badge color={result.quality_gate.quality_score >= 60 ? SEVERITY_COLORS.minor : result.quality_gate.quality_score >= 40 ? SEVERITY_COLORS.moderate : SEVERITY_COLORS.severe}>
                         {result.quality_gate.quality_score.toFixed(1)}/100
@@ -475,9 +492,8 @@ export default function PipelineTestMode() {
               {result.fraud_analysis && (
                 <ModuleCard icon="🔍" title="M1 — Fraud Detection" subtitle={result.fraud_analysis.method}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, fontSize: 12 }}>
-                    <div>Fraud Risk: <Badge color={result.fraud_analysis.fraud_score > 0.7 ? SEVERITY_COLORS.severe : result.fraud_analysis.fraud_score > 0.45 ? SEVERITY_COLORS.moderate : SEVERITY_COLORS.minor}>
-                      {(result.fraud_analysis.fraud_score * 100).toFixed(1)}%
-                    </Badge></div>
+                    <div>Authenticity review: <Badge color={SEVERITY_COLORS.moderate}>manual review only</Badge></div>
+                    <MetricRow label="Heuristic signal (uncalibrated)" value={result.fraud_analysis.fraud_score.toFixed(3)} />
                     <MetricRow label="Type" value={result.fraud_analysis.fraud_type} />
                     <MetricRow label="Evidence" value={result.fraud_analysis.evidence_quality} />
                     <MetricRow label="EXIF" value={result.fraud_analysis.exif_valid ? 'Valid' : 'Missing/Invalid'} />
@@ -497,10 +513,11 @@ export default function PipelineTestMode() {
 
               {/* ── M2: Vehicle ID ── */}
               {result.vehicle_id && (
-                <ModuleCard icon="🚗" title="M2 — Vehicle Identification" subtitle={`${(result.vehicle_id.confidence * 100).toFixed(1)}% confidence`}>
+                <ModuleCard icon="🚗" title="M2 — Vehicle Category" subtitle={result.vehicle_id.needs_review ? 'manual verification required' : 'model output; not independently calibrated'}>
                   <div style={{ fontSize: 13 }}>
                     <strong>{result.vehicle_id.display_name || result.vehicle_id.vehicle_type}</strong>
-                    <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>({result.vehicle_id.raw_class})</span>
+                    {result.vehicle_id.raw_class && <span style={{ marginLeft: 8, color: 'var(--text-muted)' }}>({result.vehicle_id.raw_class})</span>}
+                    {result.vehicle_id.confidence != null && <MetricRow label="Model score (uncalibrated)" value={result.vehicle_id.confidence.toFixed(3)} />}
                   </div>
                 </ModuleCard>
               )}
@@ -528,10 +545,10 @@ export default function PipelineTestMode() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ fontWeight: 600 }}>#{i + 1}</span>
                           <Badge color={SEVERITY_COLORS[dmg.severity] || SEVERITY_COLORS.none}>{dmg.severity}</Badge>
-                          <span><strong>{dmg.damage_type}</strong> on <strong>{dmg.part}</strong></span>
+                          <span><strong>{dmg.damage_class || dmg.damage_type}</strong> on <strong>{dmg.part}</strong></span>
                         </div>
                         <div style={{ display: 'flex', gap: 12, color: 'var(--text-muted)' }}>
-                          <span>{(dmg.confidence * 100).toFixed(1)}% conf</span>
+                          <span>model score {(dmg.confidence * 100).toFixed(1)}%</span>
                           <span>{dmg.area_percentage?.toFixed(1) ?? '0.0'}% area</span>
                         </div>
                       </div>
@@ -553,48 +570,33 @@ export default function PipelineTestMode() {
 
               {/* ── M6: Cost Estimation ── */}
               {result.cost && (
-                <ModuleCard icon="💰" title="M6 — Repair Cost Estimation" subtitle={`Confidence: ${result.cost.confidence_level.toUpperCase()}`}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
-                    <div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Parts Cost</div>
-                      <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.parts_cost.toLocaleString()}</div>
+                <ModuleCard icon="💰" title="M6 — Repair Cost Assessment" subtitle={result.cost.estimate_status ?? result.cost.status ?? 'status unavailable'}>
+                  {result.cost.claim_settlement_ready === true && result.cost.adjusted_total != null ? (
+                    <div style={{ display: 'grid', gap: 12 }}>
+                      <div><strong>Verified estimate: ₹{result.cost.adjusted_total.toLocaleString()}</strong></div>
+                      <p style={{ margin: 0, fontSize: 12 }}>Settlement eligibility still requires policy and surveyor review.</p>
                     </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Labor Cost</div>
-                      <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.labor_cost.toLocaleString()}</div>
+                  ) : (
+                    <div role="status" style={{ padding: 12, border: '1px solid var(--warning)', borderRadius: 6, fontSize: 13 }}>
+                      <strong>No verified repair or settlement amount is available.</strong>
+                      <p style={{ margin: '6px 0 0' }}>{result.cost.reason ?? 'Current price data is illustrative and requires a source-linked workshop quote and surveyor confirmation.'}</p>
                     </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Severity Markup ({result.cost.severity_markup_percent}%)</div>
-                      <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.severity_markup.toLocaleString()}</div>
-                    </div>
-                    {result.cost.internal_damage_markup > 0 && (
-                      <div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Internal Damage Markup ({(result.cost.internal_damage_risk * 100).toFixed(0)}% risk)</div>
-                        <div style={{ fontSize: 18, fontWeight: 600 }}>₹{result.cost.internal_damage_markup.toLocaleString()}</div>
-                      </div>
-                    )}
-                    <div style={{ borderLeft: '2px solid var(--primary)', paddingLeft: 12 }}>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>TOTAL ESTIMATE</div>
-                      <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--primary)' }}>₹{result.cost.adjusted_total.toLocaleString()}</div>
-                    </div>
-                  </div>
-
+                  )}
                   {result.cost.cost_breakdown && result.cost.cost_breakdown.length > 0 && (
-                    <div>
-                      <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>Breakdown by Damage</h5>
+                    <div style={{ marginTop: 12 }}>
+                      <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>Illustrative items — not a claim valuation</h5>
                       <div style={{ display: 'grid', gap: 6 }}>
                         {result.cost.cost_breakdown.map((item, i) => (
                           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--bg-primary)', borderRadius: 4, fontSize: 12, border: '1px solid var(--border)' }}>
                             <span>{item.damage_type} on <strong>{item.part}</strong></span>
-                            <span style={{ fontWeight: 600 }}>₹{item.total_cost.toLocaleString()}</span>
+                            <span style={{ fontWeight: 600 }}>{item.total_cost == null ? item.status ?? 'unpriced' : `₹${item.total_cost.toLocaleString()}`}</span>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
-
                   {result.cost.notes && result.cost.notes.length > 0 && (
-                    <div style={{ marginTop: 10, fontSize: 10, color: 'var(--text-muted)' }}>
+                    <div style={{ marginTop: 10, fontSize: 11, color: 'var(--text-muted)' }}>
                       {result.cost.notes.map((n, i) => <div key={i}>• {n}</div>)}
                     </div>
                   )}
@@ -613,7 +615,7 @@ export default function PipelineTestMode() {
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                         <strong style={{ fontSize: 14, color: result.report.decision === 'APPROVED' ? SEVERITY_COLORS.minor : result.report.decision === 'REJECTED' ? SEVERITY_COLORS.severe : SEVERITY_COLORS.moderate }}>
-                          ⚖️ CLAIM DECISION: {result.report.decision}
+                          Assessment status: {result.report.decision}
                         </strong>
                         {result.report.recommendation && (
                           <Badge color="var(--warning)">{result.report.recommendation.replace(/_/g, ' ')}</Badge>

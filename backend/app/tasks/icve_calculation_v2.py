@@ -51,23 +51,17 @@ def extract_vehicle_info_from_claim(claim: Claim, db: Session) -> VehicleInfo:
     policy = db.query(Policy).filter(Policy.id == claim.policy_id).first()
     
     if not policy:
-        logger.warning(f"No policy found for claim {claim.id}, using defaults")
-        return VehicleInfo(
-            brand="Maruti Suzuki",
-            model="Swift",
-            segment="hatchback",
-            age_years=2.0,
-            paint_type="standard_solid",
-            vehicle_type="car"
-        )
+        raise ValueError(f"No policy found for claim {claim.id}; vehicle identity is unavailable")
     
     # Extract vehicle info
-    brand = policy.vehicle_make or "Maruti Suzuki"
-    model = policy.vehicle_model or "Swift"
+    brand = (policy.vehicle_make or "").strip()
+    model = (policy.vehicle_model or "").strip()
+    if not brand or not model or not policy.vehicle_year:
+        raise ValueError("Exact vehicle make, model, and year are required; defaults are not applied")
     
     # Calculate vehicle age
     current_year = datetime.now().year
-    vehicle_year = policy.vehicle_year or (current_year - 2)
+    vehicle_year = policy.vehicle_year
     age_years = max(0.0, float(current_year - vehicle_year))
     
     # Determine segment from brand and model
@@ -143,8 +137,7 @@ def determine_vehicle_segment(brand: str, model: str) -> str:
     if any(x in brand_lower for x in ["rolls royce", "bentley", "lamborghini", "ferrari", "porsche", "maserati"]):
         return "super_luxury"
     
-    # Default to hatchback
-    return "hatchback"
+    return "unknown"
 
 
 def determine_vehicle_type(brand: str, model: str) -> str:
@@ -205,8 +198,7 @@ def determine_vehicle_type(brand: str, model: str) -> str:
     if any(x in model_lower for x in ["prima", "captain", "truck"]):
         return "truck_heavy"
     
-    # Default to car
-    return "car"
+    return "unknown"
 
 
 def classify_damage_severity(damage: DamageDetection) -> str:
@@ -284,7 +276,7 @@ def map_damage_type_to_cost_db(damage_type: str) -> str:
         "underbody-damage": "underbody-damage",
     }
     
-    return damage_mapping.get(damage_type_lower, "dent")
+    return damage_mapping.get(damage_type_lower, "unknown")
 
 
 def determine_location_tier(claim: Claim) -> str:
@@ -304,150 +296,29 @@ def determine_location_tier(claim: Claim) -> str:
 
 @shared_task(name="app.tasks.icve_calculation_v2.calculate_icve_v2")
 def calculate_icve_v2(claim_id: str) -> Dict[str, Any]:
+    """Fail closed until source-backed pricing and policy rules are available.
+
+    The former task persisted generic prices, defaulted vehicle details, applied
+    unsupported depreciation, and set the ICVE P0 lock. It is intentionally
+    non-mutating now; use the M6 quote engine with a verified repairer quote.
     """
-    Calculate enhanced ICVE estimate for claim (P0 Lock 6).
-    
-    Uses EnhancedCostEstimator with:
-    - Vehicle segment and brand multipliers
-    - Regional labor rate adjustments
-    - IRDA-compliant depreciation
-    - Technology variant pricing
-    - GST calculations
-    
-    Args:
-        claim_id: Claim ID
-        
-    Returns:
-        Dict with status and estimate details
-    """
-    logger.info(f"Starting enhanced ICVE calculation for claim {claim_id}")
-    db = SessionLocal()
-    
-    try:
-        # Get claim
-        claim = db.query(Claim).filter(Claim.id == claim_id).first()
-        if not claim:
-            logger.error(f"Claim {claim_id} not found")
-            return {"status": "failed", "error": "Claim not found"}
-        
-        # Get damages
-        damages = db.query(DamageDetection).filter(
-            DamageDetection.claim_id == claim_id
-        ).all()
-        
-        if not damages:
-            logger.warning(f"No damages found for claim {claim_id}")
-            # Create zero estimate
-            return create_zero_estimate(claim_id, db)
-        
-        # Extract vehicle information
-        vehicle_info = extract_vehicle_info_from_claim(claim, db)
-        logger.info(f"Vehicle: {vehicle_info.brand} {vehicle_info.model} ({vehicle_info.segment}), Age: {vehicle_info.age_years} years")
-        
-        # Get cost estimator
-        estimator = get_cost_estimator()
-        
-        # Determine location tier
-        location = determine_location_tier(claim)
-        
-        # Process each damage
-        damage_estimates: List[CostEstimate] = []
-        
-        for damage in damages:
-            # Get damage type
-            d_type = damage.damage_type.value if hasattr(damage.damage_type, 'value') else str(damage.damage_type)
-            
-            # Map to cost database damage type
-            cost_db_damage_type = map_damage_type_to_cost_db(d_type)
-            
-            # Classify severity
-            severity = classify_damage_severity(damage)
-            
-            logger.info(f"Processing damage: {d_type} → {cost_db_damage_type} ({severity})")
-            
-            # Estimate cost
-            try:
-                estimate = estimator.estimate_damage_cost(
-                    damage_type=cost_db_damage_type,
-                    severity=severity,
-                    vehicle_info=vehicle_info,
-                    location=location,
-                    workshop_type="local_fka_garage"  # Default to local garage
-                )
-                
-                # Add damage ID to estimate
-                estimate.notes.append(f"Damage ID: {damage.id}")
-                estimate.notes.append(f"Original type: {d_type}")
-                estimate.notes.append(f"Confidence: {damage.confidence:.2f}")
-                
-                damage_estimates.append(estimate)
-                
-            except Exception as e:
-                logger.error(f"Failed to estimate cost for damage {damage.id}: {e}")
-                # Continue with other damages
-                continue
-        
-        if not damage_estimates:
-            logger.warning(f"No valid damage estimates for claim {claim_id}")
-            return create_zero_estimate(claim_id, db)
-        
-        # Aggregate estimates
-        total_result = aggregate_damage_estimates(damage_estimates, vehicle_info)
-        
-        # Create ICVE estimate record
-        estimate_id = str(uuid.uuid4())
-        
-        icve_estimate = ICVEEstimate(
-            id=estimate_id,
-            claim_id=claim_id,
-            icve_rule_version="v2.0.0-enhanced",
-            currency="INR",
-            parts_subtotal=total_result["parts_subtotal"],
-            labour_subtotal=total_result["labour_subtotal"],
-            tax_total=total_result["gst_total"],
-            depreciation_amount=total_result["depreciation_amount"],
-            total_estimate=total_result["claim_settlement"]
-        )
-        
-        db.add(icve_estimate)
-        
-        # Create line items
-        line_items = create_line_items(estimate_id, damage_estimates, total_result)
-        db.add_all(line_items)
-        
-        # Set P0 lock
-        if not claim.p0_locks:
-            claim.p0_locks = {}
-        
-        locks = dict(claim.p0_locks)
-        locks["icve_estimate_generated"] = True
-        claim.p0_locks = locks
-        flag_modified(claim, "p0_locks")
-        
-        db.commit()
-        
-        logger.info(f"Enhanced ICVE calculation complete for {claim_id}")
-        logger.info(f"  - Total before depreciation: ₹{total_result['total_with_gst']:,.2f}")
-        logger.info(f"  - Depreciation ({total_result['depreciation_percent']}%): ₹{total_result['depreciation_amount']:,.2f}")
-        logger.info(f"  - Claim settlement: ₹{total_result['claim_settlement']:,.2f}")
-        
-        return {
-            "status": "completed",
-            "claim_id": claim_id,
-            "total_amount": float(total_result["claim_settlement"]),
-            "line_items": len(line_items),
-            "damages_processed": len(damage_estimates),
-            "vehicle_segment": vehicle_info.segment,
-            "vehicle_brand": vehicle_info.brand,
-            "depreciation_percent": total_result["depreciation_percent"]
-        }
-        
-    except Exception as e:
-        logger.error(f"Enhanced ICVE calculation failed: {e}", exc_info=True)
-        db.rollback()
-        return {"status": "failed", "error": str(e)}
-    finally:
-        db.close()
+    return {
+        "status": "unavailable",
+        "claim_id": claim_id,
+        "estimate_status": "unavailable",
+        "claim_settlement_ready": False,
+        "p0_lock_changed": False,
+        "error": (
+            "Automated claim valuation is disabled because the configured price "
+            "catalogue and policy-specific deductions lack verified provenance."
+        ),
+        "required_inputs": [
+            "exact insured vehicle variant",
+            "surveyor-confirmed part-level repair or replacement scope",
+            "current source-linked OEM/workshop quotation",
+            "policy-specific endorsements, deductible, and depreciation basis",
+        ],
+    }
 
 
 def aggregate_damage_estimates(
@@ -593,49 +464,13 @@ def create_line_items(
 
 
 def create_zero_estimate(claim_id: str, db: Session) -> Dict[str, Any]:
-    """
-    Create a zero estimate when no damages are found.
-    
-    Args:
-        claim_id: Claim ID
-        db: Database session
-        
-    Returns:
-        Dict with status
-    """
-    estimate_id = str(uuid.uuid4())
-    
-    icve_estimate = ICVEEstimate(
-        id=estimate_id,
-        claim_id=claim_id,
-        icve_rule_version="v2.0.0-enhanced",
-        currency="INR",
-        parts_subtotal=0,
-        labour_subtotal=0,
-        tax_total=0,
-        total_estimate=0
-    )
-    
-    db.add(icve_estimate)
-    
-    # Set P0 lock
-    claim = db.query(Claim).filter(Claim.id == claim_id).first()
-    if claim:
-        if not claim.p0_locks:
-            claim.p0_locks = {}
-        
-        locks = dict(claim.p0_locks)
-        locks["icve_estimate_generated"] = True
-        claim.p0_locks = locks
-        flag_modified(claim, "p0_locks")
-    
-    db.commit()
-    
+    """Legacy compatibility helper: never turn missing damage into a priced zero."""
+    _ = db
     return {
-        "status": "completed",
+        "status": "unavailable",
         "claim_id": claim_id,
-        "total_amount": 0.0,
-        "line_items": 0,
-        "damages_processed": 0,
-        "note": "No damages found"
+        "estimate_status": "unavailable",
+        "claim_settlement_ready": False,
+        "p0_lock_changed": False,
+        "error": "No verified repair scope is available; a zero-value estimate would be misleading.",
     }
