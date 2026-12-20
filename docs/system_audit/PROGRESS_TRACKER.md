@@ -58,6 +58,10 @@ Last updated: 2026-12-20
 - M0/M1 accuracy, PII recall, retention/backup deletion, institutional DPDP notices/rights workflows, and production infrastructure controls remain unverified or institution-blocked.
 - GitHub secret scanning still reports one open OpenRouter credential alert. Provider rotation/review is still required; no secret value was retrieved, and no history rewrite was performed.
 
+## Latest privacy validation (2026-12-20)
+
+- Debug module upload responses/logs no longer contain user-supplied filenames; bundled sample processing returns a generic label. Focused route tests pass, and the full backend suite now passes **216 tests, 34 warnings**.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.

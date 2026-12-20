@@ -23,6 +23,7 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 - M0 outputs per-detector availability, an incomplete/unvalidated status, and `pii_redaction_coverage_verified: false`.
 - The development upload UI explains the local processing path, potential face/plate/EXIF content, in-memory browser state, and redaction limits. Analysis requires an acknowledgement that the submitter is authorized and understands redaction is not guaranteed.
 - Development pipeline logs/responses no longer contain user-supplied filenames. Persistent storage object keys now use random identifiers instead of source filenames.
+- The debug module-test upload endpoint now uses generated labels and omits client filenames from responses and logs; bundled sample processing also returns a generic label.
 - M0 PaddleOCR initialization now respects host-configured home and cache variables instead of overwriting process-wide settings with Linux-only temporary paths.
 - M1 returns derived EXIF presence indicators rather than raw tag values such as timestamps, camera identifiers, and maker notes; software-tag anomaly text no longer echoes the source value. Its score remains an uncalibrated manual-review index.
 - Persistent claim-photo upload now enforces a bounded read, matching declared and actual JPEG/PNG format, and a 40 MP limit before storage. This does not define a retention period or remove EXIF from evidence originals.
@@ -42,7 +43,7 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 ## Verification
 
 - `backend/venv/bin/python -m pytest -q tests/test_m0_pii_metadata.py tests/test_storage_privacy.py tests/test_pipeline_api_route.py` from `backend/`: **11 passed, 1 existing warning**.
-- Full backend suite from `backend/`: **215 passed, 34 warnings**.
+- Full backend suite from `backend/`: **216 passed, 34 warnings**.
 - `npm run lint && npm run build` from `frontend/`: passed.
 - A source search of active README/frontend/backend/M0/audit documentation found no remaining DPDP compliance claim.
 - This is an engineering readiness review, not a legal opinion, conformity assessment, or proof of privacy performance.

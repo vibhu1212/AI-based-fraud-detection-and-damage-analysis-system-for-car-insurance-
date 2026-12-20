@@ -100,7 +100,7 @@ async def process_module(
             raise HTTPException(status_code=413, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        logger.info(f"[{module_id}] Processing: {file.filename} ({len(data)} bytes)")
+        logger.info("[%s] Processing upload %s (%s bytes)", module_id, len(results) + 1, len(data))
         start = time.time()
 
         try:
@@ -112,7 +112,7 @@ async def process_module(
         elapsed_ms = round((time.time() - start) * 1000)
         results.append({
             "module_id": module_id,
-            "filename": file.filename,
+            "filename": f"image_{len(results) + 1}",
             "processing_time_ms": elapsed_ms,
             "output": _sanitize(output),
         })
@@ -182,7 +182,7 @@ async def process_sample(
     with open(sample_path, "rb") as f:
         data = f.read()
 
-    logger.info(f"[{module_id}] Processing sample: {sample_name} ({len(data)} bytes)")
+    logger.info("[%s] Processing a bundled sample (%s bytes)", module_id, len(data))
     start = time.time()
 
     try:
@@ -194,7 +194,7 @@ async def process_sample(
     elapsed_ms = round((time.time() - start) * 1000)
     return {
         "module_id": module_id,
-        "filename": sample_name,
+        "filename": "bundled_sample",
         "processing_time_ms": elapsed_ms,
         "output": _sanitize(output),
     }
