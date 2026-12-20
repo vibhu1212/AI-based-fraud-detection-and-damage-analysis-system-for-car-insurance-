@@ -1,0 +1,879 @@
+{
+    "metadata": {
+        "version": "1.0",
+        "last_updated": "2026-04-05",
+        "gst_rate_parts": 28,
+        "gst_rate_labor": 18,
+        "currency": "INR"
+    },
+    "vehicle_segments": {
+        "hatchback": {
+            "base_multiplier": 1.0
+        },
+        "luxury": {
+            "base_multiplier": 3.5
+        },
+        "super_luxury": {
+            "base_multiplier": 6.0
+        },
+        "micro": {
+            "base_multiplier": 0.8
+        },
+        "compact_suv": {
+            "base_multiplier": 1.2
+        },
+        "midsize_suv": {
+            "base_multiplier": 1.5
+        }
+    },
+    "vehicle_types": {
+        "car": {
+            "base_multiplier": 1.0
+        },
+        "motorbike_economy": {
+            "base_multiplier": 0.3
+        },
+        "motorbike_premium": {
+            "base_multiplier": 0.5
+        },
+        "truck_light": {
+            "base_multiplier": 1.5
+        },
+        "truck_medium": {
+            "base_multiplier": 2.2
+        }
+    },
+    "brand_cost_multipliers": {
+        "domestic_affordable": {
+            "brands": [
+                "Maruti Suzuki",
+                "Tata Motors",
+                "Mahindra"
+            ],
+            "parts_multiplier": 1.0
+        },
+        "korean_japanese": {
+            "brands": [
+                "Hyundai",
+                "Honda",
+                "Toyota"
+            ],
+            "parts_multiplier": 1.2
+        },
+        "german_luxury": {
+            "brands": [
+                "BMW",
+                "Mercedes-Benz",
+                "Audi"
+            ],
+            "parts_multiplier": 4.0
+        },
+        "exotic": {
+            "brands": [
+                "Ferrari",
+                "Porsche",
+                "Lamborghini"
+            ],
+            "parts_multiplier": 10.0
+        }
+    },
+    "regional_labor_rates": {
+        "tier2_cities": {
+            "multiplier": 1.0
+        },
+        "metro_cities": {
+            "multiplier": 1.5
+        },
+        "tier1_cities": {
+            "multiplier": 1.2
+        },
+        "tier3_cities_rural": {
+            "multiplier": 0.8
+        },
+        "workshop_type_multipliers": {
+            "local_fka_garage": {
+                "multiplier": 1.0
+            },
+            "authorized_ase": {
+                "multiplier": 1.8
+            },
+            "multi_brand_organized": {
+                "multiplier": 1.3
+            },
+            "roadside_mechanic": {
+                "multiplier": 0.6
+            }
+        }
+    },
+    "paint_types": {
+        "standard_solid": {
+            "multiplier": 1.0
+        },
+        "metallic": {
+            "multiplier": 1.3
+        },
+        "pearl": {
+            "multiplier": 1.6
+        },
+        "matte": {
+            "multiplier": 2.0
+        }
+    },
+    "labor_rates": {
+        "repair": {
+            "rate_per_hour": 500
+        },
+        "replace": {
+            "rate_per_hour": 800
+        },
+        "paint": {
+            "rate_per_hour": 600
+        }
+    },
+    "severity_multipliers": {
+        "minor": 1.0,
+        "moderate": 2.0,
+        "severe": 4.5
+    },
+    "irda_depreciation_schedule": {
+        "vehicle_age_depreciation": {
+            "0_to_6_months": {
+                "depreciation_percent": 5
+            },
+            "6_to_12_months": {
+                "depreciation_percent": 10
+            },
+            "1_to_2_years": {
+                "depreciation_percent": 20
+            },
+            "2_to_3_years": {
+                "depreciation_percent": 30
+            },
+            "3_to_4_years": {
+                "depreciation_percent": 40
+            },
+            "4_to_5_years": {
+                "depreciation_percent": 50
+            },
+            "5_to_10_years": {
+                "depreciation_percent": 50
+            },
+            "above_10_years": {
+                "depreciation_percent": 50
+            }
+        }
+    },
+    "damage_costs": {
+        "front-bumper-dent": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "doorouter-scratch": {
+            "minor": {
+                "repair": 500,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 3,
+                "total_estimate": 4300
+            },
+            "moderate": {
+                "repair": 1500,
+                "replace": 0,
+                "paint": 9000,
+                "labor_hours": 5,
+                "total_estimate": 7500
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 12000,
+                "paint": 3000,
+                "labor_hours": 4,
+                "total_estimate": 18200
+            },
+            "part": "door",
+            "display_name": "Door Scratch"
+        },
+        "doorouter-dent": {
+            "minor": {
+                "repair": 1200,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 3,
+                "total_estimate": 4700
+            },
+            "moderate": {
+                "repair": 3000,
+                "replace": 0,
+                "paint": 3000,
+                "labor_hours": 6,
+                "total_estimate": 9000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 12000,
+                "paint": 3000,
+                "labor_hours": 5,
+                "total_estimate": 19000
+            },
+            "part": "door",
+            "display_name": "Door Dent"
+        },
+        "fender-dent": {
+            "minor": {
+                "repair": 800,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3300
+            },
+            "moderate": {
+                "repair": 2000,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 4,
+                "total_estimate": 6000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 4500,
+                "paint": 2000,
+                "labor_hours": 3,
+                "total_estimate": 8900
+            },
+            "part": "fender",
+            "display_name": "Fender Dent"
+        },
+        "bonnet-dent": {
+            "minor": {
+                "repair": 1500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 5500
+            },
+            "moderate": {
+                "repair": 3500,
+                "replace": 0,
+                "paint": 3500,
+                "labor_hours": 5,
+                "total_estimate": 9500
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 15000,
+                "paint": 3500,
+                "labor_hours": 4,
+                "total_estimate": 21700
+            },
+            "part": "hood",
+            "display_name": "Hood Dent"
+        },
+        "Front-Windscreen-Damage": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 0,
+                "labor_hours": 1,
+                "total_estimate": 1500
+            },
+            "moderate": {
+                "repair": 0,
+                "replace": 6000,
+                "paint": 0,
+                "labor_hours": 2,
+                "total_estimate": 7600
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 6000,
+                "paint": 0,
+                "labor_hours": 3,
+                "total_estimate": 8400
+            },
+            "part": "glass",
+            "display_name": "Windscreen Damage"
+        },
+        "windscreen-crack": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 0,
+                "labor_hours": 1,
+                "total_estimate": 1500
+            },
+            "moderate": {
+                "repair": 0,
+                "replace": 6000,
+                "paint": 0,
+                "labor_hours": 2,
+                "total_estimate": 7600
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 6000,
+                "paint": 0,
+                "labor_hours": 3,
+                "total_estimate": 8400
+            },
+            "part": "glass",
+            "display_name": "Windscreen Crack"
+        },
+        "Headlight-Damage": {
+            "minor": {
+                "repair": 500,
+                "replace": 0,
+                "paint": 0,
+                "labor_hours": 1,
+                "total_estimate": 1000
+            },
+            "moderate": {
+                "repair": 0,
+                "replace": 4500,
+                "paint": 0,
+                "labor_hours": 1,
+                "total_estimate": 5300
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 4500,
+                "paint": 0,
+                "labor_hours": 1.5,
+                "total_estimate": 5700
+            },
+            "part": "headlight",
+            "display_name": "Headlight Damage",
+            "technology_variants": {
+                "halogen": {
+                    "multiplier": 1.0
+                },
+                "led": {
+                    "multiplier": 1.8
+                },
+                "matrix": {
+                    "multiplier": 3.5
+                }
+            }
+        },
+        "front-bumper-scratch": {
+            "minor": {
+                "repair": 500,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3000
+            },
+            "moderate": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 3,
+                "total_estimate": 4500
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Scratch"
+        },
+        "rear-bumper-dent": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "rear_bumper",
+            "display_name": "Rear Bumper Dent"
+        },
+        "rear-bumper-scratch": {
+            "minor": {
+                "repair": 500,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3000
+            },
+            "moderate": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 3,
+                "total_estimate": 4500
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "rear_bumper",
+            "display_name": "Rear Bumper Scratch"
+        },
+        "quarter-panel-dent": {
+            "minor": {
+                "repair": 1500,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 3,
+                "total_estimate": 5000
+            },
+            "moderate": {
+                "repair": 3500,
+                "replace": 0,
+                "paint": 3000,
+                "labor_hours": 5,
+                "total_estimate": 9000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 10000,
+                "paint": 3000,
+                "labor_hours": 6,
+                "total_estimate": 17800
+            },
+            "part": "quarter_panel",
+            "display_name": "Quarter Panel Dent"
+        },
+        "quarter-panel-scratch": {
+            "minor": {
+                "repair": 500,
+                "replace": 0,
+                "paint": 2000,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 1500,
+                "replace": 0,
+                "paint": 3000,
+                "labor_hours": 4,
+                "total_estimate": 6500
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 10000,
+                "paint": 3000,
+                "labor_hours": 5,
+                "total_estimate": 17000
+            },
+            "part": "quarter_panel",
+            "display_name": "Quarter Panel Scratch"
+        },
+        "dummy-damage-0": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-1": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-2": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-3": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-4": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-5": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-6": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-7": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-8": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-9": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-10": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-11": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-12": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-13": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        },
+        "dummy-damage-14": {
+            "minor": {
+                "repair": 1000,
+                "replace": 0,
+                "paint": 1500,
+                "labor_hours": 2,
+                "total_estimate": 3500
+            },
+            "moderate": {
+                "repair": 2500,
+                "replace": 0,
+                "paint": 2500,
+                "labor_hours": 4,
+                "total_estimate": 7000
+            },
+            "severe": {
+                "repair": 0,
+                "replace": 8000,
+                "paint": 2500,
+                "labor_hours": 3,
+                "total_estimate": 12900
+            },
+            "part": "front_bumper",
+            "display_name": "Front Bumper Dent"
+        }
+    }
+}

@@ -89,6 +89,8 @@ backend/data/
 backend/output/
 datasets/
 data/
+!data/
+!data/repair_costs_inr.json
 *.npz
 __pycache__/
 modules/output/
