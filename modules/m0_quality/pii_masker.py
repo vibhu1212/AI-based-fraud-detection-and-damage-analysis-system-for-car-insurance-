@@ -170,10 +170,9 @@ def _load_ocr_reader():
     """Load PaddleOCR reader for license plate validation."""
     global _ocr_reader
     if _ocr_reader is None:
-        import os
-        os.environ["HOME"] = "/tmp"
-        os.environ["PADDLE_HOME"] = "/tmp/.paddleocr"
-        os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib"
+        # Respect the host's configured cache and home directories. Rewriting
+        # process-wide environment variables here was Linux-specific and could
+        # redirect unrelated application writes (or break Windows/macOS).
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
 

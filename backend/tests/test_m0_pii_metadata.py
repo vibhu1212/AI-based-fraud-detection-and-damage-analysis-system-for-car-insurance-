@@ -1,5 +1,7 @@
 import importlib.util
+import os
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -12,6 +14,26 @@ SPEC = importlib.util.spec_from_file_location("m0_pii_masker_under_test", MODULE
 pii_masker = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(pii_masker)
+
+
+def test_ocr_initialization_preserves_host_cache_environment(monkeypatch):
+    expected = {
+        "HOME": "/institution/home",
+        "PADDLE_HOME": "/institution/cache/paddle",
+        "MPLCONFIGDIR": "/institution/cache/matplotlib",
+    }
+    for key, value in expected.items():
+        monkeypatch.setenv(key, value)
+
+    class FakePaddleOCR:
+        def __init__(self, **_kwargs):
+            pass
+
+    monkeypatch.setitem(sys.modules, "paddleocr", SimpleNamespace(PaddleOCR=FakePaddleOCR))
+    monkeypatch.setattr(pii_masker, "_ocr_reader", None)
+
+    assert isinstance(pii_masker._load_ocr_reader(), FakePaddleOCR)
+    assert {key: os.environ.get(key) for key in expected} == expected
 
 
 @pytest.mark.parametrize(
