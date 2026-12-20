@@ -2,11 +2,9 @@
 PII Masker - Damage-aware two-stage ML pipeline with OCR validation.
 
 APPROACH:
-  Stage 0: Detect damage regions (preserve for insurance assessment)
   Stage 1: YOLO11 detects potential face/plate regions
-  Stage 2: PaddleOCR validates license plates contain actual text
-  Stage 3: Check overlap with damage regions
-  Stage 4: Blur only PII that doesn't overlap with damage
+  Stage 2: PaddleOCR validates license plates where available
+  Stage 3: Blur detected PII, including detections that overlap damage
 
 MODELS:
   - Damage Detection: YOLO11 (M4 integration)
@@ -14,10 +12,10 @@ MODELS:
   - Plate Detection: YOLO11m → PaddleOCR validation
   - OCR: PaddleOCR (optimized for license plate text recognition)
 
-DAMAGE PRESERVATION:
-  - If PII overlaps with damage (IoU > 0.3), use selective masking
-  - Preserve damage areas for insurance assessment
-  - Only blur PII in non-damage regions
+PRIVACY BOUNDARY:
+  - Detected faces and validated plate regions are blurred even when they
+    overlap a damage region. This may obscure some damage evidence.
+  - Detection coverage is unvalidated; outputs require manual inspection.
 
 VALIDATION:
   - Indian plates: XX 00 XX 0000 (excludes I, O to avoid confusion with 1, 0)
@@ -535,11 +533,11 @@ def _validate_plate_with_ocr(
 
 def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -> Tuple[np.ndarray, List[Tuple], int, int, List[Dict]]:
     """
-    Detect and blur faces with NMS deduplication and damage awareness.
+    Detect and blur faces with NMS deduplication.
 
     Args:
         image: Input image
-        damage_boxes: List of damage bounding boxes to avoid
+        damage_boxes: Retained for compatibility; overlap never suppresses blur.
 
     Returns:
         (image, faces_found, faces_blurred, faces_skipped, faces_details)
@@ -580,7 +578,7 @@ def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -
 
         logger.info(f"Face detection: {len(boxes)} raw → {len(keep_indices)} after NMS")
 
-        # Blur kept detections (skip if overlaps with damage)
+        # Blur each kept face detection, including damage-overlapping boxes.
         faces_found = []
         faces_blurred = 0
         faces_skipped = 0
@@ -599,18 +597,6 @@ def detect_and_blur_faces(image: np.ndarray, damage_boxes: List[Tuple] = None) -
 
             face_box = (fx, fy, fw, fh)
             faces_found.append(face_box)
-
-            # Check if face overlaps with damage
-            if check_damage_overlap(face_box, damage_boxes):
-                logger.info(f"Face skipped (overlaps damage): conf={conf:.3f}, bbox=({fx},{fy},{fw},{fh})")
-                faces_skipped += 1
-                faces_details.append({
-                    "box": [fx, fy, fw, fh],
-                    "confidence": conf,
-                    "status": "skipped",
-                    "reason": "damage_overlay"
-                })
-                continue
 
             image = _blur_region(image, fx, fy, fw, fh)
             faces_blurred += 1
@@ -635,14 +621,13 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None, 
 
     Stage 1: YOLO11 detects potential plate regions (low confidence)
     Stage 2: OCR validates each region contains actual plate text
-    Stage 3: Check overlap with damage regions
-    Stage 4: Blur only validated plates that don't overlap with damage
+    Stage 3: Blur validated plates, including detections that overlap damage
 
     This eliminates false positives (car logos, badges, reflections) and preserves damage areas.
 
     Args:
         image: Input image
-        damage_boxes: List of damage bounding boxes to avoid
+        damage_boxes: Retained for compatibility; overlap never suppresses blur.
         original_image: Optional unblurred original image to use for detection and OCR (prevents face blur artifacts)
 
     Returns:
@@ -724,19 +709,7 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None, 
             validated += 1
             plates_found.append(plate_box)
 
-            # Stage 3: Check if plate overlaps with damage
-            if check_damage_overlap(plate_box, damage_boxes):
-                logger.info(f"Plate skipped (overlaps damage): conf={conf:.3f}, bbox=({px},{py},{pw},{ph})")
-                plates_skipped += 1
-                plates_details.append({
-                    "box": [px, py, pw, ph],
-                    "confidence": conf,
-                    "status": "skipped",
-                    "reason": "damage_overlay"
-                })
-                continue
-
-            # Stage 4: Blur only if no damage overlap
+            # Blur valid plate detections even if they overlap detected damage.
             image = _blur_region(image, px, py, pw, ph)
             plates_blurred += 1
             plates_details.append({
@@ -820,19 +793,7 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None, 
 
                     plates_found.append(orig_bbox)
 
-                    # Check overlap with damage boxes
-                    if check_damage_overlap(orig_bbox, damage_boxes):
-                        logger.info(f"Tilted plate skipped due to damage overlap: conf={rconf:.3f}, bbox={orig_bbox}")
-                        plates_skipped += 1
-                        plates_details.append({
-                            "box": list(orig_bbox),
-                            "confidence": rconf,
-                            "status": "skipped",
-                            "reason": "damage_overlay"
-                        })
-                        continue
-
-                    # Mask-blur the polygon in the original image
+                    # Mask-blur valid plate detections, including damage overlap.
                     mask = np.zeros((h_img, w_img), dtype=np.uint8)
                     cv2.fillPoly(mask, [pts_orig_int], 255)
 
@@ -861,24 +822,23 @@ def detect_and_blur_plates(image: np.ndarray, damage_boxes: List[Tuple] = None, 
 
 def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.ndarray, Dict]:
     """
-    Damage-aware PII redaction with OCR validation.
+    PII redaction with optional OCR validation.
 
     Process:
-      0. Damage detection: YOLO11 (conf=0.25) → Identify damage regions to preserve
-      1. Face detection: YOLO11n (conf=0.20) → Check damage overlap → Blur if safe
-      2. Plate detection: YOLO11m (conf=0.08) → PaddleOCR validation → Check damage overlap → Blur if safe
+      1. Face detection: YOLO11n (conf=0.20) → Blur detected faces
+      2. Plate detection: YOLO11m (conf=0.08) → OCR/structure validation → Blur validated plates
 
     This approach:
-      - Preserves damage areas for insurance assessment (critical!)
-      - Trusts YOLO for faces (high accuracy, no validation needed)
+      - Blurs detected PII even when its box overlaps a damage region
+      - Trusts YOLO face detections; detector recall is not independently validated
       - Uses OCR to validate plates (eliminates false positives on logos/badges)
       - NMS removes duplicates (IoU > 0.5)
       - No manual guards (aspect ratio, size constraints)
-      - Skips PII that overlaps with damage (IoU > 0.3)
+      - Does not skip detected PII to preserve damage visualization
 
     Args:
         image: Input image (BGR format)
-        enable_damage_awareness: If True, detect damage and preserve those areas
+        enable_damage_awareness: Deprecated compatibility option; no damage overlap suppresses redaction.
 
     Returns:
         (redacted_image, metadata)
@@ -898,17 +858,19 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
             "damage_boxes": [],
             "pii_found": False,
             "ocr_validated": False,
+            "face_detector_available": False,
+            "plate_detector_available": False,
+            "pii_redaction_status": "not_run_invalid_image",
+            "pii_redaction_coverage_verified": False,
             "damage_aware": False,
             "error": "Invalid input"
         }
 
     result = image.copy()
 
-    # Stage 0: Detect damage regions (if enabled)
-    damage_boxes = []
-    if enable_damage_awareness:
-        damage_boxes = detect_damage_regions(result)
-        logger.info(f"Damage awareness: {len(damage_boxes)} damage region(s) detected")
+    # Do not run a damage model here. Privacy redaction must not be suppressed
+    # to preserve downstream damage visualization.
+    damage_boxes: List[Tuple[int, int, int, int]] = []
 
     # Stage 1: Face detection (trust YOLO, check damage overlap)
     result, faces_boxes, faces_blurred, faces_skipped, faces_details = detect_and_blur_faces(result, damage_boxes)
@@ -916,6 +878,12 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
     # Stage 2: Plate detection with OCR validation and damage awareness
     # Pass original unblurred image to prevent face blurs from breaking OCR on plates!
     result, plates_boxes, plates_blurred, plates_skipped, plates_details = detect_and_blur_plates(result, damage_boxes, original_image=image)
+
+    # Model presence is not proof that all personal data was detected. Expose
+    # availability and keep the privacy status review-required in every case
+    # until recall has been validated on representative labeled images.
+    face_detector_available = _load_face_model() is not None
+    plate_detector_available = _load_plate_model() is not None
 
     # Report the validation path accurately. PaddleOCR is optional at runtime,
     # and the plate validator has a detector/character-structure fallback when
@@ -938,7 +906,16 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
             "ocr_with_confidence_fallback" if ocr_available
             else "character_structure_and_detector_confidence"
         ),
-        "damage_aware": enable_damage_awareness and len(damage_boxes) > 0,
+        "face_detector_available": face_detector_available,
+        "plate_detector_available": plate_detector_available,
+        "pii_redaction_status": (
+            "detectors_available_unvalidated"
+            if face_detector_available and plate_detector_available
+            else "incomplete_missing_detector"
+        ),
+        "pii_redaction_coverage_verified": False,
+        "damage_aware": False,
+        "damage_overlap_does_not_suppress_redaction": True,
         "faces_details": faces_details,
         "plates_details": plates_details,
     }

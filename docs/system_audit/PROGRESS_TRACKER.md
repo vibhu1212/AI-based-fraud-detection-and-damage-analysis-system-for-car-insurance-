@@ -40,6 +40,14 @@ Last updated: 2026-12-20
 - M7 report, pipeline safety, and claim-task contract tests passed (**12 passed, 3 warnings**). Reports remain drafts requiring human review; no adjudicated report-factuality set is available.
 - M5’s depth-estimator source is already modified in the shared worktree and was not overwritten. Existing GPU smoke evidence used a cached DepthPro revision; CPU completion, cold-cache institutional provisioning, and measurement ground truth remain unverified.
 
+## M0 privacy/DPDP engineering follow-up
+
+- Removed the unsupported DPDP compliance claim from the frontend. M0 redaction coverage is explicitly unvalidated and user-facing output requires inspection.
+- M0 no longer skips detected faces or validated plates when they overlap damage. Regression tests confirm both detections are blurred. Detector availability and `pii_redaction_coverage_verified=false` are returned; missing detectors produce an incomplete status.
+- Development pipeline logs/responses use generated `image_N` labels instead of source filenames. Persistent claim-photo object keys no longer embed source filenames. The development upload UI now explains potential face/plate/EXIF processing and requires an authorization acknowledgement.
+- Added `DPDP_READINESS_2026-12-20.md` with source-backed data flow, phased commencement note, implemented safeguards, and institutional blockers. Focused backend checks passed (**10 passed, 1 warning**); the full backend suite passed (**208 passed, 34 warnings**); frontend lint/build passed.
+- No legal compliance claim is made: the Data Fiduciary/purpose/notice/grievance contact, retention and backup deletion schedule, production access/encryption controls, and representative PII recall validation remain open.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.

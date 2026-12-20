@@ -151,15 +151,16 @@ async def run_pipeline(
     loop = asyncio.get_running_loop()
     total_upload_bytes = 0
 
-    for file in files:
+    for image_index, file in enumerate(files, start=1):
+        response_name = f"image_{image_index}"
         if file.content_type not in SUPPORTED_IMAGE_TYPES:
-            raise HTTPException(status_code=400, detail=f"File {file.filename} must be JPEG or PNG")
+            raise HTTPException(status_code=400, detail=f"Image {image_index} must be JPEG or PNG")
 
         data = await file.read(MAX_FILE_SIZE_BYTES + 1)
         total_upload_bytes += len(data)
         if total_upload_bytes > MAX_REQUEST_SIZE_BYTES:
             raise HTTPException(status_code=413, detail="Combined image payload exceeds the 40 MB request limit")
-        logger.info(f"[Pipeline] Processing: {file.filename} ({len(data)} bytes)")
+        logger.info("[Pipeline] Processing image %d (%d bytes)", image_index, len(data))
 
         try:
             _validate_upload(data, file.content_type)
@@ -177,7 +178,7 @@ async def run_pipeline(
                 )
             except asyncio.TimeoutError:
                 results.append({
-                    "filename": file.filename,
+                    "filename": response_name,
                     "status": "busy",
                     "message": "Another full pipeline job is running; retry this image shortly.",
                 })
@@ -192,14 +193,14 @@ async def run_pipeline(
                     timeout=PIPELINE_TIMEOUT_SEC,
                 )
             except asyncio.TimeoutError:
-                logger.error(f"[Pipeline] Timed out after {PIPELINE_TIMEOUT_SEC}s for {file.filename}")
+                logger.error("[Pipeline] Timed out after %ds for image %d", PIPELINE_TIMEOUT_SEC, image_index)
                 # wait_for must not cancel the asyncio future while its worker
                 # is still using the GPU. Keep the slot until the real worker
                 # finishes so another request cannot overlap it.
                 worker.add_done_callback(lambda _future: _PIPELINE_ADMISSION.release())
                 release_admission = False
                 results.append({
-                    "filename": file.filename,
+                    "filename": response_name,
                     "status": "error",
                     "message": f"Pipeline exceeded {PIPELINE_TIMEOUT_SEC} seconds; worker is still finishing and GPU capacity remains reserved.",
                 })
@@ -215,18 +216,18 @@ async def run_pipeline(
                 if release_admission:
                     _PIPELINE_ADMISSION.release()
 
-            result["filename"] = file.filename
+            result["filename"] = response_name
             results.append(_sanitize(result))
         except OverflowError as e:
             raise HTTPException(status_code=413, detail=str(e)) from e
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
         except Exception as e:
-            logger.exception(f"[Pipeline] Failed for {file.filename}: {e}")
+            logger.exception("[Pipeline] Failed for image %d: %s", image_index, type(e).__name__)
             results.append({
-                "filename": file.filename,
+                "filename": response_name,
                 "status": "error",
-                "message": str(e),
+                "message": "Image processing failed; check server logs using the request context.",
             })
 
     return results if len(results) > 1 else results[0]

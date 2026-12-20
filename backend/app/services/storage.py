@@ -5,9 +5,9 @@ Supports local filesystem for demo and S3-compatible storage for production.
 import os
 import hashlib
 import shutil
+import uuid
 from pathlib import Path
 from typing import BinaryIO, Optional
-from datetime import datetime, timedelta
 from app.config import settings
 
 
@@ -66,9 +66,10 @@ class StorageService:
         Returns:
             Object key path
         """
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-        safe_filename = "".join(c for c in filename if c.isalnum() or c in "._-")
-        return f"{folder}/{claim_id}/{timestamp}_{safe_filename}"
+        # Source filenames may contain a person's name, phone number, or other
+        # personal data. Keep them out of durable object paths and logs.
+        _ = filename
+        return f"{folder}/{claim_id}/{uuid.uuid4().hex}"
     
     def _get_safe_path(self, object_key: str) -> Path:
         """

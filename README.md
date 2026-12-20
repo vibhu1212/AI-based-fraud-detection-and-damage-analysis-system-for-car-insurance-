@@ -38,6 +38,8 @@ The launchers preserve the selected CPU/CUDA build. CPU inference is the default
 | M6 — Valuation | Decimal arithmetic on a human-supplied, source-linked workshop/OEM quote | No automatic market-price or settlement estimate |
 | M7 — Assessment report | Evidence-grounded deterministic report draft | Human surveyor review is required; no automatic approve/reject decision |
 
+M0 face/plate redaction is not independently validated and must not be treated as a privacy guarantee or compliance control. The development upload flow explains this limitation and requires an authorization acknowledgement. Claim-photo uploads store originals; institutional retention, privacy notice, access, and deletion policies must be approved before live use. See the [DPDP privacy readiness and data-flow audit](docs/system_audit/DPDP_READINESS_2026-12-20.md).
+
 The backend is FastAPI; the frontend is React, TypeScript, and Vite. The full pipeline endpoint is available at `/api/pipeline/run` in development mode. API documentation is served at `http://127.0.0.1:8000/api/docs` while the backend is running.
 
 ## Models

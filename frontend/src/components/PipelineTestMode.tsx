@@ -5,6 +5,7 @@ export interface PipelineResult {
   status: string
   total_time_ms: number
   modules_executed: string[]
+  modules_skipped: string[]
   modules_failed: string[]
   errors: string[]
   quality_gate?: {
@@ -19,6 +20,10 @@ export interface PipelineResult {
     faces_blurred: number
     plates_blurred: number
     damage_aware: boolean
+    face_detector_available?: boolean
+    plate_detector_available?: boolean
+    pii_redaction_status?: string
+    pii_redaction_coverage_verified?: boolean
     redacted_image_b64: string
     status: string
     // IQA fields from validate_photo()
@@ -37,6 +42,8 @@ export interface PipelineResult {
   }
   fraud_analysis?: {
     fraud_score: number
+    fraud_probability?: null
+    score_semantics?: string
     fraud_type: string
     method: string
     evidence_quality: string
@@ -270,6 +277,7 @@ export default function PipelineTestMode() {
   const [result, setResult] = useState<PipelineResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<File | null>(null)
+  const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -281,6 +289,7 @@ export default function PipelineTestMode() {
 
   const handleImageSelect = useCallback((file: File) => {
     setImage(file)
+    setPrivacyAcknowledged(false)
     setError(null)
     setResult(null)
     if (imagePreview) URL.revokeObjectURL(imagePreview)
@@ -295,7 +304,7 @@ export default function PipelineTestMode() {
   }, [handleImageSelect])
 
   const runPipeline = useCallback(async () => {
-    if (!image) return
+    if (!image || !privacyAcknowledged) return
     setIsRunning(true)
     setError(null)
     setResult(null)
@@ -310,7 +319,7 @@ export default function PipelineTestMode() {
     } finally {
       setIsRunning(false)
     }
-  }, [image])
+  }, [image, privacyAcknowledged])
 
   const handleCopy = useCallback(() => {
     if (result) { navigator.clipboard.writeText(JSON.stringify(result, null, 2)); setCopied(true); setTimeout(() => setCopied(false), 2000) }
@@ -321,7 +330,7 @@ export default function PipelineTestMode() {
   return (
     <div className="module-test-panel">
       <div className="page-header">
-        <h2>🚀 Production Pipeline</h2>
+        <h2>🚀 Assessment Pipeline</h2>
         <p>M0→M7 pipeline: Quality gate → Fraud check → Vehicle ID → Part segmentation → Damage analysis → Internal damage depth → Pricing → Report</p>
       </div>
 
@@ -355,14 +364,23 @@ export default function PipelineTestMode() {
           )}
         </div>
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 12, alignItems: 'center' }}>
-          <button className="btn btn-primary" disabled={isRunning || !image}
-            onClick={(e) => { if (isRunning || !image) { e.preventDefault(); return } runPipeline() }}
+          <button className="btn btn-primary" disabled={isRunning || !image || !privacyAcknowledged}
+            onClick={(e) => { if (isRunning || !image || !privacyAcknowledged) { e.preventDefault(); return } runPipeline() }}
             style={{ fontSize: 16, padding: '12px 24px' }}>
             {isRunning ? <><span className="loading-spinner" /> Running Pipeline...</> : <>▶ Run Complete Pipeline (M0→M7)</>}
           </button>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            All modules run sequentially — PII redacted automatically by M0
-          </span>
+        </div>
+        <div style={{ margin: '0 16px 16px', padding: 12, border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, lineHeight: 1.5 }}>
+          <strong>Image privacy notice:</strong> the image may contain identifiable faces, number plates, and EXIF data such as capture time or location. This development route sends it to the configured local backend for assessment and does not save the upload. The browser keeps the preview and returned results in memory until cleared or reloaded. M0 redaction can miss personal data; inspect outputs before sharing. Do not use this route for live claims until institutional privacy, security, and retention arrangements are approved.
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 10, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={privacyAcknowledged}
+              onChange={(event) => setPrivacyAcknowledged(event.target.checked)}
+              aria-label="Confirm authorization to submit this image for local assessment"
+            />
+            <span>I am authorized to submit this image for this local assessment and understand that redaction is not guaranteed.</span>
+          </label>
         </div>
       </div>
 
@@ -407,7 +425,7 @@ export default function PipelineTestMode() {
               <div className="card-header">
                 <h3>🔒 PII-Redacted Image (M0)</h3>
                 <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  Faces & plates automatically blurred — DPDP Act compliant
+                  Redaction is not validated as complete. Review detector status and inspect this image before sharing.
                 </span>
               </div>
               <div style={{ padding: 16 }}>
@@ -417,6 +435,10 @@ export default function PipelineTestMode() {
                   <span>👤 {result.quality_gate?.faces_blurred || 0} faces blurred</span>
                   <span>🚗 {result.quality_gate?.plates_blurred || 0} plates blurred</span>
                   {result.quality_gate?.damage_aware && <span>🩹 Damage-aware masking</span>}
+                </div>
+                <div role="status" style={{ marginTop: 8, fontSize: 12, color: 'var(--warning)' }}>
+                  Privacy status: {result.quality_gate?.pii_redaction_status?.replace(/_/g, ' ') ?? 'not reported'}.
+                  {' '}Coverage is not independently verified; inspect before sharing or retaining.
                 </div>
               </div>
             </div>
@@ -523,23 +545,29 @@ export default function PipelineTestMode() {
               )}
 
               {/* ── M3: Part Segmentation ── */}
-              {result.parts && result.parts.length > 0 && (
-                <ModuleCard icon="🏷️" title="M3 — Part Segmentation" subtitle={`${result.parts.length} parts detected`}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 6 }}>
-                    {result.parts.map((p, i) => (
-                      <div key={i} style={{ fontSize: 12, padding: '4px 8px', background: 'var(--bg-primary)', borderRadius: 4, border: '1px solid var(--border)' }}>
-                        <span style={{ fontWeight: 600 }}>{p.name}</span>
-                        <span style={{ marginLeft: 6, color: 'var(--text-muted)' }}>{(p.confidence * 100).toFixed(0)}%</span>
-                      </div>
-                    ))}
-                  </div>
+              {(result.modules_executed.includes('M3') || result.modules_skipped.includes('M3')) && (
+                <ModuleCard icon="🏷️" title="M3 — Part Segmentation" subtitle={result.modules_skipped.includes('M3') ? 'skipped' : `${result.parts?.length ?? 0} candidate parts`}>
+                  {result.modules_skipped.includes('M3') ? (
+                    <p style={{ margin: 0, fontSize: 12 }}>Car-part analysis was skipped because vehicle classification is unavailable, unsupported, or requires review.</p>
+                  ) : result.parts?.length ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 6 }}>
+                      {result.parts.map((p, i) => (
+                        <div key={i} style={{ fontSize: 12, padding: '4px 8px', background: 'var(--bg-primary)', borderRadius: 4, border: '1px solid var(--border)' }}>
+                          <span style={{ fontWeight: 600 }}>{p.name}</span>
+                          <span style={{ marginLeft: 6, color: 'var(--text-muted)' }}>{(p.confidence * 100).toFixed(0)}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p style={{ margin: 0, fontSize: 12 }}>No candidate parts were returned.</p>}
                 </ModuleCard>
               )}
 
               {/* ── M4: Damage Analysis ── */}
-              {result.damages && result.damages.length > 0 && (
-                <ModuleCard icon="🔬" title="M4 — Damage Detection & Analysis" subtitle={`${result.damages.length} damages · ${result.severity?.total_area_percentage?.toFixed(1) ?? 0}% total area`}>
-                  <div style={{ display: 'grid', gap: 8 }}>
+              {(result.modules_executed.includes('M4') || result.modules_skipped.includes('M4')) && (
+                <ModuleCard icon="🔬" title="M4 — Damage Detection & Analysis" subtitle={result.modules_skipped.includes('M4') ? 'skipped' : `${result.damages?.length ?? 0} candidate damage regions`}>
+                  {result.modules_skipped.includes('M4') ? (
+                    <p style={{ margin: 0, fontSize: 12 }}>Car-damage analysis was skipped because vehicle classification is unavailable, unsupported, or requires review.</p>
+                  ) : result.damages?.length ? <div style={{ display: 'grid', gap: 8 }}>
                     {result.damages.map((dmg, i) => (
                       <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'var(--bg-primary)', borderRadius: 6, border: '1px solid var(--border)', fontSize: 12 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -553,7 +581,7 @@ export default function PipelineTestMode() {
                         </div>
                       </div>
                     ))}
-                  </div>
+                  </div> : <p style={{ margin: 0, fontSize: 12 }}>No candidate damage regions were returned.</p>}
                 </ModuleCard>
               )}
 
@@ -606,6 +634,9 @@ export default function PipelineTestMode() {
               {/* ── M7: AI Report ── */}
               {result.report && (
                 <ModuleCard icon="📝" title="M7 — AI Survey Report" subtitle={`v${result.report.report_version} · ${result.report.generated_at ? new Date(result.report.generated_at).toLocaleString() : ''}`}>
+                  <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--warning)' }}>
+                    AI-generated draft. A human surveyor must review and approve any claim decision.
+                  </p>
                   {/* Decision Banner */}
                   {result.report.decision && (
                     <div style={{
