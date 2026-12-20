@@ -8,6 +8,12 @@ Last updated: 2026-12-20
 - Pre-existing untracked `.sisyphus/handoff.md` also contains OpenRouter and Roboflow credential strings. It was not staged or pushed; `.sisyphus/` is now ignored in `6d5bc14`. Revoke/rotate those credentials as well.
 - GitHub Actions for `bc37254` is running at time of this update. Previous CI for `9de687d` passed; do not mark this update green until the current run completes.
 
+## M0 follow-up verification
+
+- Source review found that PII output metadata always set `ocr_validated=true`, including when PaddleOCR was unavailable and plate checks used detector/character-structure confidence fallback.
+- M0 now reports whether OCR is available and a `plate_validation_mode` describing the actual fallback; regression tests cover both paths (**2 passed**).
+- This corrects reporting semantics only. Face/plate recall, damage overlap behavior, and privacy performance remain unmeasured on labeled data; M0 remains partial.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.

@@ -917,6 +917,10 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
     # Pass original unblurred image to prevent face blurs from breaking OCR on plates!
     result, plates_boxes, plates_blurred, plates_skipped, plates_details = detect_and_blur_plates(result, damage_boxes, original_image=image)
 
+    # Report the validation path accurately. PaddleOCR is optional at runtime,
+    # and the plate validator has a detector/character-structure fallback when
+    # OCR cannot be loaded; callers must not interpret that fallback as OCR.
+    ocr_available = _load_ocr_reader() is not None
     metadata = {
         "faces_detected": len(faces_boxes),
         "plates_detected": len(plates_boxes),
@@ -929,7 +933,11 @@ def redact(image: np.ndarray, enable_damage_awareness: bool = True) -> Tuple[np.
         "plates_boxes": plates_boxes,
         "damage_boxes": damage_boxes,
         "pii_found": len(faces_boxes) > 0 or len(plates_boxes) > 0,
-        "ocr_validated": True,  # Indicates OCR validation was used
+        "ocr_validated": ocr_available,
+        "plate_validation_mode": (
+            "ocr_with_confidence_fallback" if ocr_available
+            else "character_structure_and_detector_confidence"
+        ),
         "damage_aware": enable_damage_awareness and len(damage_boxes) > 0,
         "faces_details": faces_details,
         "plates_details": plates_details,
