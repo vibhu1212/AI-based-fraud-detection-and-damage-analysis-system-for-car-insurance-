@@ -73,6 +73,15 @@ backend/runs/
 backend/storage/m5_outputs/
 backend/weights/
 backend/models/
+!backend/models/
+backend/models/*
+!backend/models/yolo11n_face.pt
+!backend/models/yolo11m_plates.pt
+!backend/models/yolo26n_finetuned.pt
+!backend/models/yolo11l_parts_combined_v3.pt
+!backend/models/cardd_yolo11x_seg.pt
+!backend/models/m4_sixclass_oc017_best.pt
+!backend/models/m4_sixclass_oc017_best.pt.metadata.json
 backend/data/
 backend/output/
 backend/tests/

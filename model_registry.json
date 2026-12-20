@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "generated_from": "local working tree; model provenance and rights are not implied",
+  "external_models": [
+    {
+      "module": "M5",
+      "model_id": "apple/DepthPro-hf",
+      "revision": "de816c8ce7168afcb231f96d501d72b869d0beda",
+      "source_url": "https://huggingface.co/apple/DepthPro-hf",
+      "license_url": "https://huggingface.co/apple/DepthPro-hf/blob/main/LICENSE",
+      "license_status": "institutional_use_review_required",
+      "redistribution_authorized": false,
+      "distribution": "Hugging Face Transformers cache; separate from local checkpoint bundle"
+    }
+  ],
+  "models": [
+    {
+      "module": "M0",
+      "filename": "yolo11n_face.pt",
+      "size_bytes": 5469715,
+      "sha256": "f5b3aaa834fd0acde177a0e84577458baa079d1ae5e9f500a9d03ca7d3a54c81",
+      "required": true,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M0",
+      "filename": "yolo11m_plates.pt",
+      "size_bytes": 40490412,
+      "sha256": "f9f379c4eaac95e6d59646baa5ce77c44b396a0c3a803bc0844117b60c914515",
+      "required": true,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M1",
+      "filename": "efficientnet_b4_fraud.pt",
+      "size_bytes": 211649125,
+      "sha256": "5d78131840e985b6903162b9633b804fee6922f2841e66141a46168fce3a713d",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M2",
+      "filename": "yolo26n_finetuned.pt",
+      "size_bytes": 3214771,
+      "sha256": "fe484c4da60c9712f8db2c064b21f3ed272a42445a4291044735c0dd918d9588",
+      "required": true,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M3",
+      "filename": "yolo11l_parts_combined_v3.pt",
+      "size_bytes": 55872929,
+      "sha256": "f412a8cfb2833a9de52ee6923fa1c080b0fcc3606b53c57eed744d3b4dd66773",
+      "required": true,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M4",
+      "filename": "cardd_yolo11x_seg.pt",
+      "size_bytes": 124885473,
+      "sha256": "ab7d4e440104b8ef529d6fb7a5306ec93d191a97f454b9202dbf9d8eb8b2ab2a",
+      "required": true,
+      "aliases": [
+        "m4_interim_demo_yolo11x_seg.pt"
+      ],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M4",
+      "filename": "m4_sixclass_oc017_best.pt",
+      "size_bytes": 20502244,
+      "sha256": "fae0b777bed5614c32e518c29633917b3f78a4b42856151e5f5e641ea00b0524",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M3",
+      "filename": "yolo11l_parts_combined.pt",
+      "size_bytes": 55850465,
+      "sha256": "f10d6b9bc3dead49463b75bf94d456a23c91c30bc53bb34c64e79a4d8443b5a1",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M3",
+      "filename": "yolo11l_parts_google_video.pt",
+      "size_bytes": 55850465,
+      "sha256": "f10d6b9bc3dead49463b75bf94d456a23c91c30bc53bb34c64e79a4d8443b5a1",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M3",
+      "filename": "yolo11l_parts_surveyor.pt",
+      "size_bytes": 55850465,
+      "sha256": "f10d6b9bc3dead49463b75bf94d456a23c91c30bc53bb34c64e79a4d8443b5a1",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M3",
+      "filename": "yolo26m_parts_seg.pt",
+      "size_bytes": 6558685,
+      "sha256": "f1aa2e7eb9d52306e20abd5567794766b2dad3edbfeb287fc7f35dddb403cd1a",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    },
+    {
+      "module": "M4",
+      "filename": "yolov11n_damage_pretrained.pt",
+      "size_bytes": 5476762,
+      "sha256": "cf3e55e63fd4564f68f78782be4e2608d26054753ba90762ab101dd22cdec962",
+      "required": false,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "unverified",
+      "license_status": "unresolved",
+      "redistribution_authorized": false
+    }
+  ]
+}
