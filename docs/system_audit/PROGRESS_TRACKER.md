@@ -60,7 +60,7 @@ Last updated: 2026-12-20
 
 ## Latest privacy validation (2026-12-20)
 
-- Debug module upload responses/logs no longer contain user-supplied filenames; bundled sample processing returns a generic label. Focused route tests pass, and the full backend suite now passes **216 tests, 34 warnings**.
+- Debug module upload responses/logs no longer contain user-supplied filenames; bundled sample processing returns a generic label. Module-test output now declares upstream dependency scope. Focused route tests pass, and the full backend suite now passes **218 tests, 34 warnings**.
 
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 

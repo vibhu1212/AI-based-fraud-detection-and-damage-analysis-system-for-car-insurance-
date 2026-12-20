@@ -37,6 +37,11 @@ DEFERRED = {"status": "deferred", "message": "Module deferred to later phase (Fr
 
 VALID_MODULES = {"M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"}
 SAMPLE_DIR = Path(__file__).resolve().parents[3] / "datasets" / "QuickShare_2603162320"
+MODULE_TEST_DEPENDENCIES = {
+    "M4": ["M3"],
+    "M5": ["M3", "M4", "M2"],
+    "M7": ["M0", "M1", "M2", "M3", "M4", "M5", "M6"],
+}
 
 
 def _require_development_endpoint() -> None:
@@ -114,6 +119,8 @@ async def process_module(
             "module_id": module_id,
             "filename": f"image_{len(results) + 1}",
             "processing_time_ms": elapsed_ms,
+            "execution_scope": "module_plus_dependencies" if MODULE_TEST_DEPENDENCIES.get(module_id) else "module_only",
+            "dependency_modules": MODULE_TEST_DEPENDENCIES.get(module_id, []),
             "output": _sanitize(output),
         })
 
@@ -196,6 +203,8 @@ async def process_sample(
         "module_id": module_id,
         "filename": "bundled_sample",
         "processing_time_ms": elapsed_ms,
+        "execution_scope": "module_plus_dependencies" if MODULE_TEST_DEPENDENCIES.get(module_id) else "module_only",
+        "dependency_modules": MODULE_TEST_DEPENDENCIES.get(module_id, []),
         "output": _sanitize(output),
     }
 
@@ -691,7 +700,7 @@ def _run_m6(data: bytes) -> dict:
 
 
 def _run_m7(data: bytes) -> dict:
-    """M7 — Report Generation (runs M0→M2→M3→M4→M6 internally for single-image test)."""
+    """M7 module test runs the complete default M0–M7 pipeline for one image."""
     from app.pipeline.orchestrator import PipelineOrchestrator
 
     img = _read_image(data)

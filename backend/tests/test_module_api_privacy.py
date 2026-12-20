@@ -30,4 +30,24 @@ def test_module_upload_uses_anonymous_response_label_and_log(caplog, monkeypatch
     result = asyncio.run(modules.process_module("M2", [_Upload(_jpeg())], model_select=None))
 
     assert result["filename"] == "image_1"
+    assert result["execution_scope"] == "module_only"
+    assert result["dependency_modules"] == []
     assert "customer-name-phone-9876543210.jpg" not in caplog.text
+
+
+def test_module_test_execution_scope_lists_upstream_work():
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
+    assert modules.MODULE_TEST_DEPENDENCIES["M4"] == ["M3"]
+    assert modules.MODULE_TEST_DEPENDENCIES["M5"] == ["M3", "M4", "M2"]
+    assert modules.MODULE_TEST_DEPENDENCIES["M7"] == PipelineOrchestrator.DEFAULT_MODULES[:-1]
+
+
+def test_module_response_identifies_upstream_execution(monkeypatch):
+    monkeypatch.setattr(modules.settings, "DEBUG", True)
+    monkeypatch.setattr(modules, "_dispatch", lambda *_args: {"status": "success"})
+
+    result = asyncio.run(modules.process_module("M4", [_Upload(_jpeg())], model_select=None))
+
+    assert result["execution_scope"] == "module_plus_dependencies"
+    assert result["dependency_modules"] == ["M3"]
