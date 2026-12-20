@@ -20,7 +20,10 @@ def wait_for_health(process: subprocess.Popen[bytes], timeout_seconds: float = 6
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         if process.poll() is not None:
-            raise RuntimeError(f"Backend exited during startup (code {process.returncode})")
+            output, _ = process.communicate()
+            detail = output.decode("utf-8", errors="replace").strip()
+            suffix = f":\n{detail}" if detail else " (no startup output)"
+            raise RuntimeError(f"Backend exited during startup (code {process.returncode}){suffix}")
         try:
             with urllib.request.urlopen(f"{BASE_URL}/health", timeout=2) as response:
                 if response.status == 200:
@@ -47,8 +50,8 @@ def main() -> int:
             "8000",
         ],
         cwd=BACKEND,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
     )
     try:
         wait_for_health(process)
