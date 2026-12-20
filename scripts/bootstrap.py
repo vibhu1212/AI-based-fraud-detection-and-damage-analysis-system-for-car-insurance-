@@ -24,6 +24,16 @@ FRONTEND = ROOT / "frontend"
 
 def run(args: list[str], *, cwd: Path) -> None:
     print("+", " ".join(str(arg) for arg in args), flush=True)
+    # npm is exposed as npm.cmd on Windows. CreateProcess cannot launch a .cmd
+    # file directly, so route that one command through cmd.exe without using a
+    # shell for any other installer subprocess.
+    if os.name == "nt" and args[:2] == ["npm", "ci"]:
+        subprocess.run(
+            [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", "npm ci"],
+            cwd=cwd,
+            check=True,
+        )
+        return
     subprocess.run(args, cwd=cwd, check=True)
 
 
