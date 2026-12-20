@@ -3,6 +3,7 @@
 ## Credential findings
 
 - A root `kaggle.json` containing non-empty Kaggle username/key fields was tracked in Git history and was removed from the current tree in `bc37254`. `/kaggle.json` is now ignored; the developer's local copy is ignored and remains local. Treat the historical credential as exposed and revoke/rotate it in Kaggle. No credential values are recorded here.
+- A pre-existing, untracked local `.sisyphus/handoff.md` contains OpenRouter and Roboflow credential strings. The note was not added or pushed; the `.sisyphus/` directory is now ignored by `6d5bc14`. Since the credentials were present in the shared workspace, revoke/rotate them at their providers. No values are recorded here.
 - `backend/.env` is absent from the current Git index, but `git log --all -- backend/.env` finds three historical revisions.
 - A value in historical commit `dff665b2f1c4` matches the OpenRouter API key format. Treat it as an exposed credential even though no value was printed during the audit. Revoke/rotate it in the OpenRouter account and review usage.
 - The local, ignored `backend/.env` exists and contains a custom-looking OpenRouter value. Its value was not printed or copied into this report. Confirm it is rotated and replace it with a new key only if the application still needs that integration.

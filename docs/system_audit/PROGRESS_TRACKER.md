@@ -5,6 +5,7 @@ Last updated: 2026-12-20
 ## Latest update (2026-12-20, commits `9de687d`–`bc37254`)
 
 - The public README now reflects the tested quick start, model behavior, and known limitations (`9de687d`). The root Kaggle credential file was removed from the current Git tree and added to `.gitignore` (`bc37254`); it remains in historical Git objects. The credential was not printed. Rotate/revoke Kaggle credentials, and rotate/revoke the historical OpenRouter credential already recorded below. No history rewrite was performed.
+- Pre-existing untracked `.sisyphus/handoff.md` also contains OpenRouter and Roboflow credential strings. It was not staged or pushed; `.sisyphus/` is now ignored in `6d5bc14`. Revoke/rotate those credentials as well.
 - GitHub Actions for `bc37254` is running at time of this update. Previous CI for `9de687d` passed; do not mark this update green until the current run completes.
 
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
