@@ -19,6 +19,7 @@ Last updated: 2026-12-20
 - The active M1 service emitted categorical findings including `high_probability_tampering` from uncalibrated ELA/EXIF heuristics. No held-out labeled fraud set or calibrated probability evidence is present.
 - M1 retains the legacy bounded `fraud_score` field for API compatibility but now identifies it as `uncalibrated_review_index`, returns `fraud_probability: null`, and emits the neutral category `manual_review_indicators`.
 - Focused service tests passed (**2 passed**), including invalid empty-image handling. Detection precision/recall, calibration, and cross-device behavior remain unmeasured; M1 is partial pending an adjudicated dataset.
+- M1 renderer now labels the output an uncalibrated review index rather than a fraud percentage/probability. Active EXIF responses contain presence indicators instead of raw capture/device values; targeted privacy/service checks passed (**3 passed**), and the full backend suite passed (**210 passed, 34 warnings**). No accuracy or calibration metrics are claimed.
 
 ## M2 follow-up verification
 
@@ -45,6 +46,7 @@ Last updated: 2026-12-20
 - Removed the unsupported DPDP compliance claim from the frontend. M0 redaction coverage is explicitly unvalidated and user-facing output requires inspection.
 - M0 no longer skips detected faces or validated plates when they overlap damage. Regression tests confirm both detections are blurred. Detector availability and `pii_redaction_coverage_verified=false` are returned; missing detectors produce an incomplete status.
 - Development pipeline logs/responses use generated `image_N` labels instead of source filenames. Persistent claim-photo object keys no longer embed source filenames. The development upload UI now explains potential face/plate/EXIF processing and requires an authorization acknowledgement.
+- PaddleOCR setup respects host cache/home configuration. M1 parses original EXIF in memory but returns only minimized presence indicators; persistent originals may still retain metadata and require an institution-approved retention/access policy.
 - Added `DPDP_READINESS_2026-12-20.md` with source-backed data flow, phased commencement note, implemented safeguards, and institutional blockers. Focused backend checks passed (**10 passed, 1 warning**); the full backend suite passed (**208 passed, 34 warnings**); frontend lint/build passed.
 - No legal compliance claim is made: the Data Fiduciary/purpose/notice/grievance contact, retention and backup deletion schedule, production access/encryption controls, and representative PII recall validation remain open.
 

@@ -13,7 +13,7 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 | Development pipeline `POST /api/pipeline/run` | Available only when backend debug mode is enabled. Reads image bytes for in-memory M0–M7 processing and returns results. The browser retains its preview and results in UI state. The endpoint does not persist the uploaded input. | Images can contain faces, vehicle registration marks, and EXIF fields such as capture time/location. User-supplied filenames are no longer logged or echoed; responses use `image_N`. |
 | Claim photo `POST /api/claims/{claim_id}/photos` | Authenticated customer can upload an original image to configured storage. Metadata, dimensions, size and SHA-256 are saved in the database. Original image is not automatically redacted before storage. | Durable personal data remains until the claim deletion path or an administrator removes it. No retention scheduler, backup expiry, or institution-approved retention schedule was found. |
 | M0 redaction | Face and plate checkpoints are used when available; PaddleOCR is optional and a confidence/character-structure fallback exists. Redaction metadata now exposes detector availability and explicitly states coverage is unvalidated. Detected PII is blurred even when overlapping damage. | False negatives remain possible. Missing detectors yield `incomplete_missing_detector`; model availability is not evidence of complete redaction. Do not use this output as a privacy assurance or share it without inspection. |
-| M1 | Reads original image bytes and EXIF metadata for review indicators. | Metadata may include personal or location information. No calibrated fraud conclusion is produced. Retention and access policy for these indicators still needs institutional definition. |
+| M1 | Reads original image bytes and inspects EXIF in memory for review indicators. The API now returns presence indicators rather than raw EXIF tag values. | The original claim image may still retain EXIF in storage. No calibrated fraud conclusion is produced. Retention and access policy still needs institutional definition. |
 | M7 | The active report service is template-only with its LLM path disabled. | No image is sent to the LLM provider through the active report path. Recheck this before enabling any external model/service. |
 
 ## Implemented safeguards
@@ -24,6 +24,7 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 - The development upload UI explains the local processing path, potential face/plate/EXIF content, in-memory browser state, and redaction limits. Analysis requires an acknowledgement that the submitter is authorized and understands redaction is not guaranteed.
 - Development pipeline logs/responses no longer contain user-supplied filenames. Persistent storage object keys now use random identifiers instead of source filenames.
 - M0 PaddleOCR initialization now respects host-configured home and cache variables instead of overwriting process-wide settings with Linux-only temporary paths.
+- M1 returns derived EXIF presence indicators rather than raw tag values such as timestamps, camera identifiers, and maker notes; software-tag anomaly text no longer echoes the source value. Its score remains an uncalibrated manual-review index.
 - Added regression coverage for overlap masking, missing-detector status, filename minimization and upload route behavior.
 
 ## Blocking institutional work
@@ -39,7 +40,7 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 ## Verification
 
 - `backend/venv/bin/python -m pytest -q tests/test_m0_pii_metadata.py tests/test_storage_privacy.py tests/test_pipeline_api_route.py` from `backend/`: **11 passed, 1 existing warning**.
-- Full backend suite from `backend/`: **209 passed, 34 warnings**.
+- Full backend suite from `backend/`: **210 passed, 34 warnings**.
 - `npm run lint && npm run build` from `frontend/`: passed.
 - A source search of active README/frontend/backend/M0/audit documentation found no remaining DPDP compliance claim.
 - This is an engineering readiness review, not a legal opinion, conformity assessment, or proof of privacy performance.

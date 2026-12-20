@@ -18,7 +18,7 @@ export default function M1FraudRenderer({ out, preview }: M1FraudRendererProps) 
   const factors = (out.decision_factors ?? {}) as Record<string, number | null>
   const modelRuntime = (out.model_runtime ?? {}) as Record<string, unknown>
 
-  const scoreColor = fraudScore < 0.4 ? 'var(--accent-green)' : fraudScore < 0.7 ? 'var(--accent-orange)' : 'var(--accent-red)'
+  const scoreColor = 'var(--accent-cyan)'
   const modelAvailable = Boolean(modelRuntime.model_available)
   const modelLoaded = Boolean(modelRuntime.model_loaded)
   const runtimeMode = modelRuntime.runtime_mode as string | undefined
@@ -70,19 +70,15 @@ export default function M1FraudRenderer({ out, preview }: M1FraudRendererProps) 
             <circle cx="50" cy="50" r="45" fill="none" stroke={scoreColor} strokeWidth="8" strokeDasharray="282.7" strokeDashoffset={282.7 - (282.7 * fraudScore)} style={{ transition: 'stroke-dashoffset 1s ease-out' }} />
           </svg>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: 24, fontWeight: 800, color: scoreColor }}>{(fraudScore * 100).toFixed(0)}%</span>
-            <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Fraud Score</span>
+            <span style={{ fontSize: 24, fontWeight: 800, color: scoreColor }}>{fraudScore.toFixed(2)}</span>
+            <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Review index</span>
           </div>
         </div>
 
         <div style={{ flex: 1 }}>
           <h4 style={{ margin: '0 0 8px 0', fontSize: 18, color: scoreColor }}>{fraudType.replace(/_/g, ' ').toUpperCase()}</h4>
           <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            {fraudScore > 0.7
-              ? 'High probability of digital manipulation detected. Artifact patterns or metadata traces suggest tampering.'
-              : fraudScore > 0.4
-                ? 'Suspicious forensic indicators detected. Manual review recommended.'
-                : 'No strong signs of digital manipulation. Missing metadata alone is treated as weak evidence.'}
+            This uncalibrated index summarizes limited forensic indicators. It is not a fraud probability or a finding that the image was manipulated. A surveyor must review the evidence.
           </p>
           <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-muted)' }}>
             Decision policy: <strong>{decisionPolicy.replace(/_/g, ' ')}</strong>
@@ -104,7 +100,7 @@ export default function M1FraudRenderer({ out, preview }: M1FraudRendererProps) 
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{modelScore == null ? 'N/A' : `${(modelScore * 100).toFixed(0)}%`}</div>
           </div>
           <div style={{ padding: '12px 14px', background: 'var(--surface-sunken)', borderRadius: 8 }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Metadata Risk</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Metadata indicator index</div>
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{(metadataRisk * 100).toFixed(0)}%</div>
           </div>
         </div>
