@@ -27,7 +27,32 @@ router = APIRouter()
 
 # File upload constraints
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+MAX_IMAGE_PIXELS = 40_000_000
 ALLOWED_CONTENT_TYPES = ["image/jpeg", "image/png", "image/jpg"]
+
+
+def _validate_claim_photo(file_content: bytes, content_type: Optional[str]) -> tuple[int, int]:
+    """Validate actual image format and pixel dimensions before persisting evidence."""
+    if not file_content:
+        raise ValueError("Image file is empty")
+    if len(file_content) > MAX_FILE_SIZE:
+        raise OverflowError("Image exceeds the 10 MB limit")
+    if content_type not in ALLOWED_CONTENT_TYPES:
+        raise ValueError("Only JPEG and PNG images are supported")
+    try:
+        with Image.open(io.BytesIO(file_content)) as image:
+            allowed_format = (
+                image.format == "JPEG" and content_type in {"image/jpeg", "image/jpg"}
+            ) or (image.format == "PNG" and content_type == "image/png")
+            if not allowed_format:
+                raise ValueError("Image data does not match the declared content type")
+            width, height = image.size
+            if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+                raise ValueError("Image dimensions are invalid or exceed the configured pixel limit")
+            image.verify()
+    except (Image.UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("Image data is invalid or corrupted") from exc
+    return width, height
 
 
 @router.post("", response_model=ClaimResponse, status_code=status.HTTP_201_CREATED)
@@ -382,26 +407,23 @@ async def upload_photo(
             detail=f"Invalid file type. Allowed types: {', '.join(ALLOWED_CONTENT_TYPES)}"
         )
     
-    # Read file content
-    file_content = await file.read()
-    
-    # Validate file size
+    # Read at most one byte over the limit so an oversized upload cannot be
+    # fully buffered in memory before rejection.
+    file_content = await file.read(MAX_FILE_SIZE + 1)
     if len(file_content) > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"File size exceeds maximum allowed size of {MAX_FILE_SIZE / (1024*1024)}MB"
+            detail="File size exceeds the maximum allowed size of 10 MB"
         )
-    
-    # Get image dimensions
     try:
-        file_content_bytes: bytes = file_content
-        image = Image.open(io.BytesIO(file_content_bytes))
-        width, height = image.size
-    except Exception:
+        width, height = _validate_claim_photo(file_content, file.content_type)
+    except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid image file"
-        )
+            detail=str(exc)
+        ) from exc
+
+    file_content_bytes: bytes = file_content
     
     # Generate object key
     object_key = storage_service.generate_object_key(

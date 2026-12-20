@@ -31,7 +31,7 @@ No model was downloaded. The user permits suitable model downloads if needed; no
 - returns `quality_score: null` until calibration data exists, with a separately named `quality_review_index` explicitly marked uncalibrated;
 - identifies all thresholds as warning-only and unvalidated.
 
-The separate `IQAEngine` legacy methods remain in the repository but are not used by this active `validate_photo` path. Their removal or replacement requires call-site audit first.
+The separate `IQAEngine` legacy methods remain in the repository but are not used by this active `validate_photo` path. Their removal or replacement requires call-site audit first. Persistent claim-photo upload now uses a bounded read and validates actual image format and dimensions before storage.
 
 The active PII path was also updated: faces and validated plates are blurred even when their boxes overlap damage; unavailable face/plate detectors are reflected in an explicit incomplete status; coverage remains `false`/unverified; upload labels and storage keys no longer expose source filenames; and PaddleOCR respects host cache/home configuration. These are safeguards, not proof of redaction completeness. Detection recall has not been measured on labeled faces/plates.
 
@@ -52,7 +52,7 @@ The time reduction is measured on this one local CPU/gallery run and is not a ge
 
 ## 6. Tests
 
-`backend/venv/bin/pytest -q backend/tests/test_app_wiring.py` → **17 passed** (33 existing dependency/deprecation warnings; 4.57 s on that run). Privacy tests cover detector availability, overlap masking, and host cache configuration. The current full backend suite passes **210 tests** with 34 warnings.
+`backend/venv/bin/pytest -q backend/tests/test_app_wiring.py` → **17 passed** (33 existing dependency/deprecation warnings; 4.57 s on that run). Privacy tests cover detector availability, overlap masking, and host cache configuration. Claim upload validation tests cover MIME/format match, byte limit and pixel limit. The current full backend suite passes **214 tests** with 34 warnings.
 
 The baseline full test suite had 116 passed and 4 failures, all asserting superseded M3/M4 taxonomy/checkpoint contracts. Protected modules were not edited. Re-run the full suite at a later integration checkpoint to verify no new regressions.
 
