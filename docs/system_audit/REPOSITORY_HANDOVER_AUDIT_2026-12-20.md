@@ -71,3 +71,11 @@ Sizes are filesystem observations only. Hashes, architecture versions, exact cla
 ## Updated gate decision
 
 **Handover readiness: not established.** Git LFS transfer, Linux CPU bootstrap, service smoke, and prior CI have passed. Outstanding gates include latest CI completion, historical credential rotation, Windows/macOS and GPU validation, M5 cold-cache provisioning/CPU behavior, fuller module and E2E evidence, research archive/cleanup, license/provenance review for upstream components, and release/ownership handover. The working tree remains materially dirty; preserve its uncommitted content while auditing it. No history rewrite has been performed.
+
+## 2026-12-20 cleanup/security follow-up
+
+- Rechecked tracked output/research paths before cleanup. `output/batch_audit/` contains 99 per-image results and a summary referenced by `docs/issue_register.md`, `docs/experiment_inventory.md`, `docs/paper_claims_register.csv`, and paper extracts. Classification: research/evaluation evidence, not runtime; retain until moved to a reviewed research archive because current claims depend on it.
+- The tracked weekly schedule and monthly review presentations are institutional/project records, not runtime. They are candidates for a separate archive, but no archive destination or confirmation of which records must ship has been established. No deletion was made.
+- The M3 generated visualization under `backend/backend/output/m3_test/` is not referenced by runtime imports, but it is visible as a pre-existing deletion in the working tree and may be user-owned work. It was not staged or altered by this pass.
+- Found credential strings in pre-existing untracked `.sisyphus/handoff.md` (OpenRouter and Roboflow). The file was not staged or pushed; `.sisyphus/` is now ignored. Rotate/revoke those credentials. Historical Kaggle and OpenRouter findings are recorded in the security audit; no history rewrite or rotation was performed.
+- Latest CI evidence: run `50649958971` for `bc37254` passed backend, frontend, and LFS jobs. Run `50650142105` for `4eedb4b` had frontend and model jobs passed and backend still in progress at the time of inspection. Later commits triggered new runs; check current HEAD status before marking clean.
