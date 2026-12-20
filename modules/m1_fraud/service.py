@@ -330,7 +330,13 @@ class FraudDetector:
         if used_model_score:
             result["analysis_version"] = "m1-efficientnet-assist-v1"
 
+        # Keep the legacy numeric field for API compatibility, but mark it as
+        # an uncalibrated review index. ELA/EXIF and the optional model have
+        # not been validated well enough to support a fraud probability or a
+        # categorical fraud finding.
         result["fraud_score"] = round(score, 3)
+        result["fraud_probability"] = None
+        result["score_semantics"] = "uncalibrated_review_index"
         result["method"] = method
         result["evidence_quality"] = "limited" if exif_result["signals"]["metadata_stripped"] else "standard"
         result["decision_policy"] = (
@@ -345,12 +351,7 @@ class FraudDetector:
             "metadata_risk": round(metadata_risk, 3),
         }
 
-        if score > 0.7:
-            result["fraud_type"] = "high_probability_tampering"
-        elif score > 0.45 or result["exif_anomalies"]:
-            result["fraud_type"] = "suspicious"
-        else:
-            result["fraud_type"] = "none"
+        result["fraud_type"] = "manual_review_indicators"
 
         logger.info(
             "M1 analysis complete: score=%.3f type=%s method=%s heuristic=%.3f model=%s metadata_risk=%.3f",

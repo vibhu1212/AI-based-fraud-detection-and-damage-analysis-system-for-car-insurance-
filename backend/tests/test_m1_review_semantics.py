@@ -1,0 +1,28 @@
+import numpy as np
+import pytest
+
+from modules.m1_fraud.service import FraudDetector
+
+
+@pytest.fixture(autouse=True)
+def reset_model_cache():
+    FraudDetector.reset_cache()
+    yield
+    FraudDetector.reset_cache()
+
+
+def test_m1_reports_uncalibrated_review_index_not_fraud_probability():
+    detector = FraudDetector()
+    image = np.zeros((128, 192, 3), dtype=np.uint8)
+    result = detector.analyze(image, image_bytes=None)
+
+    assert 0.0 <= result["fraud_score"] <= 1.0
+    assert result["fraud_probability"] is None
+    assert result["score_semantics"] == "uncalibrated_review_index"
+    assert result["fraud_type"] == "manual_review_indicators"
+
+
+def test_m1_rejects_empty_image():
+    detector = FraudDetector()
+    with pytest.raises(ValueError, match="Image is empty"):
+        detector.analyze(np.empty((0, 0, 3), dtype=np.uint8), image_bytes=None)

@@ -10,7 +10,7 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 |---|---|---|---|---|
 | 0 | Repository, architecture, worktree, test and hardware baseline | Repository inspection | Current runtime paths, protected paths, known issues, and measurable baseline recorded | Complete; 116 passed, 4 legacy protected-contract failures |
 | 1 | M0 image quality and PII | Phase 0 complete | Structured accept/warn/recapture/unusable decisions; tested behavior and privacy boundaries | Partial; quality path corrected and OCR availability metadata now truthful (2 focused tests); privacy recall/calibration blocked |
-| 2 | M1 authenticity/fraud screening | M0 gate | Evidence-based risk output with calibrated, non-accusatory decisions | Blocked/partial; service concurrently edited and no labeled fraud set |
+| 2 | M1 authenticity/fraud screening | M0 gate | Evidence-based risk output with calibrated, non-accusatory decisions | Partial; output semantics now neutral and explicitly uncalibrated (2 focused tests); labeled fraud set and performance evaluation blocked |
 | 3 | M2 vehicle category/identity | M1 gate or documented blocker | Unknown/unsupported handling and verified output contract | Partial; classifier fixed, integration/evaluation open |
 | 4 | M3/M4 compatibility only | M2 gate | Adapters and downstream consumers verified without touching protected resources | Read-only contracts documented; full integration pending |
 | 5 | M5 depth/geometric risk | Contract gate | Claims limited to validated measurement capability and uncertainty | Partial; risk semantics corrected, metric ground truth absent |

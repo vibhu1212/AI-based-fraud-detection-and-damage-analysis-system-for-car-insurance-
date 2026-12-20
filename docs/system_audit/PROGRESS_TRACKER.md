@@ -14,6 +14,12 @@ Last updated: 2026-12-20
 - M0 now reports whether OCR is available and a `plate_validation_mode` describing the actual fallback; regression tests cover both paths (**2 passed**).
 - This corrects reporting semantics only. Face/plate recall, damage overlap behavior, and privacy performance remain unmeasured on labeled data; M0 remains partial.
 
+## M1 follow-up verification
+
+- The active M1 service emitted categorical findings including `high_probability_tampering` from uncalibrated ELA/EXIF heuristics. No held-out labeled fraud set or calibrated probability evidence is present.
+- M1 retains the legacy bounded `fraud_score` field for API compatibility but now identifies it as `uncalibrated_review_index`, returns `fraud_probability: null`, and emits the neutral category `manual_review_indicators`.
+- Focused service tests passed (**2 passed**), including invalid empty-image handling. Detection precision/recall, calibration, and cross-device behavior remain unmeasured; M1 is partial pending an adjudicated dataset.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.
