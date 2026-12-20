@@ -46,6 +46,17 @@ class PipelineOrchestrator:
         self._m6_estimator = None
         self._m7_reporter = None
 
+    @staticmethod
+    def _vehicle_allows_car_damage_analysis(vehicle_result: Optional[Dict[str, Any]]) -> Tuple[bool, str]:
+        """Gate car-specific M3/M4 models on a reviewable M2 car result."""
+        if not isinstance(vehicle_result, dict):
+            return False, "Vehicle classification is unavailable."
+        if vehicle_result.get("vehicle_type") != "CAR":
+            return False, "M3/M4 car-specific analysis requires a CAR classification."
+        if vehicle_result.get("needs_review"):
+            return False, "Vehicle classification requires human review."
+        return True, ""
+
     def run(
         self,
         image: np.ndarray,
@@ -215,7 +226,8 @@ class PipelineOrchestrator:
         # ============================================================
         # M3 — Part Segmentation
         # ============================================================
-        if "M3" in modules:
+        m3_allowed, m3_gate_reason = self._vehicle_allows_car_damage_analysis(context.get("m2"))
+        if "M3" in modules and m3_allowed:
             try:
                 logger.info("[Pipeline] Running M3: Part Segmentation")
                 m3_start = time.time()
@@ -236,6 +248,10 @@ class PipelineOrchestrator:
                 result["errors"].append(f"M3: {str(e)}")
                 context["m3"] = {"parts": []}
                 result["parts"] = []
+        elif "M3" in modules:
+            result["modules_skipped"].append("M3")
+            context["m3"] = {"parts": [], "status": "skipped", "reason": m3_gate_reason}
+            result["parts"] = []
         else:
             result["modules_skipped"].append("M3")
             context["m3"] = {"parts": []}
@@ -243,7 +259,8 @@ class PipelineOrchestrator:
         # ============================================================
         # M4 — Damage Detection + Classification + Severity (ENHANCED)
         # ============================================================
-        if "M4" in modules:
+        m4_allowed, m4_gate_reason = self._vehicle_allows_car_damage_analysis(context.get("m2"))
+        if "M4" in modules and m4_allowed:
             try:
                 logger.info("[Pipeline] Running M4: Enhanced Damage Analysis")
                 m4_start = time.time()
@@ -308,6 +325,11 @@ class PipelineOrchestrator:
                 context["m4"] = {"damages": [], "severity": {}}
                 result["damages"] = []
                 result["severity"] = {}
+        elif "M4" in modules:
+            result["modules_skipped"].append("M4")
+            context["m4"] = {"damages": [], "severity": {}, "status": "skipped", "reason": m4_gate_reason}
+            result["damages"] = []
+            result["severity"] = {}
         else:
             result["modules_skipped"].append("M4")
             context["m4"] = {"damages": [], "severity": {}}
@@ -375,21 +397,21 @@ class PipelineOrchestrator:
                 severity = context.get("m4", {}).get("severity", {})
                 m5_data = context.get("m5", {})
 
-                if "M4" not in result["modules_executed"]:
-                    cost_result = {
-                        "status": "unavailable",
-                        "estimate_status": "unavailable",
-                        "claim_settlement_ready": False,
-                        "total_cost": None,
-                        "reason": "M4 damage evidence is unavailable; no valuation was produced.",
-                    }
-                elif vehicle_type == "UNKNOWN" or vehicle_result.get("needs_review"):
+                if vehicle_type == "UNKNOWN" or vehicle_result.get("needs_review"):
                     cost_result = {
                         "status": "unavailable",
                         "estimate_status": "unavailable",
                         "claim_settlement_ready": False,
                         "total_cost": None,
                         "reason": "Vehicle classification requires review; no vehicle-specific estimate was produced.",
+                    }
+                elif "M4" not in result["modules_executed"]:
+                    cost_result = {
+                        "status": "unavailable",
+                        "estimate_status": "unavailable",
+                        "claim_settlement_ready": False,
+                        "total_cost": None,
+                        "reason": "M4 damage evidence is unavailable; no valuation was produced.",
                     }
                 else:
                     cost_result = estimator.estimate_with_severity(

@@ -20,6 +20,13 @@ Last updated: 2026-12-20
 - M1 retains the legacy bounded `fraud_score` field for API compatibility but now identifies it as `uncalibrated_review_index`, returns `fraud_probability: null`, and emits the neutral category `manual_review_indicators`.
 - Focused service tests passed (**2 passed**), including invalid empty-image handling. Detection precision/recall, calibration, and cross-device behavior remain unmeasured; M1 is partial pending an adjudicated dataset.
 
+## M2 follow-up verification
+
+- Rechecked M2 class mapping and current orchestration. Model-unavailable/error paths already produce `UNKNOWN`; low-confidence results set `needs_review`.
+- Added a pipeline gate that skips car-specific M3/M4 when M2 is missing, unknown, non-car, or requires review; M6 already withholds valuation when M2 requires review or M4 is unavailable.
+- M2 classifier, gate, and app-wiring tests passed (**26 passed**). The full backend suite initially exposed a misleading M6 reason when both M2 review and M4 skip applied; guard ordering was corrected and the final suite passed (**203 passed, 34 warnings**).
+- This is contract/guardrail verification, not classification accuracy. No independently labeled M2 dataset was found.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.
