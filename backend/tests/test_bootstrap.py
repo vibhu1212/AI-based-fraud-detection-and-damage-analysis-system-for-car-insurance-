@@ -38,10 +38,11 @@ def test_cuda_is_rejected_on_unsupported_operating_system():
 
 
 def test_windows_npm_ci_uses_cmd_shell():
+    cwd = Path("frontend")
     with patch.object(bootstrap.os, "name", "nt"), patch.object(
         bootstrap.subprocess, "run"
     ) as run:
-        bootstrap.run(["npm", "ci"], cwd=Path("frontend"))
+        bootstrap.run(["npm", "ci"], cwd=cwd)
 
     command = run.call_args.args[0]
     assert command == [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", "npm ci"]
@@ -49,9 +50,10 @@ def test_windows_npm_ci_uses_cmd_shell():
 
 
 def test_non_windows_npm_ci_runs_without_shell():
+    cwd = Path("frontend")
     with patch.object(bootstrap.os, "name", "posix"), patch.object(
         bootstrap.subprocess, "run"
     ) as run:
-        bootstrap.run(["npm", "ci"], cwd=Path("frontend"))
+        bootstrap.run(["npm", "ci"], cwd=cwd)
 
-    run.assert_called_once_with(["npm", "ci"], cwd=Path("frontend"), check=True)
+    run.assert_called_once_with(["npm", "ci"], cwd=cwd, check=True)
