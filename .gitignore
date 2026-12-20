@@ -22,6 +22,8 @@ backend/venv_m4/
 .env
 .env.*
 /kaggle.json
+# Local agent handoff notes may contain credentials; keep them out of Git.
+/.sisyphus/
 !.env.example
 # Model weights (download separately)
 *.pt
