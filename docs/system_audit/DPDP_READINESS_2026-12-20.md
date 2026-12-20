@@ -23,6 +23,7 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 - M0 outputs per-detector availability, an incomplete/unvalidated status, and `pii_redaction_coverage_verified: false`.
 - The development upload UI explains the local processing path, potential face/plate/EXIF content, in-memory browser state, and redaction limits. Analysis requires an acknowledgement that the submitter is authorized and understands redaction is not guaranteed.
 - Development pipeline logs/responses no longer contain user-supplied filenames. Persistent storage object keys now use random identifiers instead of source filenames.
+- M0 PaddleOCR initialization now respects host-configured home and cache variables instead of overwriting process-wide settings with Linux-only temporary paths.
 - Added regression coverage for overlap masking, missing-detector status, filename minimization and upload route behavior.
 
 ## Blocking institutional work
@@ -37,8 +38,8 @@ The Digital Personal Data Protection Act, 2023 and the Digital Personal Data Pro
 
 ## Verification
 
-- `backend/venv/bin/python -m pytest -q tests/test_m0_pii_metadata.py tests/test_storage_privacy.py tests/test_pipeline_api_route.py` from `backend/`: **10 passed, 1 existing warning**.
-- Full backend suite from `backend/`: **208 passed, 34 warnings**.
+- `backend/venv/bin/python -m pytest -q tests/test_m0_pii_metadata.py tests/test_storage_privacy.py tests/test_pipeline_api_route.py` from `backend/`: **11 passed, 1 existing warning**.
+- Full backend suite from `backend/`: **209 passed, 34 warnings**.
 - `npm run lint && npm run build` from `frontend/`: passed.
 - A source search of active README/frontend/backend/M0/audit documentation found no remaining DPDP compliance claim.
 - This is an engineering readiness review, not a legal opinion, conformity assessment, or proof of privacy performance.
