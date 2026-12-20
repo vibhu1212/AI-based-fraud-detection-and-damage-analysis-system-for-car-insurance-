@@ -62,6 +62,12 @@ Last updated: 2026-12-20
 
 - Debug module upload responses/logs no longer contain user-supplied filenames; bundled sample processing returns a generic label. Module-test output now declares upstream dependency scope. Focused route tests pass, and the full backend suite now passes **218 tests, 34 warnings**.
 
+## Latest model/install verification (2026-12-20)
+
+- A clean shallow clone of `38cb239` fetched all five required Git LFS payloads (~219 MiB). Normal model setup verified their registry hashes and materialized the M4 compatibility alias; a follow-up audit passed.
+- Removed the unused tracked pnpm lockfile. Bootstrap and CI use npm and `package-lock.json`.
+- This check verifies model delivery on Linux, not a full dependency bootstrap. Existing full Linux install evidence remains documented; Windows/macOS are not tested.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.

@@ -44,11 +44,13 @@ The backend is FastAPI; the frontend is React, TypeScript, and Vite. The full pi
 
 ## Models
 
-[`model_registry.json`](model_registry.json) records model paths, sizes, SHA-256 checksums, runtime metadata, and distribution notes. Required weights are stored with Git LFS. A normal clone with Git LFS installed fetches the payloads automatically. Verify them with:
+[`model_registry.json`](model_registry.json) records model paths, sizes, SHA-256 checksums, runtime metadata, and distribution notes. Required weights are stored with Git LFS. A normal clone with Git LFS installed fetches the payloads automatically. Run model setup once to verify the weights and create the M4 compatibility alias:
 
 ```bash
-python scripts/setup_models.py --audit-only
+python scripts/setup_models.py
 ```
+
+After model setup, `python scripts/setup_models.py --audit-only` performs a read-only checksum audit.
 
 For approved offline transfer, place registered model filenames at the ZIP root and install them with:
 
