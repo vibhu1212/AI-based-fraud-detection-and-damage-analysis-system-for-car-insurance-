@@ -22,7 +22,7 @@ No independently labeled genuine/manipulated image set was identified. Precision
 
 - backend/venv/bin/python -m pytest -q tests/test_m1_exif_privacy.py tests/test_m1_review_semantics.py: **3 passed**.
 - Frontend lint and production build passed after renderer changes.
-- Full backend suite: **214 passed, 34 warnings** after claim-photo upload hardening.
+- Full backend suite: **215 passed, 34 warnings** after claim-photo upload and storage-access hardening.
 
 ## Remaining work
 

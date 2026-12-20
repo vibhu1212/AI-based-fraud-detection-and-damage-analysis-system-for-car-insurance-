@@ -52,7 +52,7 @@ The time reduction is measured on this one local CPU/gallery run and is not a ge
 
 ## 6. Tests
 
-`backend/venv/bin/pytest -q backend/tests/test_app_wiring.py` → **17 passed** (33 existing dependency/deprecation warnings; 4.57 s on that run). Privacy tests cover detector availability, overlap masking, and host cache configuration. Claim upload validation tests cover MIME/format match, byte limit and pixel limit. The current full backend suite passes **214 tests** with 34 warnings.
+`backend/venv/bin/pytest -q backend/tests/test_app_wiring.py` → **17 passed** (33 existing dependency/deprecation warnings; 4.57 s on that run). Privacy tests cover detector availability, overlap masking, and host cache configuration. Claim upload validation tests cover MIME/format match, byte limit and pixel limit. The current full backend suite passes **215 tests** with 34 warnings.
 
 The baseline full test suite had 116 passed and 4 failures, all asserting superseded M3/M4 taxonomy/checkpoint contracts. Protected modules were not edited. Re-run the full suite at a later integration checkpoint to verify no new regressions.
 

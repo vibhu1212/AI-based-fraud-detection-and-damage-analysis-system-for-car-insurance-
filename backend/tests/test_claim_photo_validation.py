@@ -1,9 +1,12 @@
 import io
 
 import pytest
+from fastapi import HTTPException
 from PIL import Image
 
 from app.api import claims
+from app.api import storage
+from app.models.enums import UserRole
 
 
 def _image_bytes(format_name: str = "JPEG", size: tuple[int, int] = (24, 16)) -> bytes:
@@ -31,3 +34,16 @@ def test_claim_photo_rejects_excessive_pixel_dimensions(monkeypatch):
     monkeypatch.setattr(claims, "MAX_IMAGE_PIXELS", 100)
     with pytest.raises(ValueError, match="configured pixel limit"):
         claims._validate_claim_photo(_image_bytes(size=(20, 20)), "image/jpeg")
+
+
+def test_storage_access_is_limited_to_customer_owned_claims():
+    owner = type("UserStub", (), {"id": "customer-1", "role": UserRole.CUSTOMER})()
+    other = type("UserStub", (), {"id": "customer-2", "role": UserRole.CUSTOMER})()
+    surveyor = type("UserStub", (), {"id": "surveyor-1", "role": UserRole.SURVEYOR})()
+    claim = type("ClaimStub", (), {"customer_id": "customer-1"})()
+
+    storage._authorize_claim_file_access(owner, claim)
+    storage._authorize_claim_file_access(surveyor, claim)
+    with pytest.raises(HTTPException) as error:
+        storage._authorize_claim_file_access(other, claim)
+    assert getattr(error.value, "status_code", None) == 403
