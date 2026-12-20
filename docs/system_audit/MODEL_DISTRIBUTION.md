@@ -1,6 +1,6 @@
 # Model Registry and Distribution Status
 
-The current registry is [`../../model_registry.json`](../../model_registry.json). It records 12 model files found in the working tree, their byte sizes and SHA-256 digests. The entries are an inventory, not a statement that the weights are approved for redistribution. Provenance, license, ownership, and redistribution authorization are unresolved for every listed asset.
+The current registry is [`../../model_registry.json`](../../model_registry.json). It records 12 model files found in the working tree, their byte sizes and SHA-256 digests, and available checkpoint metadata. An inventory or training record is not approval to redistribute a weight. Each entry keeps `redistribution_authorized: false` until the required rights are evidenced.
 
 ## Verify installed files
 
@@ -67,6 +67,22 @@ Downloads currently use a temporary `.part` file and validate the final SHA-256 
 M5 uses the Hugging Face repository [`apple/DepthPro-hf`](https://huggingface.co/apple/DepthPro-hf), pinned in code and the registry to revision `de816c8ce7168afcb231f96d501d72b869d0beda`. The model is loaded through the Transformers cache; it is not present in the local offline ZIP registry. A GPU offline smoke test against the pinned, locally cached revision loaded successfully and returned an inference result. This confirms only the current machine's cached copy, not fresh-machine provisioning.
 
 The model card identifies the Apple AMLR license. The [model license](https://huggingface.co/apple/DepthPro-hf/blob/main/LICENSE) must be reviewed by TIH-IoT/IIT Bombay for the intended insurance assessment use, redistribution, and institutional deployment. The registry therefore marks this asset `institutional_use_review_required` and `redistribution_authorized: false`; do not package or redistribute it until the institution confirms the applicable terms. If the intended use is outside those terms, replace it with a properly licensed model and revalidate M5 before release.
+
+## YOLO model and project license findings
+
+The five required YOLO checkpoints embed `AGPL-3.0` in their checkpoint metadata. The official [Ultralytics licensing page](https://www.ultralytics.com/license) says trained/fine-tuned YOLO models are covered by AGPL-3.0 by default and describes an Enterprise license route for uses that do not meet its AGPL conditions. This project has no root `LICENSE` file, and its Ultralytics-related training data sources do not yet have a complete, repository-backed redistribution record. The repo is public, but that alone does not establish the project's license or satisfy source/data obligations. TIH-IoT/IIT Bombay must determine the applicable project license and confirm that all model/data rights permit the intended handover. No legal conclusion is made here.
+
+Checkpoint-specific evidence and gaps recorded in the registry:
+
+- **M0 face detector:** checkpoint metadata records YOLO11n, a Kaggle working-directory dataset path, 225 epochs, and seed 42; the dataset identity/license and model owner are absent.
+- **M0 plate detector:** metadata records YOLO11m and a temporary `/tmp/plate_yolo/data.yaml` path; source dataset and rights evidence are absent.
+- **M2 classifier:** metadata records YOLO26n classification trained against `vehicle_classification_cls_v2`; dataset provenance and rights are not documented.
+- **M3 segmentation:** the training script and run metadata record YOLO11l-seg v3 and the `m3_roboflow` prepared set. The training sources include multiple Roboflow exports and labeled-garage data; all source terms and fresh-clone availability still need review.
+- **M4 interim checkpoint:** M4 reports identify the CarDD-derived third-party checkpoint and record a 2026-12-06 owner attestation that licensing is cleared. The underlying written permission is not in the repository; the checkpoint metadata also carries AGPL-3.0. The [official CarDD license](https://cardd-ustc.github.io/docs/CarDD_license.pdf) requires prior consent for research use, prior approval for commercial use, and prior authorization to distribute dataset contents. A derived weight is not automatically the dataset itself, but its redistribution rights need written confirmation. Keep its distribution disabled until the attestation/proof and institutional project-license decision are reviewed.
+
+The current repository has no root `LICENSE` file. This is a release blocker for deciding how the source and YOLO-derived weights are handed over. The official [Ultralytics license](https://www.ultralytics.com/license) describes AGPL-3.0 and Enterprise alternatives; the project owner and TIH-IoT/IIT Bombay should document the applicable route before the model payloads are published.
+
+The Ultralytics checkpoint metadata also reports training versions, base checkpoint names, task/classes, and some training settings. These fields are recorded as observed artifacts, not independently verified provenance. Runtime version currently detected is Ultralytics 8.4.14; training versions differ by checkpoint.
 
 ## Model inventory caveats
 

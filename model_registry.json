@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "local working tree; model provenance and rights are not implied",
+  "generated_from": "local working tree; observed checkpoint metadata is recorded, but provenance and rights require documentary confirmation",
   "external_models": [
     {
       "module": "M5",
@@ -22,9 +22,34 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "unverified",
-      "license_status": "unresolved",
-      "redistribution_authorized": false
+      "provenance": "Checkpoint metadata records a Kaggle working-path dataset and YOLO11n base; dataset identity, source license, and owner are not established in this repository.",
+      "license_status": "AGPL-3.0 checkpoint notice; project and dataset compatibility review required",
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo11n_face.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      },
+      "architecture": "Ultralytics YOLO11n",
+      "task": "detect",
+      "class_names": [
+        "face"
+      ],
+      "training_framework_version": "8.3.61",
+      "training_date": "2025-01-16",
+      "training_config": {
+        "base_checkpoint": "yolo11n.pt",
+        "dataset_path_recorded": "/kaggle/working/yolo_dataset/dataset.yaml",
+        "image_size": 640,
+        "epochs": 225,
+        "seed": 42
+      },
+      "inference_config": {
+        "default_image_size": 640,
+        "confidence_threshold": 0.2
+      }
     },
     {
       "module": "M0",
@@ -34,9 +59,37 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "unverified",
-      "license_status": "unresolved",
-      "redistribution_authorized": false
+      "provenance": "Checkpoint metadata records a temporary /tmp training dataset path; dataset identity, source license, and owner are not established in this repository.",
+      "license_status": "AGPL-3.0 checkpoint notice; project and dataset compatibility review required",
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo11m_plates.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      },
+      "architecture": "Ultralytics YOLO11m",
+      "task": "detect",
+      "class_names": [
+        "license_plate"
+      ],
+      "training_framework_version": "8.4.22",
+      "training_date": "2026-03-16",
+      "training_config": {
+        "base_checkpoint": "models/yolo11m.pt",
+        "dataset_path_recorded": "/tmp/plate_yolo/data.yaml",
+        "image_size": 640,
+        "epochs": 40,
+        "seed": 0
+      },
+      "inference_config": {
+        "image_sizes": [
+          640,
+          1280
+        ],
+        "confidence_threshold": 0.08
+      }
     },
     {
       "module": "M1",
@@ -48,7 +101,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/efficientnet_b4_fraud.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     },
     {
       "module": "M2",
@@ -58,9 +118,38 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "unverified",
-      "license_status": "unresolved",
-      "redistribution_authorized": false
+      "provenance": "Checkpoint metadata records a prepared vehicle classification dataset and YOLO26n base; dataset manifest and redistribution terms were not located in the repository.",
+      "license_status": "AGPL-3.0 checkpoint notice; project and dataset compatibility review required",
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo26n_finetuned.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      },
+      "architecture": "Ultralytics YOLO26n classification",
+      "task": "classify",
+      "class_names": [
+        "bus",
+        "car",
+        "motorbike",
+        "threewheel",
+        "truck",
+        "van"
+      ],
+      "training_framework_version": "8.4.53",
+      "training_date": "2026-05-25",
+      "training_config": {
+        "base_checkpoint": "models/yolo26n_vehicle_classifier.pt",
+        "dataset_path_recorded": "datasets/prepared/vehicle_classification_cls_v2",
+        "image_size": 224,
+        "epochs": 30,
+        "seed": 0
+      },
+      "inference_config": {
+        "image_size": 224
+      }
     },
     {
       "module": "M3",
@@ -70,9 +159,76 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "unverified",
-      "license_status": "unresolved",
-      "redistribution_authorized": false
+      "provenance": "Training script, run args, and dataset manifest identify the M3 v3 training lineage. The prepared dataset combines six Roboflow projects and labeled_garage; per-source redistribution terms need review.",
+      "license_status": "AGPL-3.0 checkpoint notice; project and source-dataset compatibility review required",
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo11l_parts_combined_v3.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      },
+      "architecture": "Ultralytics YOLO11l-seg",
+      "task": "segment",
+      "class_names": [
+        "AC Condenser",
+        "Alloy Wheel",
+        "B-Pillar - Between doors",
+        "CV Axle Joint",
+        "Catalytic Converter",
+        "Cooling Fan Assembly",
+        "Dashboard Airbag",
+        "Door Handle",
+        "Engine Mounts",
+        "Exhaust Muffler",
+        "Front Bumper Cover",
+        "Front Control Arm",
+        "Front Door",
+        "Front Fender",
+        "Front Grille",
+        "Headlight Assembly",
+        "Hood -Bonnet",
+        "Oil Pan Sump",
+        "Plug in Hybrid Electric Vehicle",
+        "Quarter Panel - Rear Side",
+        "Radiator",
+        "Radiator fan",
+        "Rear Bumper Cover",
+        "Rear Door",
+        "Rocker Panel Running Board",
+        "Shock Absorber Strut",
+        "Side View Mirror",
+        "Steering Wheel Airbag",
+        "Tailgate Boot Lid",
+        "Taillight Assembly",
+        "Ultrasonic Parking Sensors",
+        "Warning Triangle Holder",
+        "Weather Stripping",
+        "Window Glass- Side",
+        "Windshield"
+      ],
+      "training_framework_version": "8.4.53",
+      "training_date": "2026-10-08",
+      "training_config": {
+        "script": "backend/scripts/train_m3_v3.py",
+        "base_checkpoint": "yolo11l-seg.pt",
+        "dataset_path": "backend/datasets/prepared/m3_roboflow",
+        "image_size": 640,
+        "epochs": 80,
+        "seed": 42,
+        "train_images": 3848,
+        "val_images": 963,
+        "test_images": 1205
+      },
+      "inference_config": {
+        "image_sizes": [
+          640,
+          832
+        ],
+        "confidence_threshold": 0.18,
+        "iou": 0.45
+      }
     },
     {
       "module": "M4",
@@ -84,9 +240,40 @@
         "m4_interim_demo_yolo11x_seg.pt"
       ],
       "download_url": null,
-      "provenance": "unverified",
-      "license_status": "unresolved",
-      "redistribution_authorized": false
+      "provenance": "M4 reports identify this as a third-party CarDD-trained checkpoint by Harpreet Sahota. Repository records an owner license attestation dated 2026-12-06, but the written license evidence is not in the repository.",
+      "license_status": "AGPL-3.0 checkpoint notice; owner attestation recorded; written CarDD/model permission and institutional project-license review required",
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/cardd_yolo11x_seg.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      },
+      "architecture": "Ultralytics YOLO11x-seg",
+      "task": "segment",
+      "class_names": [
+        "crack",
+        "dent",
+        "glass shatter",
+        "lamp broken",
+        "scratch",
+        "tire flat"
+      ],
+      "training_framework_version": "8.3.162",
+      "training_date": "2025-07-09",
+      "training_config": {
+        "base_checkpoint": "yolo11x-seg.pt",
+        "dataset_path_recorded": "/tmp/car_dd_yolo/dataset.yaml",
+        "image_size": 1280,
+        "epochs": 300,
+        "seed": 51
+      },
+      "inference_config": {
+        "application_image_size": 640,
+        "confidence_threshold": 0.15,
+        "iou": 0.45
+      }
     },
     {
       "module": "M4",
@@ -98,7 +285,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/m4_sixclass_oc017_best.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     },
     {
       "module": "M3",
@@ -110,7 +304,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo11l_parts_combined.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     },
     {
       "module": "M3",
@@ -122,7 +323,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo11l_parts_google_video.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     },
     {
       "module": "M3",
@@ -134,7 +342,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo11l_parts_surveyor.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     },
     {
       "module": "M3",
@@ -146,7 +361,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolo26m_parts_seg.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     },
     {
       "module": "M4",
@@ -158,7 +380,14 @@
       "download_url": null,
       "provenance": "unverified",
       "license_status": "unresolved",
-      "redistribution_authorized": false
+      "redistribution_authorized": false,
+      "expected_path": "backend/models/yolov11n_damage_pretrained.pt",
+      "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
     }
   ]
 }
