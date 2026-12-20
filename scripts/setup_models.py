@@ -178,12 +178,16 @@ def main() -> int:
     for model in models:
         path = ROOT / "backend" / "models" / model["filename"]
         ok, status = valid_model(path, model)
-        print(f"{'OK' if ok else 'MISSING/INVALID'} {model['module']:>3} {model['filename']}: {status}")
+        label = "OK" if ok else "MISSING/INVALID" if model["required"] else "OPTIONAL"
+        detail = status if ok or model["required"] else f"not installed ({status})"
+        print(f"{label} {model['module']:>3} {model['filename']}: {detail}")
         if model["required"] and not ok:
             missing.append(model["filename"])
         for alias_name in model.get("aliases", []):
             alias_ok, alias_status = valid_model(path.parent / alias_name, model)
-            print(f"{'OK' if alias_ok else 'MISSING/INVALID'} {model['module']:>3} alias {alias_name}: {alias_status}")
+            alias_label = "OK" if alias_ok else "MISSING/INVALID" if model["required"] else "OPTIONAL"
+            alias_detail = alias_status if alias_ok or model["required"] else f"not installed ({alias_status})"
+            print(f"{alias_label} {model['module']:>3} alias {alias_name}: {alias_detail}")
             if model["required"] and not alias_ok:
                 missing.append(alias_name)
     if errors:
