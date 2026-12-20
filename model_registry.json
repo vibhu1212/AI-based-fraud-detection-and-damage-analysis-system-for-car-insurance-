@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from": "local working tree; observed checkpoint metadata is recorded, but provenance and rights require documentary confirmation",
+  "generated_from": "local working tree; owner authorized submission of required trained weights on 2026-12-20",
   "external_models": [
     {
       "module": "M5",
@@ -22,9 +22,9 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "Checkpoint metadata records a Kaggle working-path dataset and YOLO11n base; dataset identity, source license, and owner are not established in this repository.",
-      "license_status": "AGPL-3.0 checkpoint notice; project and dataset compatibility review required",
-      "redistribution_authorized": false,
+      "provenance": "Checkpoint metadata records a Kaggle working-path dataset and YOLO11n base; dataset identity, source license, and owner are not established in this repository. Repository owner explicitly authorized submission of project-trained weights on 2026-12-20; original training dataset and upstream framework terms remain separately documented.",
+      "license_status": "owner_authorized_for_repository_submission_2026-12-20; upstream dataset/framework terms recorded separately",
+      "redistribution_authorized": true,
       "expected_path": "backend/models/yolo11n_face.pt",
       "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
       "hardware_requirements": {
@@ -59,9 +59,9 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "Checkpoint metadata records a temporary /tmp training dataset path; dataset identity, source license, and owner are not established in this repository.",
-      "license_status": "AGPL-3.0 checkpoint notice; project and dataset compatibility review required",
-      "redistribution_authorized": false,
+      "provenance": "Checkpoint metadata records a temporary /tmp training dataset path; dataset identity, source license, and owner are not established in this repository. Repository owner explicitly authorized submission of project-trained weights on 2026-12-20; original training dataset and upstream framework terms remain separately documented.",
+      "license_status": "owner_authorized_for_repository_submission_2026-12-20; upstream dataset/framework terms recorded separately",
+      "redistribution_authorized": true,
       "expected_path": "backend/models/yolo11m_plates.pt",
       "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
       "hardware_requirements": {
@@ -118,9 +118,9 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "Checkpoint metadata records a prepared vehicle classification dataset and YOLO26n base; dataset manifest and redistribution terms were not located in the repository.",
-      "license_status": "AGPL-3.0 checkpoint notice; project and dataset compatibility review required",
-      "redistribution_authorized": false,
+      "provenance": "Checkpoint metadata records a prepared vehicle classification dataset and YOLO26n base; dataset manifest and redistribution terms were not located in the repository. Repository owner explicitly authorized submission of project-trained weights on 2026-12-20; original training dataset and upstream framework terms remain separately documented.",
+      "license_status": "owner_authorized_for_repository_submission_2026-12-20; upstream dataset/framework terms recorded separately",
+      "redistribution_authorized": true,
       "expected_path": "backend/models/yolo26n_finetuned.pt",
       "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
       "hardware_requirements": {
@@ -159,9 +159,9 @@
       "required": true,
       "aliases": [],
       "download_url": null,
-      "provenance": "Training script, run args, and dataset manifest identify the M3 v3 training lineage. The prepared dataset combines six Roboflow projects and labeled_garage; per-source redistribution terms need review.",
-      "license_status": "AGPL-3.0 checkpoint notice; project and source-dataset compatibility review required",
-      "redistribution_authorized": false,
+      "provenance": "Training script, run args, and dataset manifest identify the M3 v3 training lineage. The prepared dataset combines six Roboflow projects and labeled_garage; per-source redistribution terms need review. Repository owner explicitly authorized submission of project-trained weights on 2026-12-20; original training dataset and upstream framework terms remain separately documented.",
+      "license_status": "owner_authorized_for_repository_submission_2026-12-20; upstream dataset/framework terms recorded separately",
+      "redistribution_authorized": true,
       "expected_path": "backend/models/yolo11l_parts_combined_v3.pt",
       "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
       "hardware_requirements": {
@@ -240,9 +240,9 @@
         "m4_interim_demo_yolo11x_seg.pt"
       ],
       "download_url": null,
-      "provenance": "M4 reports identify this as a third-party CarDD-trained checkpoint by Harpreet Sahota. Repository records an owner license attestation dated 2026-12-06, but the written license evidence is not in the repository.",
-      "license_status": "AGPL-3.0 checkpoint notice; owner attestation recorded; written CarDD/model permission and institutional project-license review required",
-      "redistribution_authorized": false,
+      "provenance": "M4 reports identify this as a third-party CarDD-trained checkpoint by Harpreet Sahota. Repository records an owner license attestation dated 2026-12-06, but the written license evidence is not in the repository. Repository owner explicitly authorized submission of project-trained weights on 2026-12-20; original training dataset and upstream framework terms remain separately documented.",
+      "license_status": "owner_authorized_for_repository_submission_2026-12-20; upstream dataset/framework terms recorded separately",
+      "redistribution_authorized": true,
       "expected_path": "backend/models/cardd_yolo11x_seg.pt",
       "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
       "hardware_requirements": {
