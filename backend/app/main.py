@@ -88,16 +88,16 @@ async def startup_event():
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         force=True
     )
-    print(f"🚀 {settings.APP_NAME} v{settings.APP_VERSION} starting...")
-    print(f"📍 Environment: {'Development' if settings.DEBUG else 'Production'}")
-    print(f"🔒 P0 Master Locks: ENFORCED")
-    print(f"✅ AI Drafts, Human Approves: ACTIVE")
+    print(f"{settings.APP_NAME} v{settings.APP_VERSION} starting...")
+    print(f"Environment: {'Development' if settings.DEBUG else 'Production'}")
+    print("P0 Master Locks: ENFORCED")
+    print("AI Drafts, Human Approves: ACTIVE")
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Application shutdown tasks."""
-    print(f"👋 {settings.APP_NAME} shutting down...")
+    print(f"{settings.APP_NAME} shutting down...")
 
 
 if __name__ == "__main__":
