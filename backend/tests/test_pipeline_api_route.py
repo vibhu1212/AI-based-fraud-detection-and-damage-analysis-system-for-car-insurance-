@@ -52,7 +52,7 @@ def test_pipeline_route_passes_validated_payload_to_orchestrator(monkeypatch):
 
     assert result["status"] == "success"
     assert result["modules_executed"] == ["M0", "M2"]
-    assert result["filename"] == "sample.jpg"
+    assert result["filename"] == "image_1"
 
 
 def test_pipeline_route_rejects_bad_payload_before_orchestrator(monkeypatch):
