@@ -50,6 +50,14 @@ Last updated: 2026-12-20
 - Added `DPDP_READINESS_2026-12-20.md` with source-backed data flow, phased commencement note, implemented safeguards, and institutional blockers. Focused backend checks passed (**10 passed, 1 warning**); the full backend suite passed (**208 passed, 34 warnings**); frontend lint/build passed.
 - No legal compliance claim is made: the Data Fiduciary/purpose/notice/grievance contact, retention and backup deletion schedule, production access/encryption controls, and representative PII recall validation remain open.
 
+## Latest security and privacy update (2026-12-20; commits `71dfaf4`–`f2b8aa4`)
+
+- Active M1 now returns derived EXIF indicators instead of raw tag values and labels its uncalibrated score as a review index. M0 respects host cache settings, does not suppress PII blur on damage overlap, and reports redaction coverage as unverified.
+- Claim-photo uploads use a bounded read, validate actual JPEG/PNG bytes against MIME type, and reject images above 40 megapixels. Local storage reads now enforce claim ownership for customers while allowing surveyor/admin access.
+- Full backend suite: **215 passed, 34 warnings**. Frontend lint/build and GitHub Actions backend/frontend/model-registry checks passed.
+- M0/M1 accuracy, PII recall, retention/backup deletion, institutional DPDP notices/rights workflows, and production infrastructure controls remain unverified or institution-blocked.
+- GitHub secret scanning still reports one open OpenRouter credential alert. Provider rotation/review is still required; no secret value was retrieved, and no history rewrite was performed.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.
@@ -141,5 +149,5 @@ At start, modified paths included `backend/app/api/modules.py`, `backend/app/con
 ## Next work
 
 1. Obtain held-out, human-adjudicated datasets for M0, M1, M2, M5, M6, and M7; current QuickShare photos are unlabeled and cannot support accuracy claims.
-2. Reconcile externally modified M0 PII and M1 fraud service and complete security/history review before deployment.
+2. Complete credential/history review and resolve remaining production privacy controls (retention, backup deletion, access/logging, encryption, and institutional notice/rights ownership) before deployment.
 3. Validate one end-to-end claim through a deployed Redis/Celery worker and surveyor workflow after source-backed M6 quote data is configured; then complete frontend browser and accessibility validation.
