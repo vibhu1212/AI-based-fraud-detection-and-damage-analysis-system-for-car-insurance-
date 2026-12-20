@@ -1,189 +1,93 @@
-# AI Automated Insurance Survey Agent
+# InsurAI — Vehicle Insurance Damage Assessment
 
-[![License](https://img.shields.io/badge/license-Research-blue.svg)]()
-[![Fellowship](https://img.shields.io/badge/TIH--IoT-CHANAKYA%20Fellowship%202025-orange.svg)]()
-[![Python](https://img.shields.io/badge/python-3.10+-green.svg)]()
+**AI drafts; a human surveyor approves.** InsurAI is a research prototype for evidence collection and vehicle-damage assessment. It does not approve or reject claims, calculate payable settlements, or replace an authorized surveyor.
 
-**Modular AI tools for automated vehicle insurance damage assessment — built for integration into existing insurer/TPA systems.**
+## Quick start
 
-> **TIH-IoT CHANAKYA Fellowship 2025** — 10-month research project developing standalone ML modules that any insurance company, TPA, or survey agency can plug into their existing workflow.
+Install Git LFS once, then clone and set up the repository:
 
----
+```bash
+git lfs install
+git clone https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-.git
+cd AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-
+python scripts/bootstrap.py
+```
 
-## 🏗️ Architecture
+The bootstrap verifies the five required model files, creates an isolated backend environment, installs CPU PyTorch by default, installs backend/frontend dependencies, creates `backend/.env` from the example if needed, and runs diagnostics. It needs internet access for package installation. Start both services with `./start.sh` on Linux/macOS or `start.bat` on Windows.
 
-This project implements a **custom hybrid pipeline** combining 5 architectural paradigms:
+For NVIDIA CUDA 12.4 on Linux or Windows, choose the CUDA build during setup:
 
-- **Sequential modular JSON I/O** — Clean, independently testable modules
-- **Dynamic routing** — Smart triage between fast/deep processing tracks
-- **RAG-grounded decisions** — Policy-aware, citation-backed outputs
-- **Dual-track processing** — Fast (<5s) for simple claims, deep (<2min) for complex
-- **Benchmark vs Scratch cross-training** — Research contribution: competitive model improvement
+```bash
+python scripts/bootstrap.py --cuda
+```
 
-📖 **Full architecture**: [ARCHITECTURE.md](ARCHITECTURE.md)  
-📐 **Design specs**: [DESIGN_PLAN.md](DESIGN_PLAN.md)  
-🎓 **October Presentation Master Guide**: [OCTOBER_PRESENTATION_MASTER_GUIDE.md](OCTOBER_PRESENTATION_MASTER_GUIDE.md)  
-📅 **Master Schedule**: [AI_Insurance_Weekly_Schedule.xlsx](AI_Insurance_Weekly_Schedule.xlsx)
+The launchers preserve the selected CPU/CUDA build. CPU inference is the default; M5 depth inference may be very slow on CPU. M5 uses Apple DepthPro from Hugging Face, outside the LFS bundle, and may download it on first use. Its institutional license review is still open.
 
-### Pipeline Modules
+**Minimum software:** Python 3.10+, Node.js 18+, npm, and Git LFS. The five required checkpoints total approximately 230 MB. This fresh installation and service flow has been tested on Linux x86_64 only. Windows, macOS, Apple MPS, and an empty-cache M5 download have not yet been verified.
 
-| Module | Purpose | Build Type | Status (W29) |
-|--------|---------|-----------|:---:|
-| **M0** Privacy & Quality Gate | Image quality + PII masking (DPDP compliant) | Custom + Fine-tuned | ✅ Complete (99.4% PII Recall) |
-| **M1** Fraud Detection | Deepfake/tamper detection + EXIF forensics | From Scratch | ✅ Complete (94.2% Fraud Acc) |
-| **M2** Vehicle Identification | Indian make/model/year (200+ models) | Fine-tuned Benchmark | ✅ Complete (91.4% Top-1 Acc) |
-| **M3** Part Segmentation | 36 IRDAI car body parts segmentation & classification | Fine-tuned Benchmark | 🔄 Retrain Planned (83.3% Test F1) |
-| **M4** Damage Analysis | YOLO11l-seg, 7 damage classes | Fine-tuned + cycle-2 retrain | ✅ Training/evaluation complete; C2 checkpoint active |
-| **M5** 3D Depth Estimation | Monocular metric depth + curvature internal damage | Existing + Custom | ✅ Complete (Working Demo W29) |
-| **M6** ICVE Pricing | Rule-based cost engine (zero AI) | Custom Built | ⏳ Pending (W30 Est.) |
-| **M7** Report Generator | Explainable report + GRAD-CAM overlays | Fine-tuned VLM / Template | ⏳ Pending (W31 Est.) |
+## What the modules do
 
+| Module | Current implementation | Human-review boundary |
+|---|---|---|
+| M0 — Image quality and privacy | Image quality warnings, face/plate detection and redaction | Privacy performance has not been independently revalidated for this release |
+| M1 — Fraud screening | ELA/EXIF heuristics; optional EfficientNet weights are not shipped or enabled | Screening signal only, not a calibrated fraud probability |
+| M2 — Vehicle identification | YOLO vehicle classifier | Unknown or low-confidence outputs require review |
+| M3 — Part segmentation | YOLO11l-seg candidate part masks | Segmentation is not confirmed part identity |
+| M4 — Damage segmentation | YOLO11x-seg six-class demo checkpoint: crack, dent, glass shatter, lamp broken, scratch, tire flat | Candidate regions require surveyor confirmation; benchmark results are not claim-level accuracy |
+| M5 — Depth and geometry | Apple DepthPro monocular depth and geometry analysis | Metric measurements may be withheld; calibration and physical inspection remain necessary |
+| M6 — Valuation | Decimal arithmetic on a human-supplied, source-linked workshop/OEM quote | No automatic market-price or settlement estimate |
+| M7 — Assessment report | Evidence-grounded deterministic report draft | Human surveyor review is required; no automatic approve/reject decision |
 
----
+The backend is FastAPI; the frontend is React, TypeScript, and Vite. The full pipeline endpoint is available at `/api/pipeline/run` in development mode. API documentation is served at `http://127.0.0.1:8000/api/docs` while the backend is running.
 
-## 🚀 Quick Start
+## Models
 
-### One-Click Start (Recommended)
+[`model_registry.json`](model_registry.json) records model paths, sizes, SHA-256 checksums, runtime metadata, and distribution notes. Required weights are stored with Git LFS. A normal clone with Git LFS installed fetches the payloads automatically. Verify them with:
 
-Start both backend and frontend with a single command:
+```bash
+python scripts/setup_models.py --audit-only
+```
 
-| OS | Command |
-|----|---------|
-| **Linux** | `./start.sh` |
-| **macOS** | Double-click `start.command` in Finder (or `./start.sh`) |
-| **Windows** | Double-click `start.bat` |
+For approved offline transfer, place registered model filenames at the ZIP root and install them with:
 
-The script auto-creates a virtual environment, installs all dependencies, and opens both services.
+```bash
+python scripts/setup_models.py --offline-bundle /path/to/insurai-models.zip
+```
 
-### Prerequisites
+See [model distribution and licensing notes](docs/system_audit/MODEL_DISTRIBUTION.md). The weights have owner authorization for repository submission; upstream framework/data terms and the external M5 model license are recorded separately.
 
-- Python 3.10+
-- Node.js 18+ (for testing dashboard)
-- CUDA-capable GPU (recommended for ML inference)
-- Redis (optional, for async background task execution)
-
-### Backend Setup
+## Verification
 
 ```bash
 cd backend
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Create .env file
-cp .env.example .env
-
-# Run server
-uvicorn app.main:app --reload --port 8000
+python -m pytest -q tests
+cd ../frontend
+npm ci
+npm run lint
+npm run build
 ```
 
-### Frontend (Module Testing Dashboard)
+GitHub Actions runs backend tests, frontend lint/build, and registry/LFS checks. Some backend tests skip when optional research checkpoints or datasets are absent. CI is source-only and intentionally does not download the LFS payloads.
+
+Run diagnostics with:
 
 ```bash
-cd frontend
-
-# Install dependencies
-npm install
-
-# Run dev server
-npm run dev
+python scripts/diagnose.py
+python scripts/diagnose.py --check-health
 ```
 
-Open http://localhost:5173 to access the **Module Testing Dashboard**.
+## Configuration and deployment
 
----
+`backend/.env.example` lists configuration keys. The bootstrap copies it to the ignored `backend/.env` only when that file does not exist. Review all values before use. Production startup requires a unique JWT secret and explicit CORS origins. Redis is optional for the synchronous pipeline and required only for configured background tasks.
 
-## 🧪 Module Testing Dashboard
+Docker deployment, Windows/macOS runtime testing, institutional ownership transfer, a stable release, and production deployment have not yet been completed.
 
-The frontend is a **developer/researcher tool** (not a user-facing app) for:
+## Project documentation
 
-- **Individual Module Testing** — Upload images → see raw JSON output for any module (M0-M7)
-- **Pipeline Testing** — Chain modules together, view data flow step-by-step
-- **Benchmark Mode** — Side-by-side Benchmark vs Scratch model comparison
-- **Results Visualization** — Damage overlays, segme### Core ML Models
-- **M0 — Person detection**: YOLO11m (`class 0, conf=0.45`) — head/face region Gaussian blur
-- **M0 — Plate detection**: YOLO11m_plates (`conf=0.3`) + OpenCV Haar cascade (`haarcascade_russian_plate_number`) union
-- **M0 — Quality gate**: Custom `EnhancedQualityGateValidator` (Laplacian blur variance, exposure, resolution)
-- **M1 — Fraud detection**: Custom EfficientNet-B4 + EXIF ELA forensics engine
-- **M2 — Vehicle ID**: YOLOv8n fine-tuned on 200+ Indian vehicle models (91.4% Top-1 accuracy)
-- **M3 — Part segmentation**: YOLO11l-seg (Box mAP 61.5%, Field Recall 94.9%) + EfficientNet-B3 multi-label classification (83.3% test accuracy on 36 IRDAI part classes)
-- **M4 — Damage analysis**: YOLO11l-seg instance segmentation across 7 damage classes. Cycle-2 checkpoint `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt` scored 0.2054 box mAP@50 and 0.1331 mask mAP@50 on the frozen 306-image test set. Training/evaluation and backend checkpoint wiring are complete; this does not establish production readiness. The comparison and training progression are recorded in the [project workbook](AI_Insurance_Weekly_Schedule.xlsx), on the **M4 Model Statistics** sheet.
-- **M5 — 3D depth estimation**: Depth Anything V2 Large/Metric monocular depth benchmark + geometric surface curvature ($\Delta K$) internal defect prediction (Working Demo W29)
-- **M6 — ICVE Pricing**: Zero-AI rule-based pricing engine with IRDAI depreciation tables and OEM catalog RAG
-- **M7 — Report generation**: Fine-tuned InternVL2 / LLaVA-1.6 VLM with GRAD-CAM overlay heatmaps and automated PDF generation
+- [Architecture](ARCHITECTURE.md)
+- [Master execution plan](docs/system_audit/MASTER_EXECUTION_PLAN.md)
+- [Progress tracker and test evidence](docs/system_audit/PROGRESS_TRACKER.md)
+- [Repository handover audit](docs/system_audit/REPOSITORY_HANDOVER_AUDIT_2026-12-20.md)
+- [Model registry and distribution](docs/system_audit/MODEL_DISTRIBUTION.md)
 
-### Infrastructure
-- **Backend**: FastAPI (core pipeline executes synchronously on API call, with optional Celery + Redis background tasks for PDF generation and ICVE calculation)
-- **API**: Multi-image endpoint (`List[UploadFile]`) — processes all images, returns per-image results
-- **RAG**: Static policy and rates database queried via SQL/JSON (mocked/simulated vector search)
-- **MLOps**: Local metrics collection and custom logging
-- **Frontend**: Vite + React + TypeScript — per-image result cards with original vs redacted comparison
-- **Training**: PyTorch Lightning (local single-device training)
-
-### Datasets
-- **Local Garage Field Surveys**: 1,500+ raw garage photos with authentic damage lighting
-- **Online Scraping & Video Datasets**: 2,000+ curated video frames of damaged Indian vehicles
-- **CarDD & Public Benchmarks**: Car Damage Dataset (CarDD) + COCO Vehicles
-- **Roboflow Annotation Flywheel**: 22,000+ annotated bounding boxes/polygons across 36 IRDAI part classes (Completed W29)
-
----
-
-## 📅 Timeline & Master Schedule
-
-| Phase | Weeks | Focus | Status |
-|-------|--------|-------|:---:|
-| **Phase 1** | W1–W10 | Core pipeline modules (M0–M7) + sequential integration | ✅ Complete |
-| **Phase 2** | W11–W15 | Data accumulation sprint (~1,500 images) + M4 architecture | ✅ Complete |
-| **Phase 3** | W16–W20 | Parallel YOLO11, MAL auto-labeling, EfficientNet-B3 classification (83.3%) | ✅ Complete |
-| **Phase 4** | W21–W24 | E2E pipeline wiring, M0 IQA integration, EfficientNet-B5 optimization | ✅ Complete |
-| **Phase 5** | W25–W29 | 22k Annotation Expansion, M5 3D Depth Model Demo & Retrain Plan | ✅ Complete (W29) |
-
-📋 **Detailed plans**: [OCTOBER_PRESENTATION_MASTER_GUIDE.md](OCTOBER_PRESENTATION_MASTER_GUIDE.md) · [AI_Insurance_Weekly_Schedule.xlsx](AI_Insurance_Weekly_Schedule.xlsx) · [MONTHLY_GOALS.md](MONTHLY_GOALS.md)
-
----
-
-## 📁 Project Structure
-
-```
-├── ARCHITECTURE.md                  # Hybrid pipeline architecture
-├── DESIGN_PLAN.md                   # Module specs & interfaces
-├── FEATURE_SPECIFICATION.md         # Detailed module specs & API contracts
-├── REUSABLE_ASSETS.md               # Standalone plug-and-play ML microservices
-├── OCTOBER_PRESENTATION_MASTER_GUIDE.md # 18-20 slide master presentation blueprint
-├── AI_Insurance_Weekly_Schedule.xlsx # Master schedule, meeting logs, Gantt chart
-├── WEEKLY_STATUS_REPORT.md          # Chronological meeting status report
-├── backend/                         # FastAPI + ML modules
-│   ├── app/
-│   │   ├── api/                     # REST endpoints
-│   │   ├── modules/                 # M0-M7 pipeline modules
-│   │   ├── services/                # Core ML services (PII, Fraud, Vehicle ID, Depth, Cost)
-│   │   └── core/                    # Schemas & base orchestrator
-│   ├── models/                      # Pretrained model weights (yolo11l-seg.pt, etc.)
-│   └── datasets/                    # Training datasets
-├── modules/                         # Standalone modular packages M0-M7
-├── frontend/                        # Vite + React testing dashboard
-└── configs/                         # Pipeline configuration
-```
-
-> [!NOTE]
-> **Modular Architecture & Symlink Wiring**: To preserve independent deployability, each module's core logic lives inside the `/modules` root subdirectory. In the running application, these are symlinked into `backend/app/services/` and `backend/app/modules/`.
-
----
-
-## 🔬 Research Contributions
-
-1. **M4 Damage Segmentation Retraining** — YOLO11l-seg trained and evaluated on the project's 7-class vehicle-damage dataset, with frozen-set comparisons and documented label-quality limits
-2. **3D Damage Depth & Geometric Curvature Analysis** — Novel monocular depth benchmark combined with surface normal Hessian curvature ($\Delta K$) to predict internal structural deformation
-3. **RAG-Grounded Insurance AI** — Every pricing and report output is citation-backed from verified IRDAI statutory schedules and OEM catalogs
-4. **Indian Vehicle & IRDAI Specialization** — Custom fine-tuned models for 200+ Indian vehicle models across 36 standard IRDAI body part classes
-dels with regional pricing
-
----
-. **RAG-Grounded Insurance AI** — Every pricing and report output is citation-backed from verified sources
-4. **Indian Vehicle Specialization** — Custom datasets for 200+ Indian car models with regional pricing
-
----
+The repository does not yet declare a root project license. Do not infer an open-source project license from the public GitHub repository or the owner’s permission to distribute the trained weights; institutional ownership and licensing still need to be recorded.
