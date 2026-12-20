@@ -80,5 +80,49 @@ jobs:
       - name: Validate registry and utility syntax
         run: |
           python -m json.tool model_registry.json > /dev/null
-          python -m py_compile scripts/bootstrap.py scripts/diagnose.py scripts/setup_models.py
+          python -m py_compile scripts/bootstrap.py scripts/diagnose.py scripts/setup_models.py scripts/smoke_backend.py
           git check-attr filter -- backend/models/yolo11n_face.pt backend/models/cardd_yolo11x_seg.pt
+
+  cross-platform-fresh-install:
+    name: Fresh install and smoke test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Check out repository and fetch required model payloads
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bootstrap clean environment and verify models
+        run: python scripts/bootstrap.py
+
+      - name: Run backend tests on Windows
+        if: runner.os == 'Windows'
+        run: backend/venv/Scripts/python.exe -m pytest -q backend/tests
+
+      - name: Run backend tests on macOS
+        if: runner.os == 'macOS'
+        run: backend/venv/bin/python -m pytest -q backend/tests
+
+      - name: Smoke test backend health endpoints
+        run: python scripts/smoke_backend.py
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run build

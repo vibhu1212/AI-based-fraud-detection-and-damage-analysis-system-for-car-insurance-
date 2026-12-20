@@ -67,6 +67,7 @@ Last updated: 2026-12-20
 - A clean shallow clone of `38cb239` fetched all five required Git LFS payloads (~219 MiB). Normal model setup verified their registry hashes and materialized the M4 compatibility alias; a follow-up audit passed.
 - Removed the unused tracked pnpm lockfile. Bootstrap and CI use npm and `package-lock.json`.
 - This check verifies model delivery on Linux, not a full dependency bootstrap. Existing full Linux install evidence remains documented; Windows/macOS are not tested.
+- Added a Windows/macOS CI matrix that fetches LFS models, runs the real bootstrap, backend tests, frontend lint/build, and backend health smoke. The first cross-platform CI run is pending; no platform support claim is upgraded until it passes.
 
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
