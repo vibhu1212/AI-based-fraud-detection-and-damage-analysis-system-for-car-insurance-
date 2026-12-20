@@ -28,6 +28,12 @@ Last updated: 2026-12-20
 - CI for the first M1 commit exposed a test import path that only worked when pytest started at repository root. The test now adds the repository root explicitly; the full suite was rerun from `backend/`, matching CI, and passed with the same **203 passed, 34 warnings**.
 - This is contract/guardrail verification, not classification accuracy. No independently labeled M2 dataset was found.
 
+## M3/M4 integration follow-up
+
+- Added an orchestrator regression test proving that a confident non-car result (BUS) skips both car-specific M3 and M4 services and returns empty part/damage evidence rather than running those models.
+- Focused polygon, part-attribution, pipeline-safety, and M2 gate checks passed. After the new end-to-end gate test, the full backend suite passed **204 tests, 34 warnings** from the CI working directory (`backend/`).
+- Existing local GPU smoke evidence reports successful M3/M4 checkpoint loading and execution on several vehicle-damage images, but no annotations were available; detection quality is not measured. M3/M4 model source/labels remain protected pending separate provenance and validation work.
+
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.
