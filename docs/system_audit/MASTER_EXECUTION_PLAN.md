@@ -1,7 +1,7 @@
 # InsurAI System Audit and Improvement Plan
 
 Started: 2026-12-08
-Latest verified update: 2026-12-20 (commits `fd2f6e3`–`9bc74ea`)
+Latest verified update: 2026-12-20 (LFS, Linux bootstrap, security, and M0 metadata follow-up; current CI is pending)
 Scope: full M0–M7 application, backend/frontend integration, model delivery, installation, security, and institutional handover. M3/M4 source changes require explicit evidence and regression verification because their existing working-tree edits and research assets predate this audit.
 
 ## Execution gates
@@ -9,7 +9,7 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 | Phase | Scope | Entry evidence | Exit gate | Status |
 |---|---|---|---|---|
 | 0 | Repository, architecture, worktree, test and hardware baseline | Repository inspection | Current runtime paths, protected paths, known issues, and measurable baseline recorded | Complete; 116 passed, 4 legacy protected-contract failures |
-| 1 | M0 image quality and PII | Phase 0 complete | Structured accept/warn/recapture/unusable decisions; tested behavior and privacy boundaries | Partial; quality path corrected, privacy/calibration blocked |
+| 1 | M0 image quality and PII | Phase 0 complete | Structured accept/warn/recapture/unusable decisions; tested behavior and privacy boundaries | Partial; quality path corrected and OCR availability metadata now truthful (2 focused tests); privacy recall/calibration blocked |
 | 2 | M1 authenticity/fraud screening | M0 gate | Evidence-based risk output with calibrated, non-accusatory decisions | Blocked/partial; service concurrently edited and no labeled fraud set |
 | 3 | M2 vehicle category/identity | M1 gate or documented blocker | Unknown/unsupported handling and verified output contract | Partial; classifier fixed, integration/evaluation open |
 | 4 | M3/M4 compatibility only | M2 gate | Adapters and downstream consumers verified without touching protected resources | Read-only contracts documented; full integration pending |
@@ -20,7 +20,7 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 | 9 | Frontend redesign and UX validation | Stable contracts | Real backend workflow usable, accessible, responsive, and visually reviewed | Pending |
 | 10 | E2E evaluation | All applicable gates | Realistic scenarios and cross-module consistency documented | Pending |
 | 11 | Security/reproducibility readiness | E2E findings | Secrets, uploads, data handling, setup, and model provenance audited | Pending |
-| 12 | Model distribution and Git LFS | Rights/provenance inventory; repository-owner LFS capacity confirmed | Approved required weights are LFS pointers in Git, LFS payload fetch tested from a clean clone, offline bundle verified, checksums/load tests pass | Required five weights uploaded in `fd2f6e3`; fresh clone fetched real payloads and setup verified hashes/alias. Offline bundle tested in unit tests; framework-load and broad quota longevity remain open |
+| 12 | Model distribution and Git LFS | Rights/provenance inventory; repository-owner LFS capacity confirmed | Approved required weights are LFS pointers in Git, LFS payload fetch tested from a clean clone, offline bundle verified, checksums/load tests pass | Required five weights uploaded in `fd2f6e3`; a fresh shallow clone fetched 219.28 MiB of LFS payloads and setup plus audit verified all required hashes/alias. Offline bundle tested in unit tests; framework-load and broad quota longevity remain open |
 | 13 | Cross-platform fresh install and release handover | Approved model sources, stable module contracts, clean candidate tree | Linux/Windows/macOS clean-install evidence, CI, documented limitations, versioned release and authorized push | Linux CPU fresh install and service smoke pass; CUDA option implemented but not fresh-tested; Windows/macOS, MPS, and release gates remain open |
 
 ## Operating rules
