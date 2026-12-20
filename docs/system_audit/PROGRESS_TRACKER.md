@@ -25,6 +25,7 @@ Last updated: 2026-12-20
 - Rechecked M2 class mapping and current orchestration. Model-unavailable/error paths already produce `UNKNOWN`; low-confidence results set `needs_review`.
 - Added a pipeline gate that skips car-specific M3/M4 when M2 is missing, unknown, non-car, or requires review; M6 already withholds valuation when M2 requires review or M4 is unavailable.
 - M2 classifier, gate, and app-wiring tests passed (**26 passed**). The full backend suite initially exposed a misleading M6 reason when both M2 review and M4 skip applied; guard ordering was corrected and the final suite passed (**203 passed, 34 warnings**).
+- CI for the first M1 commit exposed a test import path that only worked when pytest started at repository root. The test now adds the repository root explicitly; the full suite was rerun from `backend/`, matching CI, and passed with the same **203 passed, 34 warnings**.
 - This is contract/guardrail verification, not classification accuracy. No independently labeled M2 dataset was found.
 
 ## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
