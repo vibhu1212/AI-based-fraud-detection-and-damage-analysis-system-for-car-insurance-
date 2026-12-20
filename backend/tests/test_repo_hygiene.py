@@ -96,6 +96,10 @@ def test_present_model_assets_match_registry(repo_root):
     for model in module.load_registry():
         model_path = repo_root / "backend" / "models" / model["filename"]
         if model_path.is_file():
+            # Source-only CI intentionally checks out with LFS smudge disabled;
+            # Git's small pointer file is not a model payload to validate here.
+            if model_path.read_bytes()[:128].startswith(b"version https://git-lfs.github.com/spec/v1"):
+                continue
             ok, reason = module.valid_model(model_path, model)
             assert ok, f"{model_path.relative_to(repo_root)}: {reason}"
         for alias_name in model.get("aliases", []):
