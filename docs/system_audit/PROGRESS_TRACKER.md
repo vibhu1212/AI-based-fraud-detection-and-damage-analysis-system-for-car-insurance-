@@ -2,7 +2,13 @@
 
 Last updated: 2026-12-20
 
-## Latest update (2026-12-20, commits `fd2f6e3` and later)
+## Latest update (2026-12-20, commits `fd2f6e3`–`9bc74ea`)
+
+- Owner explicitly authorized submission of the five required project-trained weights. Git LFS uploaded five objects (~230 MB) in `fd2f6e3`; a clean shallow GitHub clone fetched actual payloads and verified registry hashes. Setup generated the M4 alias.
+- Clean clone of commit `f0c1f55`: backend suite **169 passed, 20 skipped** using the pinned HTTPX test environment; `scripts/bootstrap.py --check-only` passed on Linux and diagnostics reported all required models ready. Optional model/data tests were skipped.
+- GitHub Actions for `9bc74ea` passed all three jobs: backend **168 passed, 21 skipped**, frontend lint/build, and registry/LFS checks. This is the first green isolated CI run. Earlier red runs were due to unpinned framework drift (route registration), LFS pointer handling in source-only CI, and a missing root M6 JSON reference table; the commits above address them.
+- A full fresh `scripts/bootstrap.py` run in the clean clone is still installing backend ML dependencies. It is currently fetching multi-gigabyte CUDA libraries. Do not mark the first-install phase complete until that run, diagnostics, launch and health checks finish.
+
 
 - Owner explicitly authorized submission of the five required project-trained weights. Git LFS upload succeeded: five objects, approximately 230 MB, pushed in `fd2f6e3`.
 - Fresh shallow clone fetched all five LFS payloads. `python scripts/setup_models.py` verified required hashes and created the M4 alias; `python scripts/setup_models.py --audit-only` then exited 0. Optional research checkpoints are intentionally absent.

@@ -1,6 +1,7 @@
 # InsurAI System Audit and Improvement Plan
 
 Started: 2026-12-08
+Latest verified update: 2026-12-20 (commits `fd2f6e3`–`9bc74ea`)
 Scope: full M0–M7 application, backend/frontend integration, model delivery, installation, security, and institutional handover. M3/M4 source changes require explicit evidence and regression verification because their existing working-tree edits and research assets predate this audit.
 
 ## Execution gates
@@ -19,8 +20,8 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 | 9 | Frontend redesign and UX validation | Stable contracts | Real backend workflow usable, accessible, responsive, and visually reviewed | Pending |
 | 10 | E2E evaluation | All applicable gates | Realistic scenarios and cross-module consistency documented | Pending |
 | 11 | Security/reproducibility readiness | E2E findings | Secrets, uploads, data handling, setup, and model provenance audited | Pending |
-| 12 | Model distribution and Git LFS | Rights/provenance inventory; repository-owner LFS capacity confirmed | Approved required weights are LFS pointers in Git, LFS payload fetch tested from a clean clone, offline bundle verified, checksums/load tests pass | Git LFS 3.8.1 installed and initialized locally; pointer conversion tested in a disposable repository; project payloads not staged or pushed; rights and owner capacity unresolved |
-| 13 | Cross-platform fresh install and release handover | Approved model sources, stable module contracts, clean candidate tree | Linux/Windows/macOS clean-install evidence, CI, documented limitations, versioned release and authorized push | Pending; no OS-matrix or clean clone evidence |
+| 12 | Model distribution and Git LFS | Rights/provenance inventory; repository-owner LFS capacity confirmed | Approved required weights are LFS pointers in Git, LFS payload fetch tested from a clean clone, offline bundle verified, checksums/load tests pass | Required five weights uploaded in `fd2f6e3`; fresh clone fetched real payloads and setup verified hashes/alias. Offline bundle tested in unit tests; framework-load and broad quota longevity remain open |
+| 13 | Cross-platform fresh install and release handover | Approved model sources, stable module contracts, clean candidate tree | Linux/Windows/macOS clean-install evidence, CI, documented limitations, versioned release and authorized push | Partial: clean Linux clone and check-only bootstrap pass; full install is in progress. Windows/macOS and release gates remain open |
 
 ## Operating rules
 
@@ -28,7 +29,7 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 - M3/M4 datasets, labels, checkpoints, class maps, training configs, inference implementation, and reports are protected. Read-only inspection is allowed; compatibility work belongs in adapters/orchestration/downstream modules.
 - Do not overwrite files with uncommitted changes. The initial worktree is heavily dirty; see `PROGRESS_TRACKER.md`.
 - Do not report unavailable ground-truth metrics. Use `not measured` when no labeled evaluation set exists.
-- Treat Git LFS rules as configuration only until the client, remote LFS store, owner quota, model rights, and a clean-clone payload fetch are verified.
+- Treat Git LFS as unverified until remote upload and clean-clone payload fetch both succeed; both passed for the five required weights. Long-term account quota/ownership and third-party license terms remain separate handover checks.
 - Training, public uploads, deletion, and model downloads are outside this plan unless needed and authorized. The owner permits model downloads if they are required and have credible performance evidence; no download has been necessary so far.
 - Preserve failed experiments and test evidence.
 
@@ -43,4 +44,4 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 
 ## Completion record
 
-Each phase must append actual code changes, tests, metrics, unresolved blockers, and the next gate to `PROGRESS_TRACKER.md` and the relevant module report. No phase is marked complete based only on implementation presence. Phase 12 cannot pass until the institutional account can serve the weights and a new clone receives actual payloads (not pointer files).
+Each phase must append actual code changes, tests, metrics, unresolved blockers, and the next gate to `PROGRESS_TRACKER.md` and the relevant module report. No phase is marked complete based only on implementation presence. Phase 12 now passes its core LFS upload/fetch/hash gates. Offline bundle round-trip, all-weight framework load, durable institutional account ownership, and third-party license review remain explicit handover checks.
