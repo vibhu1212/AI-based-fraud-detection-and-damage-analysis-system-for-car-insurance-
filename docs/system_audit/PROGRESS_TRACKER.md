@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-20
 
+## Cross-platform clean-install verification (commit `bfb95bd`)
+
+- CI run [`50659732283`](https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-/actions/runs/50659732283) passed all five jobs: Linux backend source suite, frontend lint/build, model registry/LFS checks, and fresh Windows and macOS installs.
+- The Windows/macOS jobs checked out required Git LFS payloads, ran `scripts/bootstrap.py` in clean Python 3.12/Node 20 environments, ran the complete backend suite, started the backend and checked `/health` plus `/api/health`, and linted/built the frontend.
+- Fixed two Windows portability issues found during this sequence: invoking npm's `.cmd` shim through `cmd.exe` (`d63f7a5`) and removing non-ASCII startup/shutdown console output that crashed ASGI startup under the Windows code page (`bfb95bd`). A test assertion was also made platform-neutral (`2c694a1`); the smoke checker now includes startup logs on failure (`02290da`).
+- This verifies the CI runner configurations only. GPU/CUDA, Apple MPS inference, all OS versions/architectures, M5 empty-cache provisioning, and real image-to-report flow on Windows/macOS remain unverified. Handover is still blocked by the other open tracker items.
+
 ## Latest update (2026-12-20, commits `9de687d`–`bc37254`)
 
 - The public README now reflects the tested quick start, model behavior, and known limitations (`9de687d`). The root Kaggle credential file was removed from the current Git tree and added to `.gitignore` (`bc37254`); it remains in historical Git objects. The credential was not printed. Rotate/revoke Kaggle credentials, and rotate/revoke the historical OpenRouter credential already recorded below. No history rewrite was performed.

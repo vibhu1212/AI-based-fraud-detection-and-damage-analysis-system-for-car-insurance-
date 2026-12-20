@@ -79,3 +79,9 @@ Sizes are filesystem observations only. Hashes, architecture versions, exact cla
 - The M3 generated visualization under `backend/backend/output/m3_test/` is not referenced by runtime imports, but it is visible as a pre-existing deletion in the working tree and may be user-owned work. It was not staged or altered by this pass.
 - Found credential strings in pre-existing untracked `.sisyphus/handoff.md` (OpenRouter and Roboflow). The file was not staged or pushed; `.sisyphus/` is now ignored. Rotate/revoke those credentials. Historical Kaggle and OpenRouter findings are recorded in the security audit; no history rewrite or rotation was performed.
 - Latest CI evidence: run `50649958971` for `bc37254` passed backend, frontend, and LFS jobs. Run `50650142105` for `4eedb4b` had frontend and model jobs passed and backend still in progress at the time of inspection. Later commits triggered new runs; check current HEAD status before marking clean.
+
+## Cross-platform installer follow-up
+
+- Fresh-install CI run `50659732283` passed all five jobs on commit `bfb95bd`. Linux source tests, frontend lint/build, and model registry checks passed. Windows and macOS CI runners each fetched LFS models, completed bootstrap, ran backend tests, passed `/health` and `/api/health` smoke checks, and built the frontend.
+- The matrix found and fixed Windows `.cmd` invocation and console encoding failures. This is evidence for the specific hosted runner configurations, not a guarantee for every Windows/macOS release or GPU type. CUDA, Apple MPS model inference, M5 first-use download, and complete real-claim UI flow across those systems remain open.
+- No model-quality metrics or real-world accuracy claims are established by installation CI. Handover remains incomplete pending privacy/legal controls, credential rotation/history disposition, institutional licensing, unresolved module validation, research cleanup, and release/ownership tasks.
