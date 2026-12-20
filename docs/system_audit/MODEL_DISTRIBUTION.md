@@ -49,6 +49,8 @@ python scripts/setup_models.py --offline-bundle /path/to/insurai-models.zip
 
 GitHub accepted the 230 MB LFS upload and a fresh-clone download completed. Long-term LFS availability and quota depend on the repository owner’s GitHub plan and continuing account access; verify quota before broad institutional distribution. No LFS history rewrite was done.
 
+On a first install, `python scripts/bootstrap.py` creates the isolated backend environment, installs the CPU PyTorch build by default, installs frontend packages, and runs diagnostics. On Linux or Windows with a supported NVIDIA driver, opt into CUDA with `python scripts/bootstrap.py --cuda`; subsequent launcher calls preserve that selected build. macOS uses standard PyTorch wheels. Apple MPS inference has not yet been verified for this project.
+
 ## M5 external model and license review
 
 M5 uses the Hugging Face repository [`apple/DepthPro-hf`](https://huggingface.co/apple/DepthPro-hf), pinned in code and the registry to revision `de816c8ce7168afcb231f96d501d72b869d0beda`. The model is loaded through the Transformers cache; it is not present in the local offline ZIP registry. A GPU offline smoke test against the pinned, locally cached revision loaded successfully and returned an inference result. This confirms only the current machine's cached copy, not fresh-machine provisioning.

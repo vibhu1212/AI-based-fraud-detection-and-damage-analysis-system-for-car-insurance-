@@ -51,7 +51,7 @@ def check_prerequisites() -> None:
     print(f"Platform: {platform.system()} {platform.machine()}; Python {platform.python_version()}")
 
 
-def ensure_backend() -> Path:
+def ensure_backend(cuda: bool | None = None) -> Path:
     requirements = BACKEND / "requirements.txt"
     if not requirements.is_file():
         raise RuntimeError(f"Backend requirements file is missing: {requirements}")
@@ -59,14 +59,30 @@ def ensure_backend() -> Path:
     env_dir = BACKEND / "venv"
     python = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     marker = env_dir / ".requirements.sha256"
+    torch_marker = env_dir / ".torch_variant"
     if not python.exists():
         print(f"Creating isolated backend environment: {env_dir}")
         venv.EnvBuilder(with_pip=True).create(env_dir)
     requirements_hash = sha256(requirements)
-    if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != requirements_hash:
+    if cuda is None:
+        # Preserve an explicitly selected CUDA environment when the launcher
+        # later calls bootstrap without flags. New installs default to CPU.
+        cuda = torch_marker.is_file() and torch_marker.read_text(encoding="utf-8").strip() == "cuda"
+    variant = "cuda" if cuda else "cpu"
+    if cuda and not shutil.which("nvidia-smi"):
+        raise RuntimeError("CUDA setup was requested, but nvidia-smi was not found")
+    marker_value = f"{requirements_hash}\n{variant}"
+    if (
+        not marker.is_file()
+        or marker.read_text(encoding="utf-8").strip() != marker_value
+        or not torch_marker.is_file()
+        or torch_marker.read_text(encoding="utf-8").strip() != variant
+    ):
         run([str(python), "-m", "pip", "install", "--upgrade", "pip"], cwd=ROOT)
+        run(torch_install_args(python, cuda=cuda), cwd=ROOT)
         run([str(python), "-m", "pip", "install", "-r", str(requirements)], cwd=ROOT)
-        marker.write_text(requirements_hash + "\n", encoding="utf-8")
+        marker.write_text(marker_value + "\n", encoding="utf-8")
+        torch_marker.write_text(variant + "\n", encoding="utf-8")
     else:
         print("Backend dependencies match the current requirements file.")
     return python
@@ -87,6 +103,16 @@ def ensure_frontend() -> None:
         print("Frontend dependencies match package-lock.json.")
 
 
+def torch_install_args(python: Path, *, cuda: bool, system: str | None = None) -> list[str]:
+    """Build a reproducible CPU/MPS or NVIDIA CUDA PyTorch install command."""
+    system = system or platform.system()
+    args = [str(python), "-m", "pip", "install", "torch==2.5.1", "torchvision==0.20.1"]
+    if system in {"Linux", "Windows"}:
+        wheel_channel = "cu124" if cuda else "cpu"
+        args.extend(["--index-url", f"https://download.pytorch.org/whl/{wheel_channel}"])
+    elif cuda:
+        raise RuntimeError("The NVIDIA CUDA PyTorch build is supported only on Linux and Windows")
+    return args
 def check_ports() -> None:
     busy = []
     for port in (8000, 5173):
@@ -105,6 +131,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ports-only", action="store_true", help="check launch ports without installing anything")
     parser.add_argument("--check-only", action="store_true", help="check prerequisites, models, and packages without installing")
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--cuda", action="store_true", help="install the NVIDIA CUDA 12.4 PyTorch build")
+    variant.add_argument("--cpu", action="store_true", help="install the CPU PyTorch build (default for new setups)")
     args = parser.parse_args()
     try:
         if args.ports_only:
@@ -128,7 +157,7 @@ def main() -> int:
             shutil.copyfile(example, env_file)
             print("Created backend/.env from backend/.env.example; review configuration before deployment.")
 
-        backend_python = ensure_backend()
+        backend_python = ensure_backend(cuda=True if args.cuda else False if args.cpu else None)
         ensure_frontend()
         run([str(backend_python), str(ROOT / "scripts" / "diagnose.py")], cwd=ROOT)
         print("Local setup checks passed. M5 may still need its external Hugging Face cache/network on first use.")
