@@ -46,7 +46,10 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 BLUR_KERNEL = (99, 99)
-MODELS_DIR = Path(__file__).parent.parent.parent / "models"
+# The project keeps runtime weights under backend/models. Resolve from this
+# module's repository root so local and API imports use the same assets.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MODELS_DIR = REPO_ROOT / "backend" / "models"
 
 # Confidence thresholds (low for YOLO, rely on OCR validation)
 FACE_CONFIDENCE = 0.20
@@ -143,7 +146,7 @@ def _load_damage_model():
                     return _damage_model
 
             # Check in runs directory (training output)
-            runs_dir = Path(__file__).parent.parent.parent / "runs" / "detect"
+            runs_dir = REPO_ROOT / "backend" / "runs" / "detect"
             if runs_dir.exists():
                 for run_dir in sorted(runs_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
                     if run_dir.is_dir():

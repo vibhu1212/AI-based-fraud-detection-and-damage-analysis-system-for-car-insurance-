@@ -14,6 +14,7 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     include=[
+        "app.tasks.pipeline",
         "app.tasks.icve_calculation_v2",
         "app.tasks.pdf_generation",
     ],

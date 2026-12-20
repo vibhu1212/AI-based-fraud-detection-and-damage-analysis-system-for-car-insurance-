@@ -6,7 +6,7 @@ if str(_backend_root) not in sys.path:
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.config import settings
+from app.config import settings, validate_production_settings
 from app.api import health, auth, claims, surveyor, policies, websocket, audit, profile, storage, icve, vehicle_override, modules
 
 # Initialize FastAPI application
@@ -82,6 +82,7 @@ async def openai_compatible_model_list():
 async def startup_event():
     """Application startup tasks."""
     import logging
+    validate_production_settings()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",

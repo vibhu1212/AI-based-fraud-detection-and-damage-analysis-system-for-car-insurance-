@@ -32,7 +32,7 @@ def test_required_models_have_safe_paths_and_integrity_metadata():
         assert model["size_bytes"] > 0
         assert len(model["sha256"]) == 64
         assert model["download_url"] is None
-        assert model["redistribution_authorized"] is False
+        assert model["redistribution_authorized"] is True
 
 
 def test_offline_bundle_installs_and_verifies_required_model(tmp_path, monkeypatch):

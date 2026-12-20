@@ -109,8 +109,13 @@ class FraudDetector:
         if FraudDetector._model_checked:
             return FraudDetector._cached_model
 
-        runs_dir = Path(__file__).parent.parent.parent / "runs"
-        models_dir = Path(__file__).parent.parent.parent / "models"
+        # Runtime model assets are stored with the backend, not at repository
+        # root. Resolve from this module so the promoted checkpoint is found
+        # consistently in direct and API usage.
+        repo_root = Path(__file__).resolve().parents[2]
+        backend_dir = repo_root / "backend"
+        runs_dir = backend_dir / "runs"
+        models_dir = backend_dir / "models"
         candidates = [models_dir / "efficientnet_b4_fraud.pt"]
 
         allow_run_checkpoints = os.getenv("FRAUD_DETECTOR_ALLOW_RUN_CHECKPOINTS", "0") == "1"

@@ -18,7 +18,7 @@ from typing import Dict, Optional, Tuple, Any, List
 
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
-from .m5_config import M5ScaleConfig
+from .m5_config import DEPTHPRO_MODEL_ID, DEPTHPRO_MODEL_REVISION, M5ScaleConfig
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,8 @@ class MetricDepthEstimator:
 
             kwargs = dict(
                 task="depth-estimation",
-                model="apple/DepthPro-hf",
+                model=DEPTHPRO_MODEL_ID,
+                revision=DEPTHPRO_MODEL_REVISION,
                 device=0 if self.device == "cuda" else -1,
             )
             try:

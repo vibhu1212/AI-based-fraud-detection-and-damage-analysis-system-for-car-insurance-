@@ -152,6 +152,27 @@ def build_m5_response(
                 warn.append(w)
 
     internal = dict(internal_damage or {})
+    # The current internal-component score is a deterministic weighted
+    # heuristic without an inspected ground-truth calibration set. Keep the
+    # legacy numeric value for downstream compatibility, but label it as an
+    # inspection-priority index and suppress binary classification claims.
+    raw_analyses = internal.get("analyses", [])
+    analyses: List[Dict[str, Any]] = []
+    for raw in raw_analyses if isinstance(raw_analyses, list) else []:
+        if not isinstance(raw, dict):
+            continue
+        item = dict(raw)
+        prediction = item.get("internal_damage_prediction")
+        if isinstance(prediction, dict):
+            prediction = dict(prediction)
+            score = prediction.pop("probability", None)
+            prediction.pop("has_internal_damage", None)
+            prediction.pop("binary_label", None)
+            prediction["risk_index"] = score
+            prediction["assessment_status"] = "manual_review_recommended"
+            prediction["score_semantics"] = "uncalibrated_heuristic_priority_index_not_probability"
+            item["internal_damage_prediction"] = prediction
+        analyses.append(item)
 
     resp: Dict[str, Any] = {
         # ── identity / status ────────────────────────────────────────────
@@ -180,14 +201,19 @@ def build_m5_response(
         "measurement_warnings": warn,
         "deformations_published": len(published),
         # ── internal-damage risk (unchanged for M6) ──────────────────────
-        "analyses": internal.get("analyses", []),
+        "analyses": analyses,
         "vehicle_level_internal_damage_risk": internal.get("vehicle_level_internal_damage_risk", 0.0),
-        "has_internal_damage_detected": internal.get("has_internal_damage_detected", False),
-        "binary_classification": internal.get(
-            "binary_classification",
-            {"has_internal_damage": False, "label": "UNKNOWN", "threshold": 0.5, "confidence": 0.0},
-        ),
+        "has_internal_damage_detected": None,
+        "binary_classification": {
+            "has_internal_damage": None,
+            "label": "REVIEW_REQUIRED",
+            "threshold": None,
+            "confidence": None,
+        },
         "internal_damage_risk": internal.get("vehicle_level_internal_damage_risk", 0.0),
+        "internal_damage_risk_semantics": "uncalibrated_heuristic_priority_index_not_probability",
+        "internal_damage_probability_calibrated": False,
+        "internal_damage_assessment": "review_indicator_only",
         "risk_level": internal.get("risk_level", "LOW"),
         # ── passthrough for M6 ───────────────────────────────────────────
         "damages": damages if damages is not None else internal.get("damages", []),

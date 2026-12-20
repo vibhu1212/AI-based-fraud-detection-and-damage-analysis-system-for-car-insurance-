@@ -11,6 +11,13 @@ import cv2
 from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from typing import List, Optional
+from app.config import settings
+from app.api.pipeline_api import (
+    MAX_FILE_SIZE_BYTES,
+    MAX_FILES_PER_REQUEST,
+    SUPPORTED_IMAGE_TYPES,
+    _validate_upload,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +36,12 @@ router = APIRouter()
 DEFERRED = {"status": "deferred", "message": "Module deferred to later phase (Fraud Detection / 3D Depth)"}
 
 VALID_MODULES = {"M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"}
+SAMPLE_DIR = Path(__file__).resolve().parents[3] / "datasets" / "QuickShare_2603162320"
+
+
+def _require_development_endpoint() -> None:
+    if not settings.DEBUG:
+        raise HTTPException(status_code=404, detail="Module test endpoints are disabled outside development mode")
 
 
 def _sanitize(obj):
@@ -62,16 +75,31 @@ async def process_module(
     files: List[UploadFile] = File(...),
     model_select: Optional[str] = Query(None, description="M3 model select ('surveyor', 'google', 'combined')")
 ):
+    _require_development_endpoint()
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
+    if not files:
+        raise HTTPException(status_code=400, detail="At least one image file is required")
+    if len(files) > MAX_FILES_PER_REQUEST:
+        raise HTTPException(status_code=413, detail=f"A request may contain at most {MAX_FILES_PER_REQUEST} images")
 
     results = []
+    request_bytes = 0
     for file in files:
-        if not file.content_type or not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="All files must be images")
+        if file.content_type not in SUPPORTED_IMAGE_TYPES:
+            raise HTTPException(status_code=400, detail="All files must be JPEG or PNG images")
 
-        data = await file.read()
+        data = await file.read(MAX_FILE_SIZE_BYTES + 1)
+        request_bytes += len(data)
+        if request_bytes > MAX_FILE_SIZE_BYTES * 4:
+            raise HTTPException(status_code=413, detail="Combined image payload exceeds the 40 MB request limit")
+        try:
+            _validate_upload(data, file.content_type)
+        except OverflowError as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         logger.info(f"[{module_id}] Processing: {file.filename} ({len(data)} bytes)")
         start = time.time()
 
@@ -94,11 +122,12 @@ async def process_module(
 
 @router.get("/modules/{module_id}/samples")
 async def get_samples(module_id: str):
+    _require_development_endpoint()
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
 
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320")
+    sample_dir = SAMPLE_DIR
     if not sample_dir.exists():
         return []
 
@@ -111,12 +140,13 @@ async def get_samples(module_id: str):
 
 @router.get("/modules/{module_id}/samples/{sample_name}")
 async def get_sample_file(module_id: str, sample_name: str):
+    _require_development_endpoint()
     from fastapi.responses import FileResponse
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
 
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+    sample_dir = SAMPLE_DIR.resolve()
     sample_path = (sample_dir / sample_name).resolve()
 
     if not sample_path.is_relative_to(sample_dir):
@@ -135,11 +165,12 @@ async def process_sample(
     sample_name: str = Query(..., description="Name of sample image to process"),
     model_select: Optional[str] = Query(None, description="M3 model select ('surveyor', 'google', 'combined')")
 ):
+    _require_development_endpoint()
     module_id = module_id.upper()
     if module_id not in VALID_MODULES:
         raise HTTPException(status_code=404, detail=f"Unknown module: {module_id}")
 
-    sample_dir = Path("/home/kartikay/Desktop/car detection/datasets/QuickShare_2603162320").resolve()
+    sample_dir = SAMPLE_DIR.resolve()
     sample_path = (sample_dir / sample_name).resolve()
 
     if not sample_path.is_relative_to(sample_dir):
@@ -417,11 +448,16 @@ def _run_m4(data: bytes) -> dict:
 
     # Color map for damage classes
     damage_colors = {
+        "crack":            (0, 0, 255),
+        "glass shatter":    (255, 0, 0),
+        "lamp broken":      (0, 255, 0),
+        "tire flat":        (128, 128, 0),
         "broken-part":      (0, 0, 255),      # Red
         "major-damage":     (128, 0, 128),     # Purple
         "windscreen-damage":(255, 0, 0),       # Blue
         "dent":             (0, 165, 255),     # Orange
         "paint-damage":     (255, 255, 0),     # Cyan
+        "surface-damage":   (255, 128, 0),     # Orange
         "light-damage":     (0, 255, 0),       # Green
         "scratch":          (0, 255, 255),     # Yellow
     }
@@ -528,13 +564,13 @@ def _run_m4(data: bytes) -> dict:
     cv2.rectangle(overlay, (10, 10), (10 + int(severity_score * 200), 30), sev_color, -1)
     cv2.rectangle(overlay, (10, 10), (210, 30), (255, 255, 255), 2)
 
-    model_used = result.get("model_used", "unknown")
+    model_used = result.get("model_profile", result.get("model_used", "unknown"))
     header = f"Damages: {len(damages)} | Severity: {severity_level.upper()} ({severity_score:.2f}) | Model: {model_used}"
     cv2.putText(overlay, header, (220, 28),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
 
     result["overlay_image_b64"] = _image_to_b64(overlay)
-    result["status"] = "success"
+    result["status"] = "success" if result.get("model_used") != "unavailable" else "unavailable"
     return result
 
 
@@ -627,251 +663,30 @@ def _run_m5(data: bytes) -> dict:
 
 
 def _run_m6(data: bytes) -> dict:
-    from app.services.cost_estimator_v3 import EnhancedCostEstimator
-    from app.services.damage_analyzer_enhanced import DamageAnalyzerEnhanced as DamageAnalyzer
-    from app.services.part_segmenter import PartSegmenter
-    from app.services.depth_estimator import DepthEstimator
+    """M6 cannot produce a defensible estimate from an image alone.
 
-    img = _read_image(data)
-
-    segmenter = PartSegmenter()
-    parts_result = segmenter.segment(img)
-    parts = parts_result.get("parts", [])
-
-    analyzer = DamageAnalyzer()
-    m4_result = analyzer.analyze(img, parts=parts)
-    damages = m4_result.get("damages", [])
-    severity_info = m4_result.get("severity", {})
-
-    try:
-        depth_est = DepthEstimator()
-        m5_result = depth_est.estimate(
-            image=img, damages=damages, parts=parts, severity=severity_info
-        )
-        analyses = m5_result.get("analyses", [])
-    except Exception:
-        m5_result = {}
-        analyses = []
-
-    # ── Step 3: Cost estimation per damage ──
-    estimator = EnhancedCostEstimator()
-    vehicle = {
-        "brand": "Maruti Suzuki", "model": "Swift", "segment": "hatchback",
-        "age_years": 3.0, "vehicle_type": "car",
-    }
-
-    part_map = {
-        "front_bumper": "front-bumper", "rear_bumper": "rear-bumper",
-        "hood": "bonnet", "front_left_door": "doorouter",
-        "front_right_door": "doorouter", "rear_left_door": "doorouter",
-        "rear_right_door": "doorouter", "windshield": "windscreen",
-        "front_left_fender": "fender", "rear_left_fender": "quarter-panel",
-        "vehicle_body": "front-bumper",
-        # IRDAI part names from M3
-        "front-bumper": "front-bumper", "rear-bumper": "rear-bumper",
-        "bonnet": "bonnet", "doorouter": "doorouter",
-        "windscreen": "windscreen", "fender": "fender",
-        "quarter-panel": "quarter-panel", "headlight": "headlight",
-        "taillight": "taillight", "side-mirror": "side-mirror",
-        "rocker-panel": "rocker-panel", "roof": "roof",
-        "boot": "boot", "pillar": "pillar",
-    }
-    dmg_map = {
-        "dent": "dent", "scratch": "scratch", "crack": "crack",
-        "shatter": "crack", "deformation": "dent", "paint_damage": "scratch",
-        "glass_damage": "crack",
-        # IRDAI damage types from M4 segmentation model
-        "replacement_required": "dent", "complete_damage": "dent",
-        "glass_break": "crack", "partial_damage": "dent",
-    }
-
-    line_items = []
-    grand_total = 0
-    total_gst = 0
-    total_depreciation = 0
-    total_settlement = 0
-
-    depth_lookup = {
-        a["damage_index"]: a.get("depth_analysis", {}).get("baseline_deviation_mm", 0.0)
-        for a in analyses if "damage_index" in a
-    }
-
-    for idx, dmg in enumerate(damages):
-        part_key = part_map.get(dmg.get("part_name", dmg.get("part", "")), "front-bumper")
-        dmg_key = dmg_map.get(dmg.get("damage_type", "dent"), "dent")
-        sev = dmg.get("severity", "moderate")
-
-        # Get depth multiplier from M5
-        depth_mm = depth_lookup.get(idx, 0.0)
-
-        if depth_mm <= 2.0:
-            depth_mult = 1.0
-        elif depth_mm <= 5.0:
-            depth_mult = 1.15
-        elif depth_mm <= 10.0:
-            depth_mult = 1.35
-        else:
-            depth_mult = 1.6
-
-        try:
-            est = estimator.estimate_damage_cost(
-                damage_type=f"{part_key}-{dmg_key}",
-                severity=sev,
-                vehicle_info=vehicle,
-            )
-            bd = est.breakdown
-            cost = round(bd.claim_settlement_estimate * depth_mult)
-            line_items.append({
-                "damage_index": idx,
-                "part": dmg.get("part_name", dmg.get("part", "unknown")),
-                "damage_type": dmg.get("damage_type", "unknown"),
-                "severity": sev,
-                "depth_mm": round(depth_mm, 2),
-                "depth_multiplier": depth_mult,
-                "base_repair": bd.base_repair_cost,
-                "base_replace": bd.base_replace_cost,
-                "base_paint": bd.base_paint_cost,
-                "labor": bd.adjusted_labor_cost,
-                "subtotal": bd.subtotal_before_gst,
-                "gst": bd.total_gst,
-                "total_with_gst": bd.total_with_gst,
-                "depreciation_pct": bd.depreciation_percent,
-                "depreciation_amt": bd.depreciation_amount,
-                "settlement": cost,
-            })
-            grand_total += bd.total_with_gst
-            total_gst += bd.total_gst
-            total_depreciation += bd.depreciation_amount
-            total_settlement += cost
-        except Exception:
-            fallback = {"minor": 3000, "moderate": 8000, "severe": 15000}.get(sev, 5000)
-            cost = round(fallback * depth_mult)
-            line_items.append({
-                "damage_index": idx,
-                "part": dmg.get("part_name", dmg.get("part", "unknown")),
-                "damage_type": dmg.get("damage_type", "unknown"),
-                "severity": sev,
-                "depth_mm": round(depth_mm, 2),
-                "depth_multiplier": depth_mult,
-                "base_repair": 0, "base_replace": 0, "base_paint": 0,
-                "labor": 0, "subtotal": fallback, "gst": 0,
-                "total_with_gst": fallback,
-                "depreciation_pct": 0, "depreciation_amt": 0,
-                "settlement": cost,
-            })
-            grand_total += fallback
-            total_settlement += cost
-
-    # Generate overlay visualization with polygon masks
-    overlay = img.copy()
-    damage_colors = {
-        "broken-part":      (0, 0, 255),      # Red
-        "major-damage":     (128, 0, 128),     # Purple
-        "windscreen-damage":(255, 0, 0),       # Blue
-        "dent":             (0, 165, 255),     # Orange
-        "paint-damage":     (255, 255, 0),     # Cyan
-        "light-damage":     (0, 255, 0),       # Green
-        "scratch":          (0, 255, 255),     # Yellow
-    }
-    default_color = (128, 128, 128)
-
-    severity_colors = {
-        "negligible": (0, 255, 0),
-        "minor":      (0, 255, 0),
-        "moderate":   (0, 165, 255),
-        "severe":     (0, 0, 255),
-    }
-
-    for idx, dmg in enumerate(damages):
-        polygon = dmg.get("polygon", [])
-        bbox = dmg.get("bounding_box", [])
-        damage_class = dmg.get("damage_class", dmg.get("damage_type", "unknown"))
-        confidence = dmg.get("confidence", 0)
-        part_name = dmg.get("part_name", "unknown")
-        dmg_type = dmg.get("damage_type", "unknown")
-
-        color = damage_colors.get(damage_class, default_color)
-
-        # Draw polygon mask (filled semi-transparent)
-        if polygon and len(polygon) >= 3:
-            pts = np.array(polygon, dtype=np.int32).reshape((-1, 1, 2))
-            overlay_temp = overlay.copy()
-            cv2.fillPoly(overlay_temp, [pts], color)
-            cv2.addWeighted(overlay_temp, 0.25, overlay, 0.75, 0, overlay)
-            cv2.polylines(overlay, [pts], isClosed=True, color=color, thickness=2)
-
-            # Label at polygon centroid
-            M = cv2.moments(pts)
-            if M["m00"] > 0:
-                cx = int(M["m10"] / M["m00"])
-                cy = int(M["m01"] / M["m00"])
-            elif bbox and len(bbox) >= 4:
-                cx = (bbox[0] + bbox[2]) // 2
-                cy = (bbox[1] + bbox[3]) // 2
-            else:
-                cx, cy = 50, 50 + idx * 30
-
-        elif bbox and len(bbox) >= 4:
-            # Fallback: draw bbox if no polygon
-            x1, y1, x2, y2 = map(int, bbox)
-            overlay_temp = overlay.copy()
-            cv2.rectangle(overlay_temp, (x1, y1), (x2, y2), color, -1)
-            cv2.addWeighted(overlay_temp, 0.2, overlay, 0.8, 0, overlay)
-            cv2.rectangle(overlay, (x1, y1), (x2, y2), color, 2)
-            cx = (x1 + x2) // 2
-            cy = (y1 + y2) // 2
-        else:
-            continue
-
-        # Draw label
-        label = f"#{idx+1} {dmg_type}"
-        label2 = f"{confidence:.0%} | {part_name}"
-        font_scale = 0.45
-
-        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 1)
-        lx = max(0, min(cx - tw // 2, overlay.shape[1] - tw - 4))
-        ly = max(th + 4, cy - 10)
-        cv2.rectangle(overlay, (lx, ly - th - 4), (lx + tw + 4, ly + 2), color, -1)
-        cv2.putText(overlay, label, (lx + 2, ly - 2),
-                    cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 1)
-
-        (tw2, th2), _ = cv2.getTextSize(label2, cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, 1)
-        lx2 = max(0, min(cx - tw2 // 2, overlay.shape[1] - tw2 - 4))
-        ly2 = ly + 4
-        cv2.rectangle(overlay, (lx2, ly2), (lx2 + tw2 + 4, ly2 + th2 + 6), color, -1)
-        cv2.putText(overlay, label2, (lx2 + 2, ly2 + th2 + 3),
-                    cv2.FONT_HERSHEY_SIMPLEX, font_scale * 0.85, (255, 255, 255), 1)
-
-    # Header bar with severity info
-    h, w = overlay.shape[:2]
-    severity_level = severity_info.get("severity_level", "unknown")
-    severity_score = severity_info.get("severity_score", 0)
-    sev_color = severity_colors.get(severity_level, (128, 128, 128))
-
-    cv2.rectangle(overlay, (0, 0), (w, 45), (0, 0, 0), -1)
-    cv2.rectangle(overlay, (10, 10), (10 + int(severity_score * 200), 30), sev_color, -1)
-    cv2.rectangle(overlay, (10, 10), (210, 30), (255, 255, 255), 2)
-
-    model_used = m4_result.get("model_used", "unknown")
-    header = f"Damages: {len(damages)} | Severity: {severity_level.upper()} ({severity_score:.2f}) | Model: {model_used}"
-    cv2.putText(overlay, header, (220, 28),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
-
+    The former endpoint independently reran M3/M4/M5, assumed a three-year-old
+    Maruti Swift, and emitted synthetic fallback amounts when the price lookup
+    failed. Require verified vehicle and workshop/policy inputs through a
+    dedicated valuation contract before enabling this endpoint.
+    """
+    _ = data
     return {
-        "status": "success",
-        "damages_detected": len(damages),
-        "overall_severity": severity_info.get("severity_level", "N/A"),
-        "severity_score": round(severity_info.get("severity_score", 0), 3),
-        "vehicle": {"brand": vehicle["brand"], "model": vehicle["model"], "segment": vehicle["segment"], "age_years": vehicle["age_years"]},
-        "line_items": line_items,
-        "overlay_image_b64": _image_to_b64(overlay),
-        "summary": {
-            "grand_total_with_gst": grand_total,
-            "total_gst": total_gst,
-            "total_depreciation": total_depreciation,
-            "total_settlement_estimate": total_settlement,
-            "depth_adjusted": any(li["depth_multiplier"] > 1.0 for li in line_items),
-        },
+        "status": "unavailable",
+        "estimate_status": "unavailable",
+        "claim_settlement_ready": False,
+        "total_cost": None,
+        "currency": "INR",
+        "reason": (
+            "An image alone does not identify the exact vehicle variant, repair scope, "
+            "region, workshop quote, or policy terms needed for valuation."
+        ),
+        "required_inputs": [
+            "surveyor-confirmed vehicle make, model, variant, and year",
+            "verified repair or replacement scope",
+            "current source-linked part and labour quote",
+            "applicable policy wording and deductible details",
+        ],
     }
 
 

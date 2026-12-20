@@ -1089,8 +1089,8 @@ class DepthEstimator:
         finite = depth_map[np.isfinite(depth_map)]
         if finite.size < 100:
             return 0.0, 1.0
-        lo = float(np.percentile(finite, 2))
-        hi = float(np.percentile(finite, 88))
+        lo = float(np.percentile(finite, 5))
+        hi = float(np.percentile(finite, 50))
         if not np.isfinite(hi - lo) or (hi - lo) < 1e-6:
             hi = float(np.percentile(finite, 95))
         if (hi - lo) < 1e-6:

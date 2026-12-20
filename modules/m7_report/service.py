@@ -30,7 +30,9 @@ class ReportGeneratorEnhanced:
     def __init__(self, openrouter_api_key: Optional[str] = None):
         self.version = "2.0.0"
         self.api_key = openrouter_api_key
-        self.llm_enabled = bool(openrouter_api_key)
+        # The current LLM path has no factuality/consistency evaluation. Keep
+        # it disabled until a grounded structured-output validator is tested.
+        self.llm_enabled = False
 
         if self.llm_enabled:
             logger.info("Report Generator Enhanced initialized with LLM support")
@@ -95,6 +97,18 @@ class ReportGeneratorEnhanced:
         report["recommendations"] = recommendations
         report["decision"] = decision
         report["decision_reason"] = reason
+        report["report_status"] = "draft_requires_human_review"
+        report["human_approval_required"] = True
+        if fraud_data:
+            report.setdefault("sections", {})["authenticity_review"] = {
+                "module": "M1",
+                "title": "Image Authenticity Review Indicators",
+                "assessment": "manual_review_only",
+                "score_semantics": "unvalidated_heuristic_not_fraud_probability",
+                "indicators": fraud_data.get("exif_anomalies", []),
+                "warnings": fraud_data.get("exif_warnings", []),
+                "metadata_signals": fraud_data.get("metadata_signals", {}),
+            }
         report["metadata"] = {
             "report_id": f"RPT-{datetime.now().strftime('%Y%m%d-%H%M%S')}",
             "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -112,6 +126,8 @@ class ReportGeneratorEnhanced:
             "recommendations": recommendations,
             "decision": decision,
             "decision_reason": reason,
+            "human_approval_required": True,
+            "report_status": "draft_requires_human_review",
             "recommendation": recommendation,
             "report_version": self.version,
             "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -125,38 +141,12 @@ class ReportGeneratorEnhanced:
         severity: Dict[str, Any],
         cost_estimate: Dict[str, Any]
     ) -> tuple[str, str]:
-        """
-        Calculate final claim decision based on a multi-module rules engine.
-        Returns: (decision, reason)
-        """
-        # 1. Quality gate check (M0)
-        q_passed = quality_gate.get("passed", quality_gate.get("status") == "passed")
-        if not q_passed:
-            return "REJECTED", "Image failed M0 quality gate standards (e.g., too blurry or under-exposed)."
-
-        # 2. Fraud detection check (M1)
-        if fraud_data:
-            fraud_score = fraud_data.get("fraud_score", 0.0)
-            if fraud_score > 0.70:
-                return "REJECTED", f"High fraud risk detected (score: {fraud_score:.2f}) by M1 Tamper Analyzer."
-            elif fraud_score > 0.40:
-                return "NEEDS_MANUAL_SURVEY", f"Moderate fraud risk flags (score: {fraud_score:.2f}). Manual validation required."
-
-        # 3. Severity and Cost checks (M4, M6)
-        sev_level = severity.get("severity_level", "unknown").lower()
-        estimated_cost = cost_estimate.get("adjusted_total", cost_estimate.get("total_cost", 0))
-
-        if sev_level == "totalled":
-            return "NEEDS_MANUAL_SURVEY", "Vehicle is assessed as totalled/total loss. Professional surveyor assessment required."
-        elif sev_level == "severe":
-            return "NEEDS_MANUAL_SURVEY", f"Severe damages detected (estimated repair cost: INR {estimated_cost:,})."
-        elif estimated_cost > 50000:
-            return "NEEDS_MANUAL_SURVEY", f"Estimated repair cost exceeds auto-approval limit (INR {estimated_cost:,} > INR 50,000)."
-        elif sev_level == "moderate":
-            return "NEEDS_MANUAL_SURVEY", f"Moderate damage level requires standard physical verification (estimated cost: INR {estimated_cost:,})."
-
-        # 4. Auto-approval eligible (Minor/negligible severity, low cost, no fraud)
-        return "APPROVED", f"Fast-track auto-approval eligible. Minor damage severity with low repair estimate (INR {estimated_cost:,})."
+        """Never approve/reject a claim from the present unvalidated modules."""
+        _ = (quality_gate, fraud_data, severity, cost_estimate)
+        return (
+            "DRAFT_REQUIRES_HUMAN_REVIEW",
+            "This system prepares evidence for a surveyor. It does not determine claim acceptance, rejection, fraud, or settlement.",
+        )
 
     def _generate_annotated_image(
         self,
@@ -281,8 +271,10 @@ class ReportGeneratorEnhanced:
             "sections": {
                 "quality_assessment": {
                     "module": "M0",
-                    "title": "Image Quality & PII Masking",
+                    "title": "Image Intake & Quality Warnings",
                     "passed": quality_gate.get("passed", quality_gate.get("status") == "passed"),
+                    "quality_decision": quality_gate.get("quality_decision", "not_reported"),
+                    "warnings": quality_gate.get("warnings", []),
                     "blur_score": quality_gate.get("blur_score"),
                     "exposure_score": quality_gate.get("exposure_score"),
                     "pii_masked": quality_gate.get("pii_found", False),
@@ -327,10 +319,12 @@ class ReportGeneratorEnhanced:
                             "id": i + 1,
                             "type": d.get("damage_type"),
                             "severity": d.get("severity"),
-                            "part": d.get("part"),
+                            "part": d.get("part_name", d.get("part")),
                             "confidence": d.get("confidence"),
                             "area_percentage": d.get("area_percentage"),
                             "bbox_area_pixels": d.get("bbox_area_pixels"),
+                            "bounding_box": d.get("bounding_box"),
+                            "polygon": d.get("polygon"),
                         }
                         for i, d in enumerate(damages)
                     ],
@@ -340,7 +334,9 @@ class ReportGeneratorEnhanced:
                     "module": "M5",
                     "title": "Internal Damage Analysis",
                     "enabled": volume_data is not None and volume_data.get("status") == "success",
-                    "vehicle_risk": volume_data.get("vehicle_level_internal_damage_risk", 0) if volume_data else 0,
+                    "vehicle_risk_index": volume_data.get("vehicle_level_internal_damage_risk") if volume_data else None,
+                    "risk_semantics": volume_data.get("internal_damage_risk_semantics", "uncalibrated_heuristic_priority_index_not_probability") if volume_data else "unavailable",
+                    "probability_calibrated": False,
                     "num_damages_analyzed": volume_data.get("num_damages_analyzed", 0) if volume_data else 0,
                     "analyses": volume_data.get("analyses", []) if volume_data else [],
                 },
@@ -348,13 +344,17 @@ class ReportGeneratorEnhanced:
                 "cost_estimation": {
                     "module": "M5",
                     "title": "Repair Cost Estimation",
-                    "total_cost": cost_estimate.get("adjusted_total", cost_estimate.get("total_cost", 0)),
-                    "parts_cost": cost_estimate.get("parts_cost", 0),
-                    "labor_cost": cost_estimate.get("labor_cost", 0),
-                    "severity_markup": cost_estimate.get("severity_markup", 0),
+                    "total_cost": cost_estimate.get("adjusted_total", cost_estimate.get("total_cost")) if cost_estimate.get("claim_settlement_ready") is True else None,
+                    "parts_cost": cost_estimate.get("parts_cost") if cost_estimate.get("claim_settlement_ready") is True else None,
+                    "labor_cost": cost_estimate.get("labor_cost") if cost_estimate.get("claim_settlement_ready") is True else None,
+                    "severity_markup": cost_estimate.get("severity_markup", 0) if cost_estimate.get("claim_settlement_ready") is True else None,
                     "currency": cost_estimate.get("currency", "INR"),
-                    "confidence_level": cost_estimate.get("confidence_level", "medium"),
-                    "breakdown": cost_estimate.get("cost_breakdown", []),
+                    "estimate_status": cost_estimate.get("estimate_status", "unverified"),
+                    "claim_settlement_ready": cost_estimate.get("claim_settlement_ready") is True,
+                    "pricing_source_status": cost_estimate.get("pricing_source_status", "unverified_or_missing"),
+                    "confidence_level": cost_estimate.get("confidence_level", "unvalidated"),
+                    "breakdown": cost_estimate.get("cost_breakdown", []) if cost_estimate.get("claim_settlement_ready") is True else [],
+                    "notes": cost_estimate.get("notes", []),
                 },
             },
 
@@ -362,10 +362,11 @@ class ReportGeneratorEnhanced:
                 "severity_level": severity.get("severity_level", "unknown"),
                 "severity_score": severity.get("severity_score", 0),
                 "damage_count": len(damages),
-                "estimated_cost": cost_estimate.get("adjusted_total", cost_estimate.get("total_cost", 0)),
+                "estimated_cost": cost_estimate.get("adjusted_total", cost_estimate.get("total_cost")) if cost_estimate.get("claim_settlement_ready") is True else None,
                 "critical_parts": severity.get("critical_parts_affected", []),
                 "high_confidence_damages": severity.get("high_confidence_damages", 0),
                 "recommendation": self._get_recommendation_level(severity, len(damages)),
+                "human_review_required": True,
             },
         }
 
@@ -492,16 +493,20 @@ Format your response as JSON:
         total_cost = cost_estimate.get("adjusted_total", cost_estimate.get("total_cost", 0))
 
         summary = (
-            f"AI-powered damage assessment identified {damage_count} damage(s) on the {vehicle_type}, "
-            f"classified as {severity_level} severity. Detected damages include: {damage_desc}. "
-            f"Estimated repair cost is ₹{total_cost:,.0f} including parts, labor, and severity markup. "
+            f"Automated image analysis flagged {damage_count} candidate damage region(s) on the {vehicle_type}. "
+            f"The model assigned a {severity_level} severity category. Candidate labels: {damage_desc or 'none returned'}. "
         )
+
+        if cost_estimate.get("claim_settlement_ready") is True:
+            summary += f"The verified pricing workflow returned an estimate of ₹{total_cost:,.0f}. "
+        else:
+            summary += "No verified repair or settlement amount is available from the current pricing inputs. "
 
         critical = severity.get("critical_parts_affected", [])
         if critical:
             summary += f"Critical parts affected: {', '.join(critical)}. "
 
-        summary += "This assessment requires human surveyor verification before claim processing."
+        summary += "These are model outputs for review, not confirmed inspection findings or a claim decision. A surveyor must verify them."
 
         return summary
 
@@ -517,23 +522,20 @@ Format your response as JSON:
         damage_count = len(damages)
         critical_parts = severity.get("critical_parts_affected", [])
 
-        # Severity-based recommendations
+        # Every recommendation remains advisory; current module scores are not
+        # a substitute for physical inspection or policy review.
         if severity_level == "severe" or severity_level == "totalled":
-            recommendations.append("Immediate in-person inspection required due to severe damage classification")
-            recommendations.append("Consider total loss evaluation if repair costs exceed 75% of vehicle value")
+            recommendations.append("Prioritize an in-person survey of the affected structure and safety systems")
+            recommendations.append("Do not infer total loss from the image; apply the policy and verified vehicle value")
         elif severity_level == "moderate":
-            recommendations.append("Schedule detailed surveyor inspection within 48 hours")
-            recommendations.append("Verify structural integrity before approving repairs")
+            recommendations.append("Have a surveyor verify the damage class, extent, and repairability")
+            recommendations.append("Inspect adjacent components before preparing a repair scope")
         else:
-            recommendations.append("Standard claim processing workflow applicable")
+            recommendations.append("Have a surveyor verify candidate regions before claim assessment")
 
         # Critical parts recommendations
         if critical_parts:
             recommendations.append(f"Priority inspection of critical components: {', '.join(critical_parts)}")
-
-        # Damage count recommendations
-        if damage_count > 5:
-            recommendations.append("Multiple damage points detected - verify incident details and timeline")
 
         # Confidence-based recommendations
         avg_conf = severity.get("avg_confidence", 0)
@@ -546,16 +548,6 @@ Format your response as JSON:
         return recommendations[:5]  # Limit to 5 recommendations
 
     def _get_recommendation_level(self, severity: Dict, damage_count: int) -> str:
-        """Get recommendation level based on severity and damage count."""
-        severity_level = severity.get("severity_level", "unknown")
-
-        if severity_level == "totalled":
-            return "TOTAL_LOSS_EVALUATION"
-        elif severity_level == "severe":
-            return "IMMEDIATE_INSPECTION_REQUIRED"
-        elif severity_level == "moderate" and damage_count > 3:
-            return "DETAILED_INSPECTION_RECOMMENDED"
-        elif severity_level == "moderate":
-            return "STANDARD_INSPECTION"
-        else:
-            return "FAST_TRACK_ELIGIBLE"
+        """Always route the AI draft to a human surveyor for review."""
+        _ = (severity, damage_count)
+        return "SURVEYOR_REVIEW_REQUIRED"

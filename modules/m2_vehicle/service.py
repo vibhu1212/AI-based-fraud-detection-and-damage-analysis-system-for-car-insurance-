@@ -1,8 +1,7 @@
-"""
-Vehicle Classification Service (M2)
-Classifies vehicle type using fine-tuned YOLO26n classifier
-Trained on both full vehicles and damaged car close-ups
-Achieves 100% accuracy on damaged car images
+"""Vehicle-category classification service for M2.
+
+The checkpoint predicts only its trained categories. Unknown labels and
+low-confidence outputs are explicit and must remain reviewable downstream.
 """
 import torch
 import logging
@@ -59,28 +58,15 @@ VEHICLE_TYPE_DISPLAY = {
 
 
 class VehicleClassifier:
-    """
-    Vehicle type classifier using fine-tuned YOLO26n model
-    Trained on TAU dataset (2K full vehicles) + QuickShare (99 damaged cars)
-    Achieves 100% accuracy on damaged car close-ups
-    """
+    """Classify a vehicle category using the configured local checkpoint."""
 
     def __init__(self, model_path: str = "backend/models/yolo26n_finetuned.pt"):
-        # Handle both absolute and relative paths
-        self.model_path = Path(model_path)
-
-        # Try multiple path variations
-        candidates = [
-            self.model_path,
-            Path(__file__).parent.parent.parent / model_path,
-            Path(model_path.replace("backend/", "")),
-            Path("backend") / model_path
-        ]
-
-        for path in candidates:
-            if path.exists():
-                self.model_path = path
-                break
+        requested_path = Path(model_path).expanduser()
+        if requested_path.is_absolute():
+            self.model_path = requested_path
+        else:
+            repo_root = Path(__file__).resolve().parents[2]
+            self.model_path = (repo_root / requested_path).resolve()
 
         logger.info(f"Vehicle classifier model path: {self.model_path.absolute()}")
         self.model = self._load_model()
@@ -150,9 +136,6 @@ class VehicleClassifier:
                 correction_applied = False
                 correction_reason = None
 
-                # Fine-tuned YOLO26n model trained on both full vehicles and damaged car close-ups
-                # Achieves 100% accuracy on damaged car images without needing correction logic
-
                 is_low_confidence = confidence < confidence_threshold
                 if is_low_confidence and not correction_applied:
                     logger.warning(
@@ -160,8 +143,17 @@ class VehicleClassifier:
                         f"classification of {image_path} — using best guess"
                     )
 
-                # Map to our vehicle type
-                vehicle_type = VEHICLE_TYPE_MAPPING.get(raw_class, "CAR")
+                # Unknown model labels must not silently enter a car-specific
+                # downstream path.
+                normalized_class = str(raw_class).strip().lower()
+                vehicle_type = VEHICLE_TYPE_MAPPING.get(
+                    raw_class,
+                    next(
+                        (value for key, value in VEHICLE_TYPE_MAPPING.items()
+                         if str(key).strip().lower() == normalized_class),
+                        "UNKNOWN",
+                    ),
+                )
 
                 logger.info(
                     f"Classified vehicle: {vehicle_type} "
@@ -176,6 +168,7 @@ class VehicleClassifier:
                     "original_class": original_class,
                     "display_name": VEHICLE_TYPE_DISPLAY.get(vehicle_type, vehicle_type),
                     "low_confidence": is_low_confidence,
+                    "needs_review": is_low_confidence or vehicle_type == "UNKNOWN",
                     "correction_applied": correction_applied,
                     "correction_reason": correction_reason,
                 }

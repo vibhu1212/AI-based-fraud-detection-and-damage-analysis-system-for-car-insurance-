@@ -1,20 +1,10 @@
-"""
-M4 — Damage Segmentation Service (Production-Grade)
+"""M4 vehicle damage segmentation service.
 
-Detects and segments vehicle damage regions using YOLO11s-seg.
-Produces polygon masks for each damage instance.
-
-7 damage classes:
-  0: broken-part   1: dent          2: light-damage
-  3: major-damage  4: paint-damage  5: scratch
-  6: windscreen-damage
-
-Flow:
-  1. Load YOLO segmentation model (yolo11s_damage_seg.pt)
-  2. Run inference with confidence thresholding
-  3. Extract polygon masks + bounding boxes + class predictions
-  4. Associate each damage with the nearest M3 vehicle part
-  5. Compute per-damage severity and overall severity
+The interim demo profile uses a six-output YOLO11x segmentation checkpoint:
+crack, dent, glass shatter, lamp broken, scratch, and tire flat. Results retain
+the checkpoint-native ``damage_class`` and the existing IRDAI-oriented
+``damage_type`` field. The checkpoint is a temporary M4 demo model; its native
+benchmark scores are not owned-data validation scores.
 """
 import cv2
 import numpy as np
@@ -29,7 +19,7 @@ logger = logging.getLogger(__name__)
 # ── Damage class definitions ────────────────────────────────────────────────
 DAMAGE_CLASSES = [
     "broken-part", "dent", "light-damage", "major-damage",
-    "paint-damage", "scratch", "windscreen-damage",
+    "paint-damage", "scratch", "windscreen-damage", "surface-damage",
 ]
 
 # Severity weights per damage class (higher = more severe)
@@ -41,10 +31,14 @@ DAMAGE_SEVERITY = {
     "paint-damage":     0.40,
     "light-damage":     0.35,
     "scratch":          0.25,
+    "surface-damage":   0.35,
 }
 
 # Map damage classes to IRDAI-compatible damage type labels
 IRDAI_DAMAGE_TYPE = {
+    "crack": "crack",
+    "glass shatter": "glass_break",
+    "lamp broken": "partial_damage",
     "broken-part":      "replacement_required",
     "major-damage":     "complete_damage",
     "windscreen-damage": "glass_break",
@@ -52,6 +46,9 @@ IRDAI_DAMAGE_TYPE = {
     "paint-damage":     "paint_damage",
     "light-damage":     "partial_damage",
     "scratch":          "scratch",
+    "tire flat":        "tire_flat",
+    # This model combines paint scrapes and scratches into one explicit class.
+    "surface-damage":   "surface_damage",
 }
 
 # Map raw 14+ class names to implied part categories
@@ -130,27 +127,25 @@ _MODEL_DIR = _ROOT_DIR / "backend" / "models"
 # Active local training checkpoint path (M4)
 _LOCAL_TRAINING_BEST_PATH = _ROOT_DIR / "backend" / "runs" / "damage_seg" / "yolo11l_damage_seg_local" / "weights" / "best.pt"
 
-# Phase 7/9 retrain (this programme): checked BEFORE the legacy checkpoint, and
-# only if it exists, so today's behaviour is unchanged until training lands.
-# ── Cycle-2 update (Strategy C): points at THIS training run's best.pt, so the
-# moment a new best.pt is written by the trainer (new fitness improvement), the next
-# `_load_models()` tick sees a new mtime and hot-reloads the backend serving the
-# new model through the M4 testing endpoints (/api/modules/M4/process,
-# /api/modules/M4/process_sample) and the /api/pipeline/run orchestrator path.
-# Cycle-1 winner m4_yolo11l_seg_e3/weights/best.pt remains on disk untouched
-# (val gate PASS: 0.2082 vs 0.1531; test box mAP50 0.2054 vs 0.1459).
-_RETRAIN_BEST_PATH = _ROOT_DIR / "backend" / "runs" / "damage_seg" / "m4_yolo11l_seg_c2" / "weights" / "best.pt"
+# Interim M4 demo checkpoint. The six-class owned-data candidate remains a
+# fallback until the corrected training dataset is complete and approved.
+_M4_INTERIM_DEMO_PATH = _MODEL_DIR / "m4_interim_demo_yolo11x_seg.pt"
+_RETRAIN_BEST_PATH = _MODEL_DIR / "m4_sixclass_oc017_best.pt"
+_LEGACY_CYCLE2_BEST_PATH = _ROOT_DIR / "backend" / "runs" / "damage_seg" / "m4_yolo11l_seg_c2" / "weights" / "best.pt"
 
 
 def _active_training_path() -> Path:
-    """The checkpoint M4 should serve: the Phase 7 retrain when it exists and is
-    plausibly a real weight file, otherwise the legacy local checkpoint.
+    """Return interim demo weights, then the six-class and legacy fallbacks.
 
     Kept as a function so tests can assert the precedence rule without needing
     either weight file to exist (backend/tests/test_m4_retrain_integration.py).
     """
+    if _M4_INTERIM_DEMO_PATH.is_file() and _M4_INTERIM_DEMO_PATH.stat().st_size > 100_000:
+        return _M4_INTERIM_DEMO_PATH
     if _RETRAIN_BEST_PATH.exists() and _RETRAIN_BEST_PATH.stat().st_size > 100_000:
         return _RETRAIN_BEST_PATH
+    if _LEGACY_CYCLE2_BEST_PATH.exists() and _LEGACY_CYCLE2_BEST_PATH.stat().st_size > 100_000:
+        return _LEGACY_CYCLE2_BEST_PATH
     return _LOCAL_TRAINING_BEST_PATH
 
 # Production segmentation paths
@@ -173,8 +168,9 @@ class DamageAnalyzerEnhanced:
     """
     M4: Detects, segments, and classifies vehicle damage.
 
-    Uses YOLO segmentation model for polygon-based damage masks.
-    Falls back to detection-only model or heuristic if seg model unavailable.
+    Uses the configured YOLO segmentation checkpoint for polygon masks.
+    If no trained model is available, returns no detections and an unavailable
+    model status; it does not fabricate heuristic damage predictions.
     """
 
     CONF_THRESHOLD = 0.15
@@ -222,10 +218,8 @@ class DamageAnalyzerEnhanced:
         global _MODEL_CACHE
 
         with _cache_lock:
-            # Which checkpoint counts as "the active training weights"?
-            # The Phase 7 retrain wins when it exists; until it does, the legacy
-            # local checkpoint behaves exactly as before (no behaviour change
-            # until training has actually produced weights).
+            # Use the interim demo model until a corrected M4 training view
+            # has been completed and a replacement is explicitly selected.
             active_path = _active_training_path()
 
             # Check if active training checkpoint exists
@@ -296,7 +290,13 @@ class DamageAnalyzerEnhanced:
             # 4. Try to load detection-only model as fallback
             det_model = None
             det_loaded = False
-            if _PRETRAINED_MODEL_PATH.exists():
+            standalone_seg_active = (
+                seg_loaded and loaded_path is not None
+                and Path(loaded_path).resolve() in {_RETRAIN_BEST_PATH.resolve(), _M4_INTERIM_DEMO_PATH.resolve()}
+            )
+            if standalone_seg_active:
+                logger.info("[M4] Standalone segmentation model is active; skipping the legacy detection-model union.")
+            elif _PRETRAINED_MODEL_PATH.exists():
                 try:
                     from ultralytics import YOLO
                     det_model = YOLO(str(_PRETRAINED_MODEL_PATH))
@@ -391,20 +391,10 @@ class DamageAnalyzerEnhanced:
             model_used = "det"
         else:
             damages = []
-            model_used = "none"
+            model_used = "unavailable"
 
-        # 4. Fall back to heuristic if both ML models found nothing above the
-        #    fallback gate. D-22: floored low-conf `dent` candidates are ignored
-        #    for this decision (baseline parity — the heuristic used to fire
-        #    whenever ML found nothing at 0.08+) but are kept alongside the
-        #    heuristic result instead of being discarded.
-        fallback_gate = min(0.08, self.min_confidence)
-        if not any(float(d.get("confidence", 0.0)) >= fallback_gate for d in damages):
-            logger.warning("[M4] No boxes detected by ML models — using heuristic fallback")
-            damages = self._analyze_heuristic(image) + damages
-            model_used = "heuristic"
-
-        # Filter by area constraints
+        # Filter model detections by area constraints. Heuristic image edges are
+        # not ground-truth damage and are never substituted for model output.
         h, w = image.shape[:2]
         img_area = h * w
         damages = [
@@ -446,6 +436,12 @@ class DamageAnalyzerEnhanced:
             "severity": severity,
             "total_damages": len(damages),
             "model_used": model_used,
+            "model_profile": (
+                "m4_interim_demo_yolo11x_seg"
+                if self._loaded_model_path == str(_M4_INTERIM_DEMO_PATH)
+                else "m4_configured_checkpoint" if self._loaded_model_path else "unavailable"
+            ),
+            "model_class_names": self._checkpoint_class_names(),
             "inference_time_ms": round(elapsed * 1000, 1),
             "damage_class_counts": self._count_classes(damages),
             "confidence_threshold": self.min_confidence,
@@ -481,14 +477,13 @@ class DamageAnalyzerEnhanced:
             raw = None
 
         if raw is None:
-            # No label space on the result object at all: keep legacy behaviour
-            # (position) but say so, loudly, once per call.
-            if 0 <= int(cls_id) < len(DAMAGE_CLASSES):
-                logger.warning(
-                    "[M4] model returned no class names — falling back to "
-                    "positional mapping for id %s (A-05 risk)", cls_id)
-                return DAMAGE_CLASSES[int(cls_id)]
+            logger.warning("[M4] skipping class id %s because checkpoint class names are unavailable", cls_id)
             return None
+
+        if getattr(self, "_loaded_model_path", None) == str(_M4_INTERIM_DEMO_PATH):
+            native = {"crack", "dent", "glass shatter", "lamp broken", "scratch", "tire flat"}
+            if raw in native:
+                return raw
 
         if raw in DAMAGE_CLASSES:
             return raw
@@ -505,6 +500,15 @@ class DamageAnalyzerEnhanced:
         logger.warning("[M4] skipping detection with unknown class name %r (id %s)",
                        raw, cls_id)
         return None
+
+    def _checkpoint_class_names(self) -> List[str]:
+        """Return class names from the loaded checkpoint without positional assumptions."""
+        names = getattr(self._seg_model, "names", None)
+        if isinstance(names, dict):
+            return [str(names[key]) for key in sorted(names, key=lambda key: int(key))]
+        if isinstance(names, (list, tuple)):
+            return [str(name) for name in names]
+        return []
 
     def _class_conf_floor(self, class_name: Optional[str], requested: float) -> float:
         """Confidence bar for one predicted class (post-predict gate, D-22).
@@ -529,6 +533,7 @@ class DamageAnalyzerEnhanced:
             conf=min(confidence, self.DENT_CONF_FLOOR),
             iou=self.IOU_THRESHOLD,
             max_det=self.MAX_DET,
+            imgsz=640 if self._loaded_model_path == str(_M4_INTERIM_DEMO_PATH) else 736,
             verbose=False,
         )
 
@@ -554,7 +559,6 @@ class DamageAnalyzerEnhanced:
                     continue
 
                 conf = float(confidences[i])
-                cls_name = DAMAGE_CLASSES[cls_id]
                 if conf < self._class_conf_floor(cls_name, confidence):
                     continue  # D-22: non-dent below global bar, dent below floor
                 mask = masks[i]  # (H, W) — transfer this one mask only (D-22 perf)
@@ -947,7 +951,7 @@ class DamageAnalyzerEnhanced:
                     p_name = part.get("name", "").lower()
                     compatible = True
 
-                    if dmg_class in ["dent", "paint-damage"]:
+                    if dmg_class in ["dent", "paint-damage", "surface-damage"]:
                         if p_name in GLASS_PARTS or "wheel" in p_name or "mirror" in p_name or "light" in p_name:
                             compatible = False
                     elif dmg_class == "windscreen-damage":
@@ -1026,7 +1030,7 @@ class DamageAnalyzerEnhanced:
             if best_part:
                 dmg_class = damage.get("damage_class")
                 # Enforce compatibility check even on best selected part
-                if dmg_class in ["dent", "paint-damage"] and best_part in GLASS_PARTS:
+                if dmg_class in ["dent", "paint-damage", "surface-damage"] and best_part in GLASS_PARTS:
                     best_part = implied_cat or "door"
                     best_part_poly = None
                 elif dmg_class == "windscreen-damage" and best_part not in GLASS_PARTS:

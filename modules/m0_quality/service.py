@@ -8,7 +8,6 @@ import numpy as np
 from typing import Tuple, Dict, List, Optional
 import logging
 
-from .iqa_engine import IQAEngine
 
 logger = logging.getLogger(__name__)
 
@@ -314,87 +313,150 @@ class EnhancedQualityGateValidator:
     # ========================================================================
 
     def validate_photo(self, image: np.ndarray) -> Dict:
-        """Comprehensive photo validation using scientific IQA metrics."""
-        iqa = IQAEngine()
+        """Return conservative, explainable IQA signals for a decoded image.
 
-        sharpness_score, sharpness_passed, sharpness_details = iqa.compute_sharpness_score(image)
-        exposure_score, exposure_passed, exposure_details = iqa.compute_exposure_score(image)
-        coverage_pct, coverage_passed, coverage_details = iqa.compute_vehicle_coverage(image)
+        The former path called hand-written approximations named BRISQUE/NIQE,
+        inferred JPEG quality from scene edges, and treated edge/color coverage
+        as vehicle detection. Those values were not calibrated for claim photos
+        and could hard-reject close-up damage photographs. They are deliberately
+        unavailable here until a valid model and a human-rated calibration set
+        are provided.
 
-        # Normalize coverage to 0-100 score (not raw %): 20-95% range → 70-100 score
-        # Raw coverage_pct (e.g. 31.7) must NOT be fed directly into composite
-        if coverage_pct < 15:
-            coverage_score = max(0, (coverage_pct / 15) * 30)   # 0–30
-        elif coverage_pct > 95:
-            coverage_score = max(0, 100 - (coverage_pct - 95) * 5)  # penalise extreme close-up
+        ``passed`` means the decoded image is safe to continue through the
+        software pipeline. Quality concerns are expressed separately as
+        ``quality_decision``; this prevents unvalidated heuristics from silently
+        rejecting a claim image.
+        """
+        if image is None or not isinstance(image, np.ndarray) or image.size == 0:
+            raise ValueError("Image is empty or invalid")
+        if image.ndim == 2:
+            gray = image
+        elif image.ndim == 3 and image.shape[2] == 3:
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        elif image.ndim == 3 and image.shape[2] == 4:
+            gray = cv2.cvtColor(image, cv2.COLOR_BGRA2GRAY)
         else:
-            coverage_score = 70 + min(30, (coverage_pct - 15) / 80 * 30)  # 70–100
+            raise ValueError(f"Unsupported image array shape: {image.shape}")
 
-        brisque_score = iqa.compute_brisque_score(image)   # called once
-        brisque_passed = brisque_score < 70
-        brisque_details: dict = {}
+        height, width = gray.shape
+        if height < 1 or width < 1:
+            raise ValueError("Image dimensions must be positive")
 
-        niqe_score = iqa.compute_niqe_score(image)
-        night_score, night_passed, night_details = iqa.compute_night_score(image)
-        jpeg_qf, jpeg_passed, jpeg_details = iqa.compute_jpeg_quality(image)
-        color_score, color_passed, color_details = iqa.compute_color_score(image)
+        # A fixed analysis scale makes the sharpness statistic less dependent
+        # on upload resolution and caps CPU work for large phone photographs.
+        scale = min(1.0, 640.0 / max(height, width))
+        if scale < 1.0:
+            analysis_gray = cv2.resize(
+                gray,
+                (max(1, round(width * scale)), max(1, round(height * scale))),
+                interpolation=cv2.INTER_AREA,
+            )
+        else:
+            analysis_gray = gray
+        analysis_gray = analysis_gray.astype(np.uint8, copy=False)
 
-        composite_score = iqa.compute_composite_score(
-            sharpness_score, exposure_score, coverage_score,
-            brisque_score, niqe_score, color_score, jpeg_qf
-        )
+        luminance = analysis_gray.astype(np.float32)
+        mean_luminance = float(np.mean(luminance))
+        p05, p50, p95 = [float(v) for v in np.percentile(luminance, [5, 50, 95])]
+        shadow_clip_ratio = float(np.mean(luminance <= 5))
+        highlight_clip_ratio = float(np.mean(luminance >= 250))
+        dynamic_range = p95 - p05
+        laplacian_variance = float(cv2.Laplacian(analysis_gray, cv2.CV_32F).var())
 
-        hard_fails = iqa.check_hard_fails(
-            brisque_score, night_details.get("mean_luminance", 128),
-            coverage_details.get("coverage_pct", 50), exposure_details.get("highlight_clip_ratio", 0)
-        )
+        # These are conservative warning thresholds, not learned decision
+        # boundaries. They deliberately do not make the transport-level pass
+        # decision. They are recorded with their raw measurements for review.
+        warnings: List[str] = []
+        if min(width, height) < 480:
+            warnings.append("Low image resolution may limit fine damage assessment")
+        if laplacian_variance < 500.0:
+            warnings.append("Low edge detail; motion blur or missed focus is possible")
+        if mean_luminance < 35.0 or shadow_clip_ratio > 0.50:
+            warnings.append("Image is dim; inspect damage visibility before relying on results")
+        if mean_luminance > 225.0 or highlight_clip_ratio > 0.25:
+            warnings.append("Bright regions may be clipped; inspect reflective or sunlit damage")
+        if dynamic_range < 12.0:
+            warnings.append("Image has very low contrast or nearly uniform content")
 
-        # Threshold 50 (was 60) — legitimately good surveyor photos routinely score 50-65
-        passed = composite_score > 50 and not hard_fails and sharpness_passed
+        severe_blur = laplacian_variance < 100.0
+        severe_exposure = mean_luminance < 12.0 or mean_luminance > 248.0
+        tiny_image = min(width, height) < 128
+        blank_image = dynamic_range < 2.0 and float(np.std(luminance)) < 1.0
+        recapture = tiny_image or blank_image or severe_blur or severe_exposure
+        if recapture:
+            quality_decision = "recapture_recommended"
+            recommendation = "Retake this view if possible; keep the current image available for human review."
+        elif warnings:
+            quality_decision = "review_recommended"
+            recommendation = "Image is processable; review the listed quality warnings with the findings."
+        else:
+            quality_decision = "no_major_quality_warning"
+            recommendation = "No major technical quality warning was detected."
 
-        failure_reasons = []
-        if not sharpness_passed:
-            failure_reasons.append(f"Image too blurry (score: {sharpness_score:.1f}/100)")
-        if not exposure_passed:
-            failure_reasons.append(f"Poor exposure (score: {exposure_score:.1f}/100)")
-        if not coverage_passed:
-            failure_reasons.append(f"Vehicle coverage: {coverage_pct:.1f}% (need 20-95%)")
-        if not night_passed:
-            failure_reasons.append(f"Image too dark (luminance: {night_details.get('mean_luminance', 0):.1f})")
-        if not jpeg_passed:
-            failure_reasons.append(f"JPEG quality too low (QF: {jpeg_qf:.0f})")
-        failure_reasons.extend([f"Hard fail: {f}" for f in hard_fails])
+        # A transparent heuristic index for sorting/review only, not a calibrated
+        # probability and not an acceptance threshold.
+        sharpness_score = float(100.0 * (1.0 - np.exp(-laplacian_variance / 1800.0)))
+        exposure_penalty = min(55.0, max(0.0, 35.0 - mean_luminance) * 1.2)
+        exposure_penalty += min(35.0, max(0.0, mean_luminance - 220.0) * 1.2)
+        exposure_penalty += min(25.0, shadow_clip_ratio * 40.0)
+        exposure_penalty += min(25.0, highlight_clip_ratio * 40.0)
+        exposure_score = float(np.clip(100.0 - exposure_penalty, 0.0, 100.0))
+        resolution_score = float(min(100.0, 100.0 * min(width, height) / 720.0))
+        quality_score = float(0.55 * sharpness_score + 0.35 * exposure_score + 0.10 * resolution_score)
 
-        user_message = iqa.generate_user_message(
-            hard_fails, sharpness_details, exposure_details, coverage_details, night_details
-        )
+        detail = {
+            "analysis_width": int(analysis_gray.shape[1]),
+            "analysis_height": int(analysis_gray.shape[0]),
+            "laplacian_variance": laplacian_variance,
+            "threshold_status": "warning_only_unvalidated",
+        }
+        exposure_details = {
+            "mean_luminance": mean_luminance,
+            "p05_luminance": p05,
+            "median_luminance": p50,
+            "p95_luminance": p95,
+            "dynamic_range_p95_p05": dynamic_range,
+            "shadow_clip_ratio": shadow_clip_ratio,
+            "highlight_clip_ratio": highlight_clip_ratio,
+            "threshold_status": "warning_only_unvalidated",
+        }
+        failure_reasons = list(warnings)
+        if recapture:
+            failure_reasons.append("Recapture recommended; image remains available for review and processing")
 
         return {
-            "passed": passed,
-            "quality_score": composite_score,
-            "rejection_code": hard_fails[0] if hard_fails else (
-                "BLUR" if not sharpness_passed else
-                "EXPOSURE" if not exposure_passed else
-                "COVERAGE" if not coverage_passed else ""
+            "passed": True,
+            "quality_decision": quality_decision,
+            # Keep the legacy calibrated-score field empty until a labeled,
+            # representative evaluation set supports calibration. The separate
+            # review index is informational only and must not be shown as IQA.
+            "quality_score": None,
+            "quality_review_index": round(quality_score, 2),
+            "quality_score_type": "uncalibrated_review_index_not_probability",
+            "recommendation_code": "RECAPTURE_RECOMMENDED" if recapture else (
+                "QUALITY_REVIEW" if warnings else ""
             ),
-            "user_message": user_message,
-            "brisque": brisque_score,
-            "niqe": niqe_score,
-            "sharpness": sharpness_score,
-            "exposure_score": exposure_score,
-            "vehicle_coverage_pct": coverage_pct,
-            "jpeg_quality": jpeg_qf,
-            "night_score": night_score,
-            "color_score": color_score,
-            "failure_reasons": failure_reasons if not passed else [],
+            "rejection_code": "",
+            "user_message": recommendation,
+            "warnings": warnings,
+            "brisque": None,
+            "niqe": None,
+            "sharpness": round(sharpness_score, 2),
+            "exposure_score": round(exposure_score, 2),
+            "vehicle_coverage_pct": None,
+            "jpeg_quality": None,
+            "night_score": round(exposure_score, 2),
+            "color_score": None,
+            "failure_reasons": failure_reasons,
             "detailed_analysis": {
-                "sharpness": sharpness_details,
+                "image": {"width": int(width), "height": int(height), "channels": int(image.shape[2]) if image.ndim == 3 else 1},
+                "sharpness": detail,
                 "exposure": exposure_details,
-                "coverage": coverage_details,
-                "night": night_details,
-                "jpeg": jpeg_details,
-                "color": color_details,
-            }
+                "coverage": {"status": "not_measured", "reason": "No validated vehicle detector is part of M0 quality scoring."},
+                "night": {"mean_luminance": mean_luminance, "status": "warning_only_unvalidated"},
+                "jpeg": {"status": "not_measured", "reason": "JPEG quality cannot be inferred reliably from decoded pixels alone."},
+                "color": {"status": "not_used_for_acceptance", "reason": "Vehicle paint and lighting naturally vary."},
+            },
         }
 
     def preprocess_for_damage_detection(self, image: np.ndarray) -> np.ndarray:

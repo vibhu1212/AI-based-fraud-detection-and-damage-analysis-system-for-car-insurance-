@@ -11,7 +11,9 @@ from fastapi import HTTPException
 def test_production_settings_reject_development_jwt_secret():
     from app.config import Settings, validate_production_settings
 
-    config = Settings(DEBUG=False, CORS_ORIGINS=["https://claims.example.org"])
+    config = Settings(
+        DEBUG=False, CORS_ORIGINS=["https://claims.example.org"], _env_file=None
+    )
     with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
         validate_production_settings(config)
 

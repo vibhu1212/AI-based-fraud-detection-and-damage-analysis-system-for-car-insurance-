@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     # Model Paths
     M2_MODEL_PATH: Optional[str] = "./models/yolo11n_vehicle.pt"
     M3_MODEL_PATH: Optional[str] = "./models/yolo11m_parts_seg.pt"
-    M4_MODEL_PATH: Optional[str] = "./models/yolo11m_damage.pt"
+    M4_MODEL_PATH: Optional[str] = "./models/cardd_yolo11x_seg.pt"
 
     # Surveyor Assignment
     SENIOR_SURVEYOR_IDS: str = ""  # Comma-separated list of senior surveyor user IDs
@@ -65,3 +65,13 @@ class Settings(BaseSettings):
 
 # Global settings instance
 settings = Settings()
+
+
+def validate_production_settings(config: Settings = settings) -> None:
+    """Fail closed when the deployment is not explicitly configured safely."""
+    if config.DEBUG:
+        return
+    if config.JWT_SECRET_KEY == "dev-secret-key-change-in-production-1234567890" or len(config.JWT_SECRET_KEY) < 32:
+        raise RuntimeError("Set a unique JWT_SECRET_KEY of at least 32 characters before production startup")
+    if not config.CORS_ORIGINS or "*" in config.CORS_ORIGINS:
+        raise RuntimeError("Production CORS_ORIGINS must be an explicit non-wildcard allowlist")

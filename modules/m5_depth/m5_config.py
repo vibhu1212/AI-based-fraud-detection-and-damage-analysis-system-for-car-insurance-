@@ -26,6 +26,12 @@ from pathlib import Path
 from typing import Dict, List, Any
 
 
+# Pinned to the locally evaluated Hugging Face snapshot. Updating this revision
+# requires a new model review, license check, and regression benchmark.
+DEPTHPRO_MODEL_ID = "apple/DepthPro-hf"
+DEPTHPRO_MODEL_REVISION = "de816c8ce7168afcb231f96d501d72b869d0beda"
+
+
 # ------------------------------------------------------------------ paths --
 def _find_repo_root() -> Path:
     """Walk upward until the repository root is found.

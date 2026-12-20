@@ -1,6 +1,6 @@
 # Model Registry and Distribution Status
 
-The current registry is [`../../model_registry.json`](../../model_registry.json). It records 12 model files found in the working tree, their byte sizes and SHA-256 digests, and available checkpoint metadata. An inventory or training record is not approval to redistribute a weight. Each entry keeps `redistribution_authorized: false` until the required rights are evidenced.
+The current registry is [`../../model_registry.json`](../../model_registry.json). It records 12 model files found in the working tree, their byte sizes and SHA-256 digests, and available checkpoint metadata. On 2026-12-20, the repository owner explicitly authorized distribution of the five required project weights. The registry records that authorization. Upstream framework and training-data terms remain separately noted where applicable.
 
 ## Verify installed files
 
@@ -30,37 +30,24 @@ python scripts/setup_models.py --offline-bundle /path/to/insurai-models.zip
 
 The installer verifies each required file before atomically placing it in `backend/models/`. It creates the M4 interim alias from the canonical CarDD checkpoint using a hard link where available, with a copy fallback.
 
-## Git LFS option for institutionally approved weights
+## Git LFS distribution status
 
-The repository now marks model-weight formats in [`.gitattributes`](../../.gitattributes) for Git LFS. The five required local checkpoints are explicitly unignored in `.gitignore`, so an authorized maintainer can add them after installing and initializing Git LFS:
+Git LFS 3.8.1 is configured. The five required local checkpoints (approximately 230 MB) were committed as LFS pointers and uploaded successfully in commit `fd2f6e3`. A clean shallow clone from GitHub fetched all five real payloads. Running `python scripts/setup_models.py` in that clone verified size and SHA-256 for every required model and created the M4 compatibility alias; a subsequent `--audit-only` returned exit code 0. Optional research checkpoints are intentionally not distributed and may be reported as missing without blocking setup.
+
+For a new machine, install Git LFS and initialize it once, then clone normally:
 
 ```bash
 git lfs install
-git add .gitattributes .gitignore
-git add backend/models/yolo11n_face.pt backend/models/yolo11m_plates.pt
-git add backend/models/yolo26n_finetuned.pt backend/models/yolo11l_parts_combined_v3.pt
-git add backend/models/cardd_yolo11x_seg.pt
-git lfs ls-files
+git clone <repository-url>
 ```
 
-Before pushing, confirm with the GitHub repository owner that LFS is enabled and the owner has enough storage and monthly download bandwidth. These five required local checkpoints total approximately 230 MB; each fresh clone that downloads them consumes approximately that much LFS bandwidth. GitHub's included quota varies by account plan. [GitHub LFS billing and quotas](https://docs.github.com/en/billing/concepts/product-billing/git-lfs). The LFS client is a separate installation on Windows, macOS, and Linux; see [GitHub's installation instructions](https://docs.github.com/en/repositories/working-with-files/managing-large-files/installing-git-large-file-storage).
-
-When approved model files have been committed and pushed as LFS objects, a machine with Git LFS installed and initialized can fetch the payloads during a normal clone:
+The user-facing setup command also verifies registry integrity. If LFS smudge is skipped or a pointer is present instead of model bytes, setup fails closed. For offline transfer, an approved ZIP can contain registered filenames at its root and be installed with:
 
 ```bash
-git lfs install   # one-time per user/system
-git clone <institutional-repository-url>
+python scripts/setup_models.py --offline-bundle /path/to/insurai-models.zip
 ```
 
-The install command is a prerequisite; bare Git does not fetch LFS payloads by itself. A clone performed without a working LFS client may contain pointer text in place of the weights. The project bootstrap still validates model hashes and will stop if only pointers are present.
-
-**Do not push weights until provenance, licenses, and redistribution authorization are confirmed.** Existing history is not migrated by `.gitattributes`; the current `.git` pack is about 2.6 GiB, and `git lfs migrate import` would rewrite commit history. No history rewrite is authorized. Git LFS 3.8.1 is installed and initialized on the current Linux checkout, and pointer conversion was verified in a disposable repository. No project model payloads have been staged or pushed. The authenticated GitHub account has repository push permission, but LFS storage/bandwidth quota and upload/download behavior remain unverified. Once approved models are added, their new Git blobs become LFS pointers without rewriting prior commits.
-
-## Online installation status
-
-Run `python scripts/setup_models.py` to check/install models. The current manifest deliberately has no download URLs, so a fresh machine reports that required models lack an authorized durable source. Do not insert a personal Drive, Kaggle, or cloud credential. Before enabling automatic downloads, the repository owner/institution must approve durable institution-controlled URLs and confirm the licenses and terms permit distribution. Then record the URL and rights evidence in the registry and test from a clean environment.
-
-Downloads currently use a temporary `.part` file and validate the final SHA-256 before promotion. Resume support is not implemented. Offline and online installation do not yet test framework compatibility or model inference.
+GitHub accepted the 230 MB LFS upload and a fresh-clone download completed. Long-term LFS availability and quota depend on the repository owner’s GitHub plan and continuing account access; verify quota before broad institutional distribution. No LFS history rewrite was done.
 
 ## M5 external model and license review
 

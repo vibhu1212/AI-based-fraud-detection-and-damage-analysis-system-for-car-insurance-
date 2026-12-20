@@ -174,11 +174,12 @@ class PipelineOrchestrator:
                     veh_result = classifier.classify(tmp_path)
                     if veh_result is None:
                         veh_result = {
-                            "vehicle_type": "CAR",
-                            "confidence": 0.0,
+                            "vehicle_type": "UNKNOWN",
+                            "confidence": None,
                             "raw_class": "unknown",
                             "display_name": "Unknown Vehicle",
                             "status": "model_not_available",
+                            "needs_review": True,
                         }
                     else:
                         veh_result["status"] = "success"
@@ -195,11 +196,21 @@ class PipelineOrchestrator:
                 logger.error(f"[Pipeline] M2 failed: {e}")
                 result["modules_failed"].append("M2")
                 result["errors"].append(f"M2: {str(e)}")
-                context["m2"] = {"vehicle_type": "CAR", "confidence": 0.0, "status": "error"}
+                context["m2"] = {
+                    "vehicle_type": "UNKNOWN",
+                    "confidence": None,
+                    "status": "error",
+                    "needs_review": True,
+                }
                 result["vehicle_id"] = context["m2"]
         else:
             result["modules_skipped"].append("M2")
-            context["m2"] = {"vehicle_type": "CAR", "confidence": 0.0}
+            context["m2"] = {
+                "vehicle_type": "UNKNOWN",
+                "confidence": None,
+                "status": "skipped",
+                "needs_review": True,
+            }
 
         # ============================================================
         # M3 — Part Segmentation
@@ -332,7 +343,7 @@ class PipelineOrchestrator:
                 logger.info(
                     f"[Pipeline] M5 complete: method={m5_result.get('method')}, "
                     f"damages_analyzed={m5_result.get('num_damages_analyzed', 0)}, "
-                    f"vehicle_risk={m5_result.get('vehicle_level_internal_damage_risk', 0):.1%}"
+                    f"review_index={m5_result.get('vehicle_level_internal_damage_risk', 'unavailable')}"
                 )
 
             except Exception as e:
@@ -357,39 +368,73 @@ class PipelineOrchestrator:
 
                 estimator = CostEstimatorV3()
 
-                vehicle_type = context.get("m2", {}).get("vehicle_type", "Car")
-                vehicle_confidence = context.get("m2", {}).get("confidence", 1.0)
+                vehicle_result = context.get("m2", {})
+                vehicle_type = vehicle_result.get("vehicle_type", "UNKNOWN")
+                vehicle_confidence = vehicle_result.get("confidence")
                 damages = context.get("m4", {}).get("damages", [])
                 severity = context.get("m4", {}).get("severity", {})
                 m5_data = context.get("m5", {})
 
-                cost_result = estimator.estimate_with_severity(
-                    vehicle_type=vehicle_type,
-                    damages=damages,
-                    severity=severity,
-                    vehicle_confidence=vehicle_confidence,
-                    internal_damage_data=m5_data,
-                )
+                if "M4" not in result["modules_executed"]:
+                    cost_result = {
+                        "status": "unavailable",
+                        "estimate_status": "unavailable",
+                        "claim_settlement_ready": False,
+                        "total_cost": None,
+                        "reason": "M4 damage evidence is unavailable; no valuation was produced.",
+                    }
+                elif vehicle_type == "UNKNOWN" or vehicle_result.get("needs_review"):
+                    cost_result = {
+                        "status": "unavailable",
+                        "estimate_status": "unavailable",
+                        "claim_settlement_ready": False,
+                        "total_cost": None,
+                        "reason": "Vehicle classification requires review; no vehicle-specific estimate was produced.",
+                    }
+                else:
+                    cost_result = estimator.estimate_with_severity(
+                        vehicle_type=vehicle_type,
+                        damages=damages,
+                        severity=severity,
+                        vehicle_confidence=vehicle_confidence or 0.0,
+                        internal_damage_data=m5_data,
+                    )
+                    cost_result["status"] = cost_result.get("estimate_status", "illustrative_unverified")
 
                 cost_result["inference_time_ms"] = round((time.time() - m6_start) * 1000)
-                cost_result["status"] = "success"
-
                 context["m6"] = cost_result
                 result["cost"] = cost_result
                 result["modules_executed"].append("M6")
-                logger.info(f"[Pipeline] M6 complete: ₹{cost_result.get('adjusted_total', 0):,.0f} "
-                            f"(base: ₹{cost_result.get('base_total', 0):,.0f}, "
-                            f"severity markup: {cost_result.get('severity_markup_percent', 0)}%)")
+                logger.info(
+                    "[Pipeline] M6 complete: status=%s settlement_ready=%s",
+                    cost_result.get("status"), cost_result.get("claim_settlement_ready", False),
+                )
 
             except Exception as e:
                 logger.error(f"[Pipeline] M6 failed: {e}")
                 result["modules_failed"].append("M6")
                 result["errors"].append(f"M6: {str(e)}")
-                context["m6"] = {"total_cost": 0, "adjusted_total": 0, "cost_breakdown": []}
+                context["m6"] = {
+                    "status": "unavailable",
+                    "estimate_status": "unavailable",
+                    "claim_settlement_ready": False,
+                    "total_cost": None,
+                    "adjusted_total": None,
+                    "cost_breakdown": [],
+                    "reason": "Valuation failed; no price was produced.",
+                }
                 result["cost"] = context["m6"]
         else:
             result["modules_skipped"].append("M6")
-            context["m6"] = {"total_cost": 0, "adjusted_total": 0, "cost_breakdown": []}
+            context["m6"] = {
+                "status": "unavailable",
+                "estimate_status": "unavailable",
+                "claim_settlement_ready": False,
+                "total_cost": None,
+                "adjusted_total": None,
+                "cost_breakdown": [],
+                "reason": "M6 was skipped; no price was produced.",
+            }
 
         # ============================================================
         # M7 — Report Generation (ENHANCED with LLM)
@@ -512,6 +557,8 @@ class PipelineOrchestrator:
             "shatter": "crack",
             "deformation": "dent",
             "paint_damage": "scratch",
+            # Broad surface damage keeps its M4 label; this is a cost proxy.
+            "surface_damage": "scratch",
             "glass_damage": "crack",
         }
 

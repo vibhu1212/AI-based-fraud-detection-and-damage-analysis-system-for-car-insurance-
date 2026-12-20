@@ -18,7 +18,8 @@ class DamageInfo(BaseModel):
     """A detected damage instance."""
     model_config = {"protected_namespaces": ()}
 
-    damage_type: str  # dent, scratch, crack, shatter, deformation, paint_damage, glass_damage
+    damage_class: Optional[str] = None
+    damage_type: str  # Includes surface_damage from the selected six-class M4 model.
     severity: str = "moderate"  # minor, moderate, severe, totalled
     severity_score: float = 0.5  # 0.0 - 1.0
     part: str = "unknown"
