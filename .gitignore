@@ -21,6 +21,7 @@ backend/venv_m4/
 # from the index; this rule protects new local environment files.
 .env
 .env.*
+/kaggle.json
 !.env.example
 # Model weights (download separately)
 *.pt
