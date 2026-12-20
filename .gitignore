@@ -82,9 +82,11 @@ backend/models/*
 !backend/models/cardd_yolo11x_seg.pt
 !backend/models/m4_sixclass_oc017_best.pt
 !backend/models/m4_sixclass_oc017_best.pt.metadata.json
+!backend/tests/
+backend/tests/*
+!backend/tests/*.py
 backend/data/
 backend/output/
-backend/tests/
 datasets/
 data/
 *.npz

@@ -1,0 +1,81 @@
+name: InsurAI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests (source-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DEBUG: "true"
+    steps:
+      - name: Check out source without external LFS payloads
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend and test dependencies
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Run backend suite
+        working-directory: backend
+        run: python -m pytest -q tests
+
+  frontend-checks:
+    name: Frontend lint and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  repository-checks:
+    name: Model registry and LFS rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate registry and utility syntax
+        run: |
+          python -m json.tool model_registry.json > /dev/null
+          python -m py_compile scripts/bootstrap.py scripts/diagnose.py scripts/setup_models.py
+          git check-attr filter -- backend/models/yolo11n_face.pt backend/models/cardd_yolo11x_seg.pt
