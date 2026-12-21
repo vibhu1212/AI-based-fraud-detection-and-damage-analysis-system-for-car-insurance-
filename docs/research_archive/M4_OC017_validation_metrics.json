@@ -1,0 +1,127 @@
+{
+  "weights": "M4/opencode/runs/oc017_cardd_free_vehide_safe6_35ep/weights/best.pt",
+  "weights_sha256": "fae0b777bed5614c32e518c29633917b3f78a4b42856151e5f5e641ea00b0524",
+  "view": "M4/datasets/processed/cardd_free_m4_v2_vehide_safe6",
+  "split": "val",
+  "settings": {
+    "imgsz": 736,
+    "batch": 8,
+    "device": "0",
+    "workers": 4,
+    "plots": false,
+    "conf": 0.001,
+    "iou": 0.7,
+    "max_det": 300,
+    "half": true,
+    "verbose": false
+  },
+  "model_names": {
+    "0": "broken-part",
+    "1": "dent",
+    "2": "light-damage",
+    "3": "major-damage",
+    "4": "surface-damage",
+    "5": "windscreen-damage"
+  },
+  "full_split_images": 940,
+  "box": {
+    "precision": 0.3172817601011298,
+    "recall": 0.2792945665928983,
+    "ap50": 0.215098695045938,
+    "ap50_95": 0.1126330153827361,
+    "per_class": {
+      "broken-part": {
+        "precision": 0.29184652733626715,
+        "recall": 0.31086142322097376,
+        "ap50": 0.24336671610766208,
+        "ap50_95": 0.15178233420905632
+      },
+      "dent": {
+        "precision": 0.37336145515814545,
+        "recall": 0.2,
+        "ap50": 0.1760061924975715,
+        "ap50_95": 0.06821821207432295
+      },
+      "light-damage": {
+        "precision": 0.24016173035780877,
+        "recall": 0.2857142857142857,
+        "ap50": 0.16208810064647816,
+        "ap50_95": 0.0663564737023313
+      },
+      "major-damage": {
+        "precision": 0.2848783743092686,
+        "recall": 0.1757649806669415,
+        "ap50": 0.11413447193466766,
+        "ap50_95": 0.05677883553631914
+      },
+      "surface-damage": {
+        "precision": 0.2903181386537786,
+        "recall": 0.20432513049962714,
+        "ap50": 0.15412291022687458,
+        "ap50_95": 0.06660630901673502
+      },
+      "windscreen-damage": {
+        "precision": 0.42312433479151007,
+        "recall": 0.4991015794555618,
+        "ap50": 0.44087377886237405,
+        "ap50_95": 0.26605592775765174
+      }
+    }
+  },
+  "mask_proxy_percent_ap50": 17.31434291730764,
+  "mask_proxy_note": "full-split mask score uses rectangle GT for box-only sources; not an acceptance metric",
+  "native_split_images": 646,
+  "mask_native": {
+    "precision": 0.292961163572459,
+    "recall": 0.17778255863148273,
+    "ap50": 0.12740875225269355,
+    "ap50_95": 0.04465122957928783,
+    "per_class": {
+      "broken-part": {
+        "precision": 0.19728190640360266,
+        "recall": 0.20441988950276244,
+        "ap50": 0.12212683556064383,
+        "ap50_95": 0.04479868737146112
+      },
+      "dent": {
+        "precision": 0.38732702844919803,
+        "recall": 0.16728624535315986,
+        "ap50": 0.15012578645630428,
+        "ap50_95": 0.055740927802958015
+      },
+      "surface-damage": {
+        "precision": 0.29427455586457635,
+        "recall": 0.16164154103852596,
+        "ap50": 0.10997363474113253,
+        "ap50_95": 0.03341407356344432
+      }
+    }
+  },
+  "box_native": {
+    "precision": 0.33853902239126227,
+    "recall": 0.2126627452657364,
+    "ap50": 0.17167710759170296,
+    "ap50_95": 0.07964858930747597,
+    "per_class": {
+      "broken-part": {
+        "precision": 0.24821885459427023,
+        "recall": 0.2596685082872928,
+        "ap50": 0.1699593031397454,
+        "ap50_95": 0.09564090356141533
+      },
+      "dent": {
+        "precision": 0.4177351026203204,
+        "recall": 0.18401486988847585,
+        "ap50": 0.18508563937133476,
+        "ap50_95": 0.07227832712673884
+      },
+      "surface-damage": {
+        "precision": 0.34966310995919625,
+        "recall": 0.19430485762144054,
+        "ap50": 0.15998638026402878,
+        "ap50_95": 0.07102653723427371
+      }
+    }
+  },
+  "test_used": false
+}

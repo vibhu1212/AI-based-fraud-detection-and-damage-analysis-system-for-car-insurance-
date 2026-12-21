@@ -283,15 +283,41 @@
       "required": false,
       "aliases": [],
       "download_url": null,
-      "provenance": "unverified",
-      "license_status": "unresolved",
-      "redistribution_authorized": false,
+      "provenance": "Owner-trained M4 OC-017 research checkpoint. Validation metrics and limitations are documented in docs/research_archive/M4_OC017_MODEL_CARD.md. Original datasets and training runs are not included.",
+      "license_status": "owner_authorized_for_repository_submission_2026-12-20; institutional review of source dataset and framework terms required",
+      "redistribution_authorized": true,
       "expected_path": "backend/models/m4_sixclass_oc017_best.pt",
       "runtime_framework": "Ultralytics YOLO (runtime 8.4.14 on the audited Linux environment)",
       "hardware_requirements": {
         "cpu_inference_possible": true,
         "gpu_recommended": true,
         "minimum_memory_not_measured": true
+      },
+      "architecture": "Ultralytics YOLO11s-seg",
+      "task": "segment",
+      "class_names": [
+        "broken-part",
+        "dent",
+        "light-damage",
+        "major-damage",
+        "surface-damage",
+        "windscreen-damage"
+      ],
+      "training_framework_version": "8.4.53",
+      "inference_config": {
+        "image_size": 736
+      },
+      "validation": {
+        "split": "frozen validation split; not test",
+        "box_images": 940,
+        "native_polygon_mask_images": 646,
+        "box_precision": 0.3173,
+        "box_recall": 0.2793,
+        "box_map50": 0.2151,
+        "box_map50_95": 0.1126,
+        "native_mask_map50": 0.1274,
+        "native_mask_map50_95": 0.0447,
+        "production_readiness": "not established; below the recorded 75% target"
       }
     },
     {

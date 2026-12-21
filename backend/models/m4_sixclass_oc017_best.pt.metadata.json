@@ -1,0 +1,30 @@
+{
+  "artifact": "m4_sixclass_oc017_best.pt",
+  "sha256": "fae0b777bed5614c32e518c29633917b3f78a4b42856151e5f5e641ea00b0524",
+  "source_checkpoint": "M4/runs/final/m4_sixclass_autops_oc017_best.pt",
+  "experiment": "OC-017",
+  "architecture": "Ultralytics YOLO11s-seg",
+  "class_names": [
+    "broken-part",
+    "dent",
+    "light-damage",
+    "major-damage",
+    "surface-damage",
+    "windscreen-damage"
+  ],
+  "inference_imgsz": 736,
+  "validation": {
+    "split": "frozen cardd_free_m4_v2_vehide_safe6 val; not test",
+    "box_images": 940,
+    "native_polygon_mask_images": 646,
+    "box_precision": 0.3173,
+    "box_recall": 0.2793,
+    "box_map50": 0.2151,
+    "box_map50_95": 0.1126,
+    "native_mask_map50": 0.1274,
+    "native_mask_map50_95": 0.0447,
+    "report": "M4/opencode/reports/m4_view_eval/oc017_final_honest/metrics_val.json"
+  },
+  "selection": "OC-017 retained over OC-018 and OC-023 for the segmentation product; OC-023 had lower native-mask AP50 and recall tradeoff.",
+  "production_readiness": "Not established; measured scores remain low and do not meet the 75% target."
+}
