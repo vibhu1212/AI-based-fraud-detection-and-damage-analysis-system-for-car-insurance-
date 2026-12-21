@@ -113,6 +113,9 @@ def ensure_backend(cuda: bool | None = None) -> Path:
     python = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     marker = env_dir / ".requirements.sha256"
     torch_marker = env_dir / ".torch_variant"
+    if python.exists() and not backend_venv_matches(python, sys.version_info[:2]):
+        print(f"Replacing backend environment created by an incompatible Python: {env_dir}")
+        shutil.rmtree(env_dir)
     if not python.exists():
         print(f"Creating isolated backend environment: {env_dir}")
         venv.EnvBuilder(with_pip=True).create(env_dir)
@@ -146,6 +149,20 @@ def ensure_backend(cuda: bool | None = None) -> Path:
     else:
         print("Backend dependencies match the current requirements file.")
     return python
+
+
+def backend_venv_matches(python: Path, expected_version: tuple[int, int]) -> bool:
+    """Check that a reusable venv was created by the active supported Python."""
+    try:
+        version = subprocess.check_output(
+            [str(python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return False
+    return version == f"{expected_version[0]}.{expected_version[1]}"
 
 
 def detect_torch_variant(python: Path) -> str | None:

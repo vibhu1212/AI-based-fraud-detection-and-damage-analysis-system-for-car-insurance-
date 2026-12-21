@@ -85,3 +85,10 @@ def test_python_313_without_python312_fails_with_actionable_message():
         RuntimeError, match="Install Python 3.12"
     ):
         bootstrap.supported_python_command(current_version=(3, 13), windows=True)
+
+
+def test_backend_venv_is_reused_only_when_python_version_matches():
+    with patch.object(bootstrap.subprocess, "check_output", return_value="3.13\n"):
+        assert not bootstrap.backend_venv_matches(Path("venv-python"), (3, 12))
+    with patch.object(bootstrap.subprocess, "check_output", return_value="3.12\n"):
+        assert bootstrap.backend_venv_matches(Path("venv-python"), (3, 12))
