@@ -123,6 +123,20 @@ def test_no_dangling_symlinks(repo_root):
     assert not dangling, "dangling symlinks:\n" + "\n".join(dangling)
 
 
+def test_runtime_service_adapters_are_windows_portable(repo_root):
+    import json
+
+    manifest = json.loads((repo_root / "runtime_service_adapters.json").read_text("utf-8"))
+    assert manifest, "runtime adapter manifest must not be empty"
+    for public_path, canonical_path in manifest.items():
+        public_file = repo_root / public_path
+        canonical_file = repo_root / canonical_path
+        assert public_file.is_file() and not public_file.is_symlink(), public_path
+        assert canonical_file.is_file(), canonical_path
+        assert "alias_module(" in public_file.read_text("utf-8"), public_path
+        assert canonical_path.removesuffix(".py").replace("/", ".") in public_file.read_text("utf-8"), public_path
+
+
 def test_production_cleanup_manifest_exists_and_is_non_empty(repo_root):
     manifest = repo_root / "docs/system_audit/CLEANUP_MANIFEST_2026-12-21.txt"
     assert manifest.is_file()

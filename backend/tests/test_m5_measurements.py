@@ -8,8 +8,8 @@ What is covered, and why each of these is here
 -----------------------------------------------
 ``roi``/``metric_volume_engine``/``features``/``schema`` are imported through
 their **backend import path** (``app.services.*``), not the ``m5_depth``
-package path, because production reaches M5 through the symlinks in
-``backend/app/services/``. A new M5 source file without a matching symlink
+package path, because production reaches M5 through the runtime adapters in
+``backend/app/services/``. A new M5 source file without a matching adapter
 imports fine from ``modules/`` and then dies in the pipeline with
 ``ModuleNotFoundError`` — which is exactly what happened when ``roi.py`` was
 added.
@@ -126,15 +126,15 @@ def _geometry(depth_map, roi=ROI, s_px: float = S_PX):
 
 
 # ─────────────────────────────────────────────────────────────────────────
-#  1. Wiring: production reaches M5 through backend/app/services symlinks
+#  1. Wiring: production reaches M5 through portable backend service adapters
 # ─────────────────────────────────────────────────────────────────────────
 def test_every_m5_source_is_reachable_through_the_backend_package():
     """Guards the defect that would make a green suite fail in the pipeline.
 
     ``depth_estimator`` does ``from .roi import ...``. That resolves to
-    ``app.services.roi``, which exists only because of a symlink. Adding an M5
-    file without the symlink imports cleanly from ``modules/`` and then raises
-    ``ModuleNotFoundError`` the moment the pipeline runs M5.
+    ``app.services.roi``, which the Windows-safe adapter exposes from the
+    canonical ``modules/`` package. Missing adapters fail when the pipeline
+    imports M5's relative modules.
     """
     import app.services.features  # noqa: F401
     import app.services.metric_volume_engine  # noqa: F401

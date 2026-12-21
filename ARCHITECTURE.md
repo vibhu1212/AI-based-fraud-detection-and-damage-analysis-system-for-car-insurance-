@@ -21,10 +21,11 @@ FastAPI (backend/app/main.py, port 8000)
 PipelineOrchestrator → M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7
 ```
 
-The API and pipeline are in `backend/app/`. Service files under
-`backend/app/services/` are symlinks to canonical implementations under
-`modules/`. Keep those symlink targets in place. Checkpoint paths are resolved
-relative to the repository, not the developer's current directory.
+The API and pipeline are in `backend/app/`. Small Windows-safe adapters under
+`backend/app/services/` load canonical implementations under `modules/` by
+module name. This avoids relying on Git symlink support. The mapping is recorded
+in `runtime_service_adapters.json` and checked by the backend tests. Checkpoint
+paths are resolved relative to the repository, not the developer's current directory.
 
 The synchronous pipeline is usable without Redis. Celery and Redis support
 exists for configured background claim tasks; it is not required for local

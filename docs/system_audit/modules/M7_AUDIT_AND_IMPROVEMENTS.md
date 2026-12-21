@@ -5,7 +5,7 @@ Status: **Guardrails implemented; report is a draft, and upstream M6/M1/M5 valid
 
 ## 1. Active implementation
 
-The active report generator is `modules/m7_report/service.py`, exposed through the backend service symlink. It composes a structured JSON report, draws model overlays, and previously called OpenRouter when an API key was configured; template text is available as a fallback.
+The active report generator is `modules/m7_report/service.py`, exposed through a Windows-safe backend service adapter. It composes a structured JSON report, draws model overlays, and previously called OpenRouter when an API key was configured; template text is available as a fallback.
 
 ## 2. Findings
 

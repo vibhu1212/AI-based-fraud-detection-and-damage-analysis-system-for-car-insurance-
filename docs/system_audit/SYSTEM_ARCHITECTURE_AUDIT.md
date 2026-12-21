@@ -9,7 +9,7 @@ Date: 2026-12-08
 - Module routes: `POST /api/modules/{module_id}/process`, sample-gallery routes, and `POST /api/pipeline/run`.
 - Full pipeline: `backend/app/pipeline/orchestrator.py`, synchronous sequential orchestration called from the async API through a thread-pool executor.
 - Frontend: Vite + React + TypeScript in `frontend/`; scripts expose dev/build/lint/preview but no dedicated test script.
-- Canonical model logic: Python packages in `modules/m*`; a set of `backend/app/services/*` paths are symlinks to those files. The repository also contains parallel legacy/research directories and frontends, so directory names alone do not identify active code.
+- Canonical model logic: Python packages in `modules/m*`; Windows-safe adapters under `backend/app/services/` import the active implementations. The adapter map is in `runtime_service_adapters.json`. The repository also contains parallel legacy/research directories and frontends, so directory names alone do not identify active code.
 
 ## Observed module responsibilities
 
@@ -18,8 +18,8 @@ Date: 2026-12-08
 | M0 | IQA-like metrics plus PII masking/redaction; pipeline uses redacted image downstream | Quality gate currently records pass/fail but pipeline continues after failure; quality signals need validation against human labels |
 | M1 | EXIF analysis, ELA features/heuristic score, optional EfficientNet classifier | Must remain screening evidence, not a fraud verdict; model is disabled unless metadata/config enables it |
 | M2 | YOLO classification into broad vehicle categories | Current service is not the make/model/year identifier described in some older docs; unknown labels currently map to `CAR` |
-| M3 | Part segmentation and optional internal-part inference | Protected/read-only; active implementation via service symlink |
-| M4 | Damage segmentation, severity, part attribution | Protected/read-only; active implementation via service symlink |
+| M3 | Part segmentation and optional internal-part inference | Active implementation loaded through a Windows-safe service adapter |
+| M4 | Damage segmentation, severity, part attribution | Active implementation loaded through a Windows-safe service adapter |
 | M5 | Monocular/metric depth and damage/part geometry | Requires uncertainty-aware interpretation; output validity and scientific measurement claims need the M5 phase audit |
 | M6 | Rule-based repair-cost estimate | Core estimator and API module route differ; module route currently hardcodes vehicle details and has fallback amounts |
 | M7 | Structured report, overlay, optional OpenRouter-generated insights | Full pipeline provides context; independent M7 route re-runs the entire pipeline |

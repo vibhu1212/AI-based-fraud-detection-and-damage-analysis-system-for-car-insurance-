@@ -5,7 +5,7 @@ Status: **Partial; measurement output has guards, but metric accuracy and intern
 
 ## 1. Active architecture
 
-The active path is `modules/m5_depth/depth_estimator.py`, with ROI creation in `roi.py`, geometry in `metric_volume_engine.py`, uncertainty/grading in `features.py`, and response construction in `schema.py`. `backend/app/services/` exposes these through symlinks. The active metric-depth loader is in `modules/m5_depth/service.py`; that file was already modified by concurrent work and was not edited.
+The active path is `modules/m5_depth/depth_estimator.py`, with ROI creation in `roi.py`, geometry in `metric_volume_engine.py`, uncertainty/grading in `features.py`, and response construction in `schema.py`. Windows-safe adapters under `backend/app/services/` expose these modules using `runtime_service_adapters.json`. The active metric-depth loader is in `modules/m5_depth/service.py`; that file was already modified by concurrent work and was not edited.
 
 Flow: M4 damage ROI + M3 part polygon → local reference ring → depth source → reference-surface fit and geometric residual → uncertainty/grade → response. Current implementation explicitly distinguishes `metric`, `relative`, `heuristic`, and `unavailable` sources.
 

@@ -37,7 +37,7 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 
 1. Historical test baseline had four failures from superseded M3/M4 contracts; current local suite passes 221 tests. Current cleanup commit still requires hosted CI.
 2. No independently labeled M0/M1/M2 real-world evaluation set has been identified yet; false-acceptance/false-rejection and fraud metrics cannot currently be claimed.
-3. Runtime code exists in canonical packages under `modules/` and is exposed through backend symlinks; other similarly named directories are not necessarily active.
+3. Runtime code exists in canonical packages under `modules/` and is exposed through Windows-safe backend service adapters listed in `runtime_service_adapters.json`; other similarly named directories are not necessarily active.
 4. Some current module-test routes repeat upstream inference or use fallback/hardcoded values. These are confirmed audit targets, not yet changed.
 5. Local GPU smoke evidence is descriptive and does not establish general hardware performance. CPU M5 inference was too slow in one negative-input run; CUDA/MPS and cold-cache M5 provisioning remain open.
 6. Existing Git history is large. A shallow clone limits transfer size; no history rewrite was performed. The five required model payloads are available from Git LFS; long-term institutional account ownership/quota remains to be confirmed.

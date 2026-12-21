@@ -9,8 +9,7 @@ here, so no import can cross a module tree.
 
 Contents
 --------
-  REPO_ROOT / BACKEND_ROOT / *_DIR   path resolution that does not depend on
-                                     being imported through a symlink
+  REPO_ROOT / BACKEND_ROOT / *_DIR   path resolution from the canonical module
   PART_KNOWLEDGE                     per-part internal components, sensor
                                      locations and vulnerability priors
   DAMAGE_TYPE_SEVERITY               priors per damage class
@@ -36,10 +35,10 @@ DEPTHPRO_MODEL_REVISION = "de816c8ce7168afcb231f96d501d72b869d0beda"
 def _find_repo_root() -> Path:
     """Walk upward until the repository root is found.
 
-    ``__file__`` may be a symlinked path (backend/app/services/...) or the real
-    one (modules/m5_depth/...). Resolving symlinks first means the search always
-    starts from the real file, and the marker test - a directory that contains
-    both ``backend/`` and ``modules/`` - identifies the root either way.
+    The Windows-safe backend adapter imports this canonical module directly, so
+    ``__file__`` points into ``modules/m5_depth`` on every supported platform.
+    The marker test identifies a directory containing both ``backend/`` and
+    ``modules/`` as the repository root.
     """
     here = Path(__file__).resolve()
     for candidate in (here.parent, *here.parents):

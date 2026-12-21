@@ -18,7 +18,7 @@ This report began against checkout `be2ba96729bc5cc4425244865c74ea84b69149ad` (`
 
 - FastAPI entry point: `backend/app/main.py`; configuration: `backend/app/config.py`.
 - Pipeline and module APIs: `backend/app/api/pipeline_api.py`, `backend/app/api/modules.py`; orchestrator: `backend/app/pipeline/orchestrator.py`.
-- Canonical module packages are under `modules/`; active backend service paths include symlinked or mirrored implementations. Several similarly named folders contain legacy/research implementations and must not be removed by name alone.
+- Canonical module packages are under `modules/`; active backend service paths use Windows-safe adapters listed in `runtime_service_adapters.json`. Several similarly named folders contain legacy/research implementations and must not be removed by name alone.
 - Frontend: Vite, React, TypeScript under `frontend/`.
 - M0/M1/M2/M3/M4/M5/M6/M7 each have a canonical package, but the responsibility and readiness claims in top-level README and architecture documents require reconciliation with implementation and module evidence. Existing `docs/system_audit/` files already document extensive source-level findings and prior focused verification; this audit does not re-label those as independently re-run.
 
@@ -88,7 +88,7 @@ Sizes are filesystem observations only. Hashes, architecture versions, exact cla
 
 ## Production branch cleanup follow-up (2026-12-21)
 
-- `main` removes 160 tracked development-only files after runtime references and service symlinks were checked. Runtime source, configuration, five required LFS model objects, installer, tests, and handover docs remain. See `CLEANUP_REPORT_2026-12-21.md` and its path manifest.
+- `main` removes 160 tracked development-only files after runtime references were checked. Runtime source, configuration, five required LFS model objects, installer, tests, and handover docs remain. Windows-safe service adapters now replace Git symlinks under `backend/app/services/`; see `runtime_service_adapters.json` and `CLEANUP_REPORT_2026-12-21.md`.
 - Tracked pre-cleanup files and tracked user edits are preserved on `archive/pre-production-cleanup-2026-12-21`. The archive branch is not needed for a shallow production clone.
 - The 74 GB local working directory includes untracked research data, environments, caches, and output that are absent from production Git. Local removal is tracked separately; no local data was assumed to be part of the GitHub handover.
 - Frontend shell/overview and architecture docs were revised against actual source behavior. UI now defaults to human-review language and removes unsupported RAG/make-model claims. Lint/build and the 220-test isolated backend suite pass; post-cleanup CI remains the gate before this cleanup is considered verified.

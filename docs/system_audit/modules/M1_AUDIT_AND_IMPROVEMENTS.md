@@ -5,7 +5,7 @@ Status: **Partial; no calibrated fraud assessment can currently be supported**
 
 ## Active implementation and flow
 
-The active backend is modules/m1_fraud/service.py, exposed through the backend service symlink. It produces an ELA rendering, derives EXIF presence/software indicators, combines handcrafted ELA/metadata heuristics, and may optionally load a locally promoted EfficientNet checkpoint. The M1 renderer used by ModuleTestPanel remains under modules/m1_fraud_detection/frontend. The parallel backend under modules/m1_fraud_detection/backend is not the active import path.
+The active backend is `modules/m1_fraud/service.py`, exposed through a Windows-safe backend service adapter. It produces an ELA rendering, derives EXIF presence/software indicators, combines handcrafted ELA/metadata heuristics, and may optionally load a locally promoted EfficientNet checkpoint. The M1 renderer used by ModuleTestPanel remains under modules/m1_fraud_detection/frontend. The parallel backend under modules/m1_fraud_detection/backend is not the active import path.
 
 ## Issues and changes
 
