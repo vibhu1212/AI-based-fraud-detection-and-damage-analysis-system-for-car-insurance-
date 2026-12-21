@@ -16,7 +16,7 @@ interface Props {
   module: ModuleInfo
 }
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/api`
+const API_BASE = '/api'
 
 
 // ── Main Component ──────────────────────────────────────────────────
@@ -84,11 +84,18 @@ export default function ModuleTestPanel({ module }: Props) {
         method: 'POST',
         body: formData,
       })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.detail || `HTTP ${res.status}`)
+      const json = await res.json().catch(() => null) as { detail?: string } | Record<string, unknown> | null
+      if (!res.ok) {
+        const detail = json && 'detail' in json && typeof json.detail === 'string' ? json.detail : ''
+        throw new Error(detail || `HTTP ${res.status}: ${res.statusText}`)
+      }
+      if (!json) throw new Error('The analysis API returned an empty or invalid response.')
       setResults(Array.isArray(json) ? json : [json])
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Request failed')
+      const message = e instanceof Error ? e.message : 'Request failed'
+      setError(message === 'Failed to fetch'
+        ? 'Could not reach the local analysis API. Check that ./start.sh is still running and that the backend is listening on port 8000.'
+        : message)
     } finally {
       setIsProcessing(false)
     }
@@ -202,6 +209,7 @@ export default function ModuleTestPanel({ module }: Props) {
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <button
           className="btn btn-primary"
+          disabled={images.length === 0 || isProcessing}
           onClick={(e) => {
             if (images.length === 0 || isProcessing) {
               e.preventDefault();
@@ -240,6 +248,12 @@ export default function ModuleTestPanel({ module }: Props) {
       {results.map((result, idx) => {
         const r = result as Record<string, unknown>
         const out = r.output as Record<string, unknown> | undefined
+        const outputStatus = typeof out?.status === 'string' ? out.status : 'completed'
+        const statusClass = ['success', 'passed', 'healthy'].includes(outputStatus.toLowerCase())
+          ? 'ready'
+          : ['error', 'failed'].includes(outputStatus.toLowerCase())
+            ? 'error'
+            : 'pending'
         const cleanResult = out
           ? { ...r, output: Object.fromEntries(Object.entries(out).filter(([k]) => !k.endsWith('_b64'))) }
           : r
@@ -252,7 +266,7 @@ export default function ModuleTestPanel({ module }: Props) {
           <div key={idx} className="results-panel">
             <div className="results-header">
               <h4>
-                <span className="status-badge ready"><span className="status-dot" /> Success</span>
+                <span className={`status-badge ${statusClass}`}><span className="status-dot" /> {outputStatus.replace(/_/g, ' ')}</span>
                 {module.id} · {String(r.filename)} ({String(r.processing_time_ms)}ms)
               </h4>
               <button

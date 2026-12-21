@@ -110,6 +110,7 @@ production deployment have not yet been completed.
 ## Project documentation
 
 - [Final handover status and open gates](docs/FINAL_HANDOVER_STATUS_2026-12-21.md)
+- [Local end-to-end smoke evidence](docs/system_audit/LOCAL_E2E_SMOKE_2026-12-21.md)
 - [Architecture](ARCHITECTURE.md)
 - [Master execution plan](docs/system_audit/MASTER_EXECUTION_PLAN.md)
 - [Progress tracker and test evidence](docs/system_audit/PROGRESS_TRACKER.md)

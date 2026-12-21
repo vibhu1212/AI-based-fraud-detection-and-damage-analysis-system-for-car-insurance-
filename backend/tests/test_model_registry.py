@@ -17,7 +17,9 @@ SPEC.loader.exec_module(setup_models)
 
 
 def test_required_models_have_safe_paths_and_integrity_metadata():
-    required = [model for model in setup_models.load_registry() if model["required"]]
+    registry_models = setup_models.load_registry()
+    assert all(model["required"] for model in registry_models), "setup must not advertise unavailable optional checkpoints"
+    required = [model for model in registry_models if model["required"]]
     assert {model["filename"] for model in required} == {
         "yolo11n_face.pt",
         "yolo11m_plates.pt",

@@ -227,7 +227,7 @@ export interface PipelineResult {
   }
 }
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/api`
+const API_BASE = '/api'
 
 const SEVERITY_COLORS: Record<string, string> = {
   severe: 'var(--error)',
@@ -312,10 +312,20 @@ export default function PipelineTestMode() {
       const fd = new FormData()
       fd.append('files', image)
       const res = await fetch(`${API_BASE}/pipeline/run`, { method: 'POST', body: fd })
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
+      if (!res.ok) {
+        let detail = ''
+        try {
+          const body = await res.json() as { detail?: string }
+          detail = body.detail ?? ''
+        } catch { /* Keep the HTTP status when the response is not JSON. */ }
+        throw new Error(detail || `HTTP ${res.status}: ${res.statusText}`)
+      }
       setResult(await res.json())
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Pipeline execution failed')
+      const message = e instanceof Error ? e.message : 'Pipeline execution failed'
+      setError(message === 'Failed to fetch'
+        ? 'Could not reach the local analysis API. Check that ./start.sh is still running and that the backend is listening on port 8000.'
+        : message)
     } finally {
       setIsRunning(false)
     }

@@ -2,6 +2,7 @@
 Module Testing API — routes image uploads to real backend services.
 Endpoint: POST /api/modules/{module_id}/process
 """
+import asyncio
 import time
 import tempfile
 import logging
@@ -109,7 +110,7 @@ async def process_module(
         start = time.time()
 
         try:
-            output = await _dispatch(module_id, data, model_select) # type: ignore
+            output = await asyncio.to_thread(_dispatch, module_id, data, model_select)
         except Exception as e:
             logger.exception(f"[{module_id}] Failed: {e}")
             output = {"status": "error", "message": str(e)}
@@ -193,7 +194,7 @@ async def process_sample(
     start = time.time()
 
     try:
-        output = await _dispatch(module_id, data, model_select)
+        output = await asyncio.to_thread(_dispatch, module_id, data, model_select)
     except Exception as e:
         logger.exception(f"[{module_id}] Failed to process sample: {e}")
         output = {"status": "error", "message": str(e)}
@@ -210,7 +211,7 @@ async def process_sample(
 
 
 
-async def _dispatch(module_id: str, data: bytes, model_select: Optional[str] = None) -> dict:
+def _dispatch(module_id: str, data: bytes, model_select: Optional[str] = None) -> dict:
     if module_id == "M0":
         return _run_m0(data)
     elif module_id == "M2":

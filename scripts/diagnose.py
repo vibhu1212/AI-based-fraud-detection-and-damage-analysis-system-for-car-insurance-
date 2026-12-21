@@ -37,6 +37,24 @@ def package_version(name: str) -> str | None:
         return None
 
 
+def torch_runtime() -> dict:
+    """Report the installed wheel and whether this interpreter can use CUDA."""
+    try:
+        import torch
+
+        available = bool(torch.cuda.is_available())
+        return {
+            "version": torch.__version__,
+            "cuda_build": torch.version.cuda,
+            "cuda_available": available,
+            "gpu_name": torch.cuda.get_device_name(0) if available else None,
+        }
+    except Exception as exc:
+        return {"version": package_version("torch"), "cuda_build": None,
+                "cuda_available": False, "gpu_name": None,
+                "error": type(exc).__name__}
+
+
 def check_health(url: str, timeout: float) -> dict:
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
     try:
@@ -113,6 +131,7 @@ def main() -> int:
                          "--query-gpu=name,memory.total", "--format=csv,noheader"
                      ])},
         "python_packages": packages,
+        "torch_runtime": torch_runtime(),
         "model_registry": {"status": "error" if registry_error else
                            "local_ready" if required_models_ready else "required_models_missing_or_invalid",
                            "error": registry_error, "models": model_checks},

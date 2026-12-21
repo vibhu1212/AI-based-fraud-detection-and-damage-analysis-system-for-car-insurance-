@@ -75,27 +75,49 @@ def ensure_backend(cuda: bool | None = None) -> Path:
         venv.EnvBuilder(with_pip=True).create(env_dir)
     requirements_hash = sha256(requirements)
     if cuda is None:
-        # Preserve an explicitly selected CUDA environment when the launcher
-        # later calls bootstrap without flags. New installs default to CPU.
-        cuda = torch_marker.is_file() and torch_marker.read_text(encoding="utf-8").strip() == "cuda"
+        # Prefer CUDA whenever the host exposes an NVIDIA GPU. Keep explicit
+        # --cpu/--cuda flags available for controlled installs and portability.
+        cuda = platform.system() in {"Linux", "Windows"} and shutil.which("nvidia-smi") is not None
     variant = "cuda" if cuda else "cpu"
     if cuda and not shutil.which("nvidia-smi"):
         raise RuntimeError("CUDA setup was requested, but nvidia-smi was not found")
+    installed_variant = detect_torch_variant(python) if python.exists() else None
     marker_value = f"{requirements_hash}\n{variant}"
     if (
         not marker.is_file()
         or marker.read_text(encoding="utf-8").strip() != marker_value
         or not torch_marker.is_file()
         or torch_marker.read_text(encoding="utf-8").strip() != variant
+        or installed_variant != variant
     ):
         run([str(python), "-m", "pip", "install", "--upgrade", "pip"], cwd=ROOT)
         run(torch_install_args(python, cuda=cuda), cwd=ROOT)
+        installed_variant = detect_torch_variant(python)
+        if installed_variant != variant:
+            raise RuntimeError(
+                f"Requested the {variant} PyTorch build, but installed build reports {installed_variant}"
+            )
         run([str(python), "-m", "pip", "install", "-r", str(requirements)], cwd=ROOT)
         marker.write_text(marker_value + "\n", encoding="utf-8")
         torch_marker.write_text(variant + "\n", encoding="utf-8")
     else:
         print("Backend dependencies match the current requirements file.")
     return python
+
+
+def detect_torch_variant(python: Path) -> str | None:
+    """Return the installed PyTorch CPU/CUDA wheel variant, if importable."""
+    try:
+        result = subprocess.check_output(
+            [str(python), "-c", "import torch; print('cuda' if torch.version.cuda else 'cpu')"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=20,
+        )
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return None
+    variant = result.strip()
+    return variant if variant in {"cpu", "cuda"} else None
 
 
 def ensure_frontend() -> None:
@@ -116,7 +138,9 @@ def ensure_frontend() -> None:
 def torch_install_args(python: Path, *, cuda: bool, system: str | None = None) -> list[str]:
     """Build a reproducible CPU/MPS or NVIDIA CUDA PyTorch install command."""
     system = system or platform.system()
-    args = [str(python), "-m", "pip", "install", "torch==2.5.1", "torchvision==0.20.1"]
+    # pip considers +cpu and +cu124 builds equal against the public version
+    # pins. Force replacement or a CPU environment can silently survive a CUDA request.
+    args = [str(python), "-m", "pip", "install", "--force-reinstall", "torch==2.5.1", "torchvision==0.20.1"]
     if system in {"Linux", "Windows"}:
         wheel_channel = "cu124" if cuda else "cpu"
         args.extend(["--index-url", f"https://download.pytorch.org/whl/{wheel_channel}"])
@@ -143,7 +167,7 @@ def main() -> int:
     parser.add_argument("--check-only", action="store_true", help="check prerequisites, models, and packages without installing")
     variant = parser.add_mutually_exclusive_group()
     variant.add_argument("--cuda", action="store_true", help="install the NVIDIA CUDA 12.4 PyTorch build")
-    variant.add_argument("--cpu", action="store_true", help="install the CPU PyTorch build (default for new setups)")
+    variant.add_argument("--cpu", action="store_true", help="install the CPU PyTorch build even when an NVIDIA GPU is present")
     args = parser.parse_args()
     try:
         if args.ports_only:

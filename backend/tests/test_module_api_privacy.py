@@ -1,5 +1,6 @@
 import asyncio
 import io
+import threading
 
 from PIL import Image
 
@@ -51,3 +52,18 @@ def test_module_response_identifies_upstream_execution(monkeypatch):
 
     assert result["execution_scope"] == "module_plus_dependencies"
     assert result["dependency_modules"] == ["M3"]
+
+
+def test_module_inference_runs_off_the_event_loop(monkeypatch):
+    monkeypatch.setattr(modules.settings, "DEBUG", True)
+    event_loop_thread = threading.get_ident()
+    worker_threads = []
+
+    def dispatch(*_args):
+        worker_threads.append(threading.get_ident())
+        return {"status": "success"}
+
+    monkeypatch.setattr(modules, "_dispatch", dispatch)
+    asyncio.run(modules.process_module("M2", [_Upload(_jpeg())], model_select=None))
+
+    assert worker_threads and worker_threads[0] != event_loop_thread

@@ -22,7 +22,7 @@ const MODULES: ModuleInfo[] = [
   { id: 'M7', name: 'Assessment draft', description: 'Assembles upstream evidence into a human-reviewed report draft.' },
 ]
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000/api`
+const API_BASE = '/api'
 
 function App() {
   const [currentView, setCurrentView] = useState<View>('overview')
