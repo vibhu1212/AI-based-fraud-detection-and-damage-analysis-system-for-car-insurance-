@@ -1,3 +1,4 @@
+import OverlayInspector from '../../../frontend/src/components/OverlayInspector'
 
 interface M3PartSegmentationRendererProps {
   out: Record<string, unknown>
@@ -16,25 +17,10 @@ export default function M3PartSegmentationRenderer({ out, preview }: M3PartSegme
           Model: {String(out.model_used)}
         </span>
       </div>
-      <div style={{ marginBottom: 12, padding: '10px 14px', background: 'rgba(124,58,237,0.05)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-        <strong style={{ color: 'var(--text-primary)' }}>YOLO11m Segmentation:</strong> Trained model detects and segments vehicle parts with bounding boxes and confidence scores
+      <div style={{ marginBottom: 12, padding: '10px 14px', background: 'rgba(124,58,237,0.05)', borderRadius: 8, fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' }}>
+        <strong style={{ color: 'var(--text-primary)' }}>Part candidates:</strong> numbered outlines match the readable list below; model scores are uncalibrated.
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Original</p>
-          {preview && <img src={preview} alt="Original" style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }} />}
-        </div>
-        <div>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Part Segmentation Overlay</p>
-          {typeof out?.overlay_image_b64 === 'string' && (
-            <img
-              src={`data:image/jpeg;base64,${out?.overlay_image_b64}`}
-              alt="Part Segmentation"
-              style={{ width: '100%', borderRadius: 8, border: '2px solid #7c3aed' }}
-            />
-          )}
-        </div>
-      </div>
+      <OverlayInspector imageSrc={preview} parts={Array.isArray(out.parts) ? out.parts as Array<Record<string, unknown>> : []} initialLayer="part" />
     </div>
   )
 }

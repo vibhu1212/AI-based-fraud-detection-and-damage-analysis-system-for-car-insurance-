@@ -28,6 +28,7 @@ from app.services.roi import (
     polygon_mask,
     polygon_point_count,
 )
+from app.services.depth_estimator import DepthEstimator
 
 H, W = 480, 640
 
@@ -122,3 +123,13 @@ def test_build_damage_roi_accepts_a_nested_damage_polygon():
     roi = build_damage_roi((H, W), damage, part_mask=None, vehicle_bbox=None, index=0)
     assert roi.used_polygon is True, "nested polygon fell back to the bbox"
     assert int(roi.mask.sum()) == 201 * 201
+
+
+def test_m5_part_correlation_requires_spatial_overlap_and_understands_tire_aliases():
+    estimator = object.__new__(DepthEstimator)
+    damage = {"raw_damage_class": "tire_flat"}
+    unrelated_bumper = {"name": "rear_bumper", "bounding_box": [100, 100, 200, 200]}
+    tire = {"name": "rear_left_wheel", "bounding_box": [300, 300, 400, 400]}
+
+    assert estimator._find_matching_part((350, 350), [340, 340, 360, 360], [unrelated_bumper], damage) is None
+    assert estimator._find_matching_part((350, 350), [340, 340, 360, 360], [unrelated_bumper, tire], damage) == tire

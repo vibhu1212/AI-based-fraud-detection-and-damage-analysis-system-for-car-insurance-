@@ -100,6 +100,9 @@ class DepthEstimator:
         self.last_depth_method: str = "none"
         self.last_depth_source: str = M5DepthSource.UNAVAILABLE
         self.last_scale_source: str = "unavailable"
+        self.last_inference_device: Optional[str] = None
+        self.last_fallback_device: Optional[str] = None
+        self.last_fallback_reason: Optional[str] = None
         self._init_metric_depth()
 
     def _init_metric_depth(self):
@@ -414,6 +417,9 @@ class DepthEstimator:
             float(np.median(scale_values)), 8
         ) if scale_values else None
         resp["focal_length_px"] = round(float(focal_px), 2) if focal_px else None
+        resp["inference_device"] = self.last_inference_device
+        resp["fallback_device"] = self.last_fallback_device
+        resp["fallback_reason"] = self.last_fallback_reason
         resp["depth_reference_m"] = None
         resp["num_damages_analyzed"] = len(analyses)
         resp["overall_grades"] = [m.grade for m in measurements]
@@ -566,17 +572,14 @@ class DepthEstimator:
 
         best_match = None
         best_score = 0.0
+        implied_match = None
+        implied_score = 0.0
 
         for part in parts:
             p_name = part.get("name", "").lower()
             p_bbox = part.get("bounding_box", [])
             if len(p_bbox) < 4:
                 continue
-
-            # Check implied category match
-            if implied:
-                if implied in p_name or p_name in implied:
-                    return part
 
             # Compute overlap score
             overlap = self._compute_bbox_overlap(dmg_bbox, p_bbox)
@@ -587,11 +590,32 @@ class DepthEstimator:
 
             score = overlap * 2.0 + (1.0 if contains else 0.0)
 
+            if implied and self._part_matches_implied(p_name, implied) and score > implied_score:
+                implied_match = part
+                implied_score = score
+
             if score > best_score:
                 best_score = score
                 best_match = part
 
+        # Prefer a semantically compatible part, but only when it overlaps the
+        # damage ROI. Loose substring matching without spatial evidence caused
+        # tire detections to inherit unrelated bumper/trim regions.
+        if implied_match is not None and implied_score > 0.3:
+            return implied_match
         return best_match if best_score > 0.3 else None
+
+    @staticmethod
+    def _part_matches_implied(part_name: str, implied: str) -> bool:
+        aliases = {
+            "tire": ("tire", "tyre", "wheel"),
+            "rear_bumper": ("rear_bumper", "bumper_rear"),
+            "front_bumper": ("front_bumper", "bumper_front"),
+            "rear_window": ("rear_window", "back_glass"),
+            "windshield": ("windshield", "front_glass"),
+        }
+        tokens = aliases.get(implied, (implied,))
+        return any(token in part_name for token in tokens)
 
     def _get_implied_part(self, raw_cls: str) -> Optional[str]:
         mapping = {
@@ -599,6 +623,7 @@ class DepthEstimator:
             "taillight": "taillight", "mirror": "mirror", "windshield": "windshield",
             "rear_window": "rear_window", "hood": "hood", "trunk": "trunk",
             "front_bumper": "front_bumper", "rear_bumper": "rear_bumper", "roof": "roof",
+            "tire_flat": "tire",
         }
         return mapping.get(raw_cls)
 
@@ -655,6 +680,9 @@ class DepthEstimator:
                 result = self._metric_depth.estimate_metric_depth(
                     image, vehicle_bbox=vehicle_bbox
                 )
+                self.last_inference_device = result.get("device")
+                self.last_fallback_device = result.get("fallback_device")
+                self.last_fallback_reason = result.get("fallback_reason")
                 dmap = result.get("depth_metric")
                 method = str(
                     result.get("method")

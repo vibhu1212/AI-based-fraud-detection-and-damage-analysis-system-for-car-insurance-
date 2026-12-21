@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback } from 'react'
 import M5PipelineSection from './M5PipelineSection'
+import M6CostRenderer from '../../../modules/m6_icve_pricing/frontend/M6CostRenderer'
+import OverlayInspector from './OverlayInspector'
 
 export interface PipelineResult {
   status: string
@@ -429,6 +431,20 @@ export default function PipelineTestMode() {
             </div>
           </div>
 
+          {(result.modules_executed.includes('M3') || result.modules_executed.includes('M4')) && (
+            <div className="card">
+              <div className="card-header"><h3>Vehicle part and damage annotations</h3><span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Numbered outlines link to the list below</span></div>
+              <div style={{ padding: 16 }}>
+                <OverlayInspector
+                  imageSrc={piiImage ? `data:image/jpeg;base64,${piiImage}` : imagePreview ?? undefined}
+                  parts={result.parts as unknown as Array<Record<string, unknown>> ?? []}
+                  damages={result.damages as unknown as Array<Record<string, unknown>> ?? []}
+                  initialLayer="damage"
+                />
+              </div>
+            </div>
+          )}
+
           {/* ── PII-Redacted Image (M0) ── */}
           {piiImage && (
             <div className="card">
@@ -609,35 +625,7 @@ export default function PipelineTestMode() {
               {/* ── M6: Cost Estimation ── */}
               {result.cost && (
                 <ModuleCard icon="💰" title="M6 — Repair Cost Assessment" subtitle={result.cost.estimate_status ?? result.cost.status ?? 'status unavailable'}>
-                  {result.cost.claim_settlement_ready === true && result.cost.adjusted_total != null ? (
-                    <div style={{ display: 'grid', gap: 12 }}>
-                      <div><strong>Quote calculation: ₹{result.cost.adjusted_total.toLocaleString()}</strong></div>
-                      <p style={{ margin: 0, fontSize: 12 }}>The quote source is not authenticated. This amount is not a settlement decision and requires policy and surveyor review.</p>
-                    </div>
-                  ) : (
-                    <div role="status" style={{ padding: 12, border: '1px solid var(--warning)', borderRadius: 6, fontSize: 13 }}>
-                      <strong>No verified repair or settlement amount is available.</strong>
-                      <p style={{ margin: '6px 0 0' }}>{result.cost.reason ?? 'Current price data is illustrative and requires a source-linked workshop quote and surveyor confirmation.'}</p>
-                    </div>
-                  )}
-                  {result.cost.cost_breakdown && result.cost.cost_breakdown.length > 0 && (
-                    <div style={{ marginTop: 12 }}>
-                      <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>Illustrative items — not a claim valuation</h5>
-                      <div style={{ display: 'grid', gap: 6 }}>
-                        {result.cost.cost_breakdown.map((item, i) => (
-                          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--bg-primary)', borderRadius: 4, fontSize: 12, border: '1px solid var(--border)' }}>
-                            <span>{item.damage_type} on <strong>{item.part}</strong></span>
-                            <span style={{ fontWeight: 600 }}>{item.total_cost == null ? item.status ?? 'unpriced' : `₹${item.total_cost.toLocaleString()}`}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {result.cost.notes && result.cost.notes.length > 0 && (
-                    <div style={{ marginTop: 10, fontSize: 11, color: 'var(--text-muted)' }}>
-                      {result.cost.notes.map((n, i) => <div key={i}>• {n}</div>)}
-                    </div>
-                  )}
+                  <M6CostRenderer out={{ ...result.cost, vehicle: result.vehicle_id }} />
                 </ModuleCard>
               )}
 

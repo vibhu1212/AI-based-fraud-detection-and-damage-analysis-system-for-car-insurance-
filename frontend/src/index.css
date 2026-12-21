@@ -1588,10 +1588,35 @@ body {
 }
 
 /* Application-shell layout overrides must follow all legacy component rules. */
-.sidebar { width: 256px; padding: 25px 16px 18px; background: #fff; border-right: 1px solid #e4e9ec; box-shadow: none; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; flex: 0 0 256px; width: 256px; min-width: 256px; height: 100vh; min-height: 100vh; overflow-y: auto; padding: 25px 16px 18px; background: #fff; border-right: 1px solid #e4e9ec; box-shadow: none; }
 .main-content { display: flex; flex: 1; flex-direction: column; min-width: 0; max-width: none; margin: 0; padding: 0; }
+.topbar { min-width: 0; }
+.breadcrumb { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.breadcrumb strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-principle { flex: 0 0 auto; white-space: nowrap; }
+.sidebar-footer { min-width: 0; flex-wrap: wrap; font-size: 11px; line-height: 1.35; }
+.module-test-panel { font-size: 14px; line-height: 1.5; }
+.module-test-panel .card-header span, .module-test-panel .metric-label { font-size: 12px !important; }
+.module-test-panel .card > div[style*="fontSize: 12px"] { font-size: 13px !important; }
+.overlay-inspector { display: grid; gap: 12px; }
+.overlay-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--text-primary); font-size: 14px; }
+.overlay-layer-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-primary); }
+.overlay-layer-switch button { border: 0; border-radius: 6px; padding: 6px 10px; color: var(--text-secondary); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.overlay-layer-switch button[aria-pressed="true"] { color: var(--text-primary); background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.overlay-image-wrap { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #101820; line-height: 0; }
+.overlay-image-wrap img { display: block; width: 100%; height: auto; }
+.overlay-image-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.overlay-image-wrap svg text { paint-order: stroke; stroke: rgba(0, 0, 0, .6); stroke-width: 2px; }
+.overlay-region-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.overlay-region { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-primary); }
+.overlay-region > div { display: grid; min-width: 0; gap: 2px; }
+.overlay-region strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.overlay-region small { color: var(--text-muted); font-size: 12px; }
+.overlay-region-index { display: grid; flex: 0 0 25px; width: 25px; height: 25px; place-items: center; border-radius: 50%; color: #fff; background: #a855f7; font-size: 12px; font-weight: 700; }
+.overlay-region-index.damage { background: #ef4444; }
+.overlay-empty { margin: 0; color: var(--text-muted); font-size: 13px; }
 @media (max-width: 1050px) {
-  .sidebar { width: 222px; }
+  .sidebar { flex-basis: 222px; width: 222px; min-width: 222px; }
 }
 @media (max-width: 720px) {
   .app-shell { display: block; width: 100%; min-width: 0; }

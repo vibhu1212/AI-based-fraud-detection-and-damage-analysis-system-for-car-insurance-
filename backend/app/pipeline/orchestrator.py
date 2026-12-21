@@ -30,11 +30,37 @@ class PipelineOrchestrator:
 
     PIPELINE_VERSION = "1.0.0"
 
-    # Default execution order
-    DEFAULT_MODULES = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    MODULE_ORDER = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    MODULE_DEPENDENCIES = {
+        "M0": [],
+        "M1": [],  # M1 uses original bytes; M0 redaction must not alter its evidence.
+        "M2": [],
+        "M3": ["M2"],
+        "M4": ["M2", "M3"],
+        "M5": ["M2", "M3", "M4"],
+        "M6": ["M2", "M3", "M4", "M5"],
+        "M7": ["M0", "M1", "M2", "M3", "M4", "M5", "M6"],
+    }
 
-    # Fast track skips M5 (depth is Deep-track only)
-    FAST_TRACK_MODULES = ["M0", "M1", "M2", "M3", "M4", "M6", "M7"]
+    # The fast track still includes M5 because M6 uses M5's review candidates.
+    DEFAULT_MODULES = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    FAST_TRACK_MODULES = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+
+    @classmethod
+    def expand_module_dependencies(cls, requested: List[str]) -> List[str]:
+        """Return requested modules plus transitive prerequisites in pipeline order."""
+        selected = {str(module_id).upper() for module_id in requested}
+        unknown = selected - set(cls.MODULE_ORDER)
+        if unknown:
+            raise ValueError(f"Unknown pipeline module(s): {', '.join(sorted(unknown))}")
+        pending = list(selected)
+        while pending:
+            module_id = pending.pop()
+            for dependency in cls.MODULE_DEPENDENCIES[module_id]:
+                if dependency not in selected:
+                    selected.add(dependency)
+                    pending.append(dependency)
+        return [module_id for module_id in cls.MODULE_ORDER if module_id in selected]
 
     def __init__(self):
         # Lazy-load module dependencies to avoid circular imports
@@ -77,7 +103,8 @@ class PipelineOrchestrator:
             Unified pipeline result dict
         """
         start_time = time.time()
-        modules = modules or self.DEFAULT_MODULES
+        requested_modules = list(modules or self.DEFAULT_MODULES)
+        modules = self.expand_module_dependencies(requested_modules)
         config = config or {}
 
         result: Dict[str, Any] = {
@@ -86,6 +113,8 @@ class PipelineOrchestrator:
             "modules_skipped": [],
             "modules_failed": [],
             "errors": [],
+            "modules_requested": requested_modules,
+            "modules_auto_added": [module_id for module_id in modules if module_id not in requested_modules],
         }
 
         original_image = image.copy()
@@ -386,16 +415,9 @@ class PipelineOrchestrator:
                 logger.info("[Pipeline] Running M6: Enhanced Cost Estimation")
                 m6_start = time.time()
 
-                from app.services.cost_estimator_v3 import CostEstimatorV3
-
-                estimator = CostEstimatorV3()
-
                 vehicle_result = context.get("m2", {})
                 vehicle_type = vehicle_result.get("vehicle_type", "UNKNOWN")
-                vehicle_confidence = vehicle_result.get("confidence")
                 damages = context.get("m4", {}).get("damages", [])
-                severity = context.get("m4", {}).get("severity", {})
-                m5_data = context.get("m5", {})
 
                 if vehicle_type == "UNKNOWN" or vehicle_result.get("needs_review"):
                     cost_result = {
@@ -414,14 +436,44 @@ class PipelineOrchestrator:
                         "reason": "M4 damage evidence is unavailable; no valuation was produced.",
                     }
                 else:
-                    cost_result = estimator.estimate_with_severity(
-                        vehicle_type=vehicle_type,
-                        damages=damages,
-                        severity=severity,
-                        vehicle_confidence=vehicle_confidence or 0.0,
-                        internal_damage_data=m5_data,
+                    from app.services.indicative_repair_estimator import (
+                        estimate_indicative_repair_ranges,
+                        m5_review_scope_items,
                     )
-                    cost_result["status"] = cost_result.get("estimate_status", "illustrative_unverified")
+
+                    cost_result = estimate_indicative_repair_ranges(damages, vehicle_type)
+                    m5_scope = m5_review_scope_items(context.get("m5", {}))
+                    cost_result["cost_breakdown"].extend(m5_scope)
+                    cost_result["m5_review_scope"] = m5_scope
+                    cost_result["m5_review_count"] = len(m5_scope)
+                    cost_result.update({
+                        "status": cost_result["estimate_status"],
+                        "claim_settlement_ready": False,
+                        "total_cost": None,
+                        "vehicle": {
+                            "vehicle_type": vehicle_type,
+                            "display_name": vehicle_result.get("display_name"),
+                            "confidence": vehicle_result.get("confidence"),
+                            "needs_review": False,
+                        },
+                        "reason": (
+                            "Initial range uses broad published India-market repair guides. Confirm the detected part and repair action; a reviewer-supplied quote takes priority when entered."
+                            if cost_result.get("estimated_range_inr") else
+                            "No supported public guide range is available for these damage labels; enter a current workshop quote after confirming repair scope."
+                        ),
+                    })
+
+                if "m5_review_scope" not in cost_result:
+                    from app.services.indicative_repair_estimator import m5_review_scope_items
+
+                    m5_scope = m5_review_scope_items(context.get("m5", {}))
+                    cost_result["cost_breakdown"] = list(cost_result.get("cost_breakdown") or []) + m5_scope
+                    cost_result["m5_review_scope"] = m5_scope
+                    cost_result["m5_review_count"] = len(m5_scope)
+                if cost_result.get("m5_review_count"):
+                    cost_result.setdefault("notes", []).append(
+                        "M5 possible internal components are unpriced physical-inspection fields and do not affect the initial range until confirmed and priced."
+                    )
 
                 cost_result["inference_time_ms"] = round((time.time() - m6_start) * 1000)
                 context["m6"] = cost_result

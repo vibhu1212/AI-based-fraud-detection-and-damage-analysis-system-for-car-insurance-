@@ -64,7 +64,15 @@ def test_orchestrator_module_list_unchanged():
     from app.pipeline.orchestrator import PipelineOrchestrator
 
     assert PipelineOrchestrator.DEFAULT_MODULES == ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
-    assert PipelineOrchestrator.FAST_TRACK_MODULES == ["M0", "M1", "M2", "M3", "M4", "M6", "M7"]
+    assert PipelineOrchestrator.FAST_TRACK_MODULES == ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+
+
+def test_orchestrator_expands_module_prerequisites_in_pipeline_order():
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
+    assert PipelineOrchestrator.expand_module_dependencies(["M6"]) == ["M2", "M3", "M4", "M5", "M6"]
+    assert PipelineOrchestrator.expand_module_dependencies(["m7"]) == ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    assert PipelineOrchestrator.expand_module_dependencies(["M1"]) == ["M1"]
 
 
 def test_m0_does_not_treat_scene_coverage_proxy_as_vehicle_detection():

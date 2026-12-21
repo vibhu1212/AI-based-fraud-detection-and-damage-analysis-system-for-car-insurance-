@@ -7,11 +7,14 @@ import time
 import tempfile
 import logging
 import base64
+from datetime import date
+from decimal import Decimal
 import numpy as np
 import cv2
 from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
-from typing import List, Optional
+from pydantic import BaseModel, Field
+from typing import List, Optional, Literal
 from app.config import settings
 from app.api.pipeline_api import (
     MAX_FILE_SIZE_BYTES,
@@ -39,10 +42,37 @@ DEFERRED = {"status": "deferred", "message": "Module deferred to later phase (Fr
 VALID_MODULES = {"M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"}
 SAMPLE_DIR = Path(__file__).resolve().parents[3] / "datasets" / "QuickShare_2603162320"
 MODULE_TEST_DEPENDENCIES = {
-    "M4": ["M3"],
-    "M5": ["M3", "M4", "M2"],
+    "M3": ["M2"],
+    "M4": ["M2", "M3"],
+    "M5": ["M2", "M3", "M4"],
+    "M6": ["M2", "M3", "M4", "M5"],
     "M7": ["M0", "M1", "M2", "M3", "M4", "M5", "M6"],
 }
+
+
+class M6QuoteLineInput(BaseModel):
+    line_id: str = Field(min_length=1, max_length=64)
+    description: str = Field(min_length=1, max_length=300)
+    category: Literal["part", "labour", "paint", "fee", "other"]
+    quantity: Decimal = Field(gt=0, le=100000)
+    unit_price: Decimal = Field(gt=0, le=100000000)
+    tax_rate_pct: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    source_reference: str = Field(default="", max_length=1000)
+
+
+class M6QuoteInput(BaseModel):
+    quote_reference: str = Field(min_length=1, max_length=120)
+    provider_name: str = Field(min_length=1, max_length=200)
+    issued_on: date
+    valid_until: Optional[date] = None
+    currency: Literal["INR"] = "INR"
+    vehicle_variant: str = Field(min_length=1, max_length=200)
+    source_reference: str = Field(min_length=1, max_length=1000)
+    lines: List[M6QuoteLineInput] = Field(min_length=1, max_length=500)
+
+
+class M6QuoteRangeInput(BaseModel):
+    quotes: List[M6QuoteInput] = Field(min_length=1, max_length=10)
 
 
 def _require_development_endpoint() -> None:
@@ -126,6 +156,21 @@ async def process_module(
         })
 
     return results if len(results) > 1 else results[0]
+
+
+@router.post("/modules/M6/quote")
+async def calculate_m6_quote(payload: M6QuoteRangeInput):
+    """Compare one or more current workshop/OEM quotes for matching scope."""
+    _require_development_endpoint()
+    from app.services.repair_quote import QuoteValidationError, calculate_repair_quote_range
+
+    try:
+        return await asyncio.to_thread(
+            calculate_repair_quote_range,
+            [quote.model_dump(mode="json") for quote in payload.quotes],
+        )
+    except QuoteValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/modules/{module_id}/samples")
@@ -217,11 +262,11 @@ def _dispatch(module_id: str, data: bytes, model_select: Optional[str] = None) -
     elif module_id == "M2":
         return _run_m2(data)
     elif module_id == "M3":
-        return _run_m3(data, model_select)
+        return _run_dependency_module("M3", data, model_select)
     elif module_id == "M4":
-        return _run_m4(data)
+        return _run_dependency_module("M4", data, model_select)
     elif module_id == "M5":
-        return _run_m5(data)
+        return _run_dependency_module("M5", data, model_select)
     elif module_id == "M6":
         return _run_m6(data)
     elif module_id == "M7":
@@ -230,6 +275,61 @@ def _dispatch(module_id: str, data: bytes, model_select: Optional[str] = None) -
         return _run_m1(data)
     else:
         return DEFERRED
+
+
+def _run_dependency_module(module_id: str, data: bytes, model_select: Optional[str] = None) -> dict:
+    """Run a module through the shared pipeline context with its prerequisites."""
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
+    image = _read_image(data)
+    analysis = PipelineOrchestrator().run(
+        image,
+        image_bytes=data,
+        modules=[module_id],
+        config={"m3_model": model_select},
+    )
+    common = {
+        "module_id": module_id,
+        "upstream_modules_executed": analysis.get("modules_executed", []),
+        "upstream_modules_skipped": analysis.get("modules_skipped", []),
+        "upstream_modules_failed": analysis.get("modules_failed", []),
+        "upstream_errors": analysis.get("errors", []),
+    }
+    if module_id == "M3":
+        parts = analysis.get("parts", [])
+        executed = "M3" in analysis.get("modules_executed", [])
+        return {
+            **common,
+            "status": "success" if executed else "skipped",
+            "reason": "" if executed else "Vehicle classification did not permit car-part analysis.",
+            "parts": parts,
+            "total_parts_detected": len(parts),
+            "vehicle_id": analysis.get("vehicle_id"),
+        }
+    if module_id == "M4":
+        executed = "M4" in analysis.get("modules_executed", [])
+        damages = analysis.get("damages", [])
+        return {
+            **common,
+            "status": "success" if executed else "skipped",
+            "reason": "" if executed else "Vehicle classification did not permit car-damage analysis.",
+            "damages": damages,
+            "total_damages": len(damages),
+            "severity": analysis.get("severity", {}),
+            "parts": analysis.get("parts", []),
+            "vehicle_id": analysis.get("vehicle_id"),
+        }
+    if module_id == "M5":
+        depth = analysis.get("depth_estimation") or {}
+        return {
+            **depth,
+            **common,
+            "vehicle_info": analysis.get("vehicle_id", {}),
+            "damages_used": len(analysis.get("damages", [])),
+            "damages": analysis.get("damages", []),
+            "parts": analysis.get("parts", []),
+        }
+    raise ValueError(f"Unsupported dependency module: {module_id}")
 
 
 def _run_m0(data: bytes) -> dict:
@@ -673,30 +773,97 @@ def _run_m5(data: bytes) -> dict:
 
 
 def _run_m6(data: bytes) -> dict:
-    """M6 cannot produce a defensible estimate from an image alone.
+    """Return a public-guide indicative range plus reviewer quote inputs."""
+    from app.pipeline.orchestrator import PipelineOrchestrator
 
-    The former endpoint independently reran M3/M4/M5, assumed a three-year-old
-    Maruti Swift, and emitted synthetic fallback amounts when the price lookup
-    failed. Require verified vehicle and workshop/policy inputs through a
-    dedicated valuation contract before enabling this endpoint.
-    """
-    _ = data
+    image = _read_image(data)
+    analysis = PipelineOrchestrator().run(
+        image,
+        image_bytes=data,
+        modules=["M6"],
+    )
+    vehicle = analysis.get("vehicle_id") or {}
+    damages = analysis.get("damages") or []
+    m5_result = analysis.get("depth_estimation") or {}
+    m4_ran = "M4" in analysis.get("modules_executed", [])
+    scope_items = []
+    for index, damage in enumerate(damages, start=1):
+        damage_type = str(damage.get("damage_type") or damage.get("damage_class") or "unclassified damage")
+        part = str(damage.get("part_name") or damage.get("part") or "unconfirmed component")
+        scope_items.append({
+            "damage_index": index,
+            "damage_type": damage_type,
+            "part": part,
+            "severity": damage.get("severity"),
+            "confidence": damage.get("confidence"),
+            "area_percentage": damage.get("area_percentage"),
+            "bounding_box": damage.get("bounding_box"),
+            "scope_status": "model_suggestion_requires_surveyor_confirmation",
+            "description": f"Confirm repair or replacement scope for {part}: {damage_type}",
+            "total_cost": None,
+            "pricing_status": "awaiting_source_linked_quote",
+        })
+
+    vehicle_type = vehicle.get("vehicle_type", "UNKNOWN")
+    needs_review = bool(vehicle.get("needs_review")) or vehicle_type == "UNKNOWN"
+    from app.services.indicative_repair_estimator import (
+        estimate_indicative_repair_ranges,
+        m5_review_scope_items,
+    )
+
+    indicative = estimate_indicative_repair_ranges(damages if m4_ran else [], vehicle_type)
+    m5_items = m5_review_scope_items(m5_result)
+    if not m4_ran:
+        status = "scope_needs_vehicle_review"
+        reason = "Vehicle classification did not permit car-specific damage analysis; confirm vehicle identity and rerun M6."
+    elif scope_items and indicative["estimated_range_inr"]:
+        status = "indicative_range"
+        reason = "Initial range uses broad published India-market repair guides. Confirm the detected part and repair action; a reviewer-supplied quote takes priority when entered."
+    elif scope_items:
+        status = "range_unavailable"
+        reason = "A damage was detected, but public guide data does not support a defensible range for this label. Confirm exact part and repair action or enter a current workshop quote."
+    else:
+        status = "no_damages_detected"
+        reason = "M4 completed without damage findings; no repair-price lines were generated."
+
     return {
-        "status": "unavailable",
-        "estimate_status": "unavailable",
+        "status": status,
+        "estimate_status": status,
+        "pricing_source_status": "public_guide_range_with_reviewer_quote_override",
         "claim_settlement_ready": False,
         "total_cost": None,
+        "estimated_range_inr": indicative["estimated_range_inr"],
+        "range_basis": indicative["range_basis"],
+        "as_of_date": indicative["as_of_date"],
         "currency": "INR",
-        "reason": (
-            "An image alone does not identify the exact vehicle variant, repair scope, "
-            "region, workshop quote, or policy terms needed for valuation."
-        ),
-        "required_inputs": [
-            "surveyor-confirmed vehicle make, model, variant, and year",
-            "verified repair or replacement scope",
-            "current source-linked part and labour quote",
-            "applicable policy wording and deductible details",
+        "reason": reason,
+        "vehicle": {
+            "vehicle_type": vehicle_type,
+            "display_name": vehicle.get("display_name"),
+            "confidence": vehicle.get("confidence"),
+            "needs_review": needs_review,
+            "make_model_variant_year": None,
+        },
+        "damages_detected": len(scope_items),
+        "cost_breakdown": indicative["cost_breakdown"] + m5_items,
+        "m5_review_scope": m5_items,
+        "m5_review_count": len(m5_items),
+        "price_guide_sources": indicative["price_guide_sources"],
+        "required_quote_inputs": [
+            "exact make, model, variant, and model year",
+            "surveyor-confirmed repair or replacement action for every listed finding",
+            "current workshop/OEM quote with line descriptions, quantities, unit prices, tax, and a source reference",
+            "policy wording and deductible details for any later settlement assessment",
         ],
+        "notes": [
+            "M2/M4 image results are review suggestions; confirm that the labelled part and damage are correct before quoting.",
+            "M5 possible internal components are added as unpriced physical-inspection fields; they do not affect the initial guide range until confirmed and priced by a reviewer.",
+            "Reviewer-supplied quote totals override the indicative guide range in the UI; the guide range remains available for comparison.",
+            "M6 calculates supplied quote arithmetic only; it does not authenticate the provider or decide claim settlement.",
+        ],
+        "upstream_modules_executed": analysis.get("modules_executed", []),
+        "upstream_modules_failed": analysis.get("modules_failed", []),
+        "m5_status": m5_result.get("status") if isinstance(m5_result, dict) else None,
     }
 
 

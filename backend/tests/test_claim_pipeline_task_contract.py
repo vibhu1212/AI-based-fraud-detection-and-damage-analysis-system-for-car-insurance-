@@ -100,7 +100,7 @@ def test_task_runs_and_persists_per_image_review_draft(monkeypatch, tmp_path):
             return image_path
 
     class FakeOrchestrator:
-        FAST_TRACK_MODULES = ["M0", "M1", "M2", "M3", "M4", "M6", "M7"]
+        FAST_TRACK_MODULES = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
 
         def run(self, image, image_bytes, modules):
             assert image.shape == (24, 32, 3)
@@ -110,7 +110,7 @@ def test_task_runs_and_persists_per_image_review_draft(monkeypatch, tmp_path):
                 "status": "success",
                 "pipeline_version": "test",
                 "modules_executed": modules,
-                "modules_skipped": ["M5"],
+                "modules_skipped": [],
                 "modules_failed": [],
                 "errors": [],
                 "damages": [{"damage_type": "dent", "confidence": 0.7}],

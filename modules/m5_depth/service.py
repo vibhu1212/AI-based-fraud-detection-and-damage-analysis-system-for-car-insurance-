@@ -172,18 +172,35 @@ class MetricDepthEstimator:
 
         start = time.time()
         orig_device = self.device
+        fallback_reason = None
+        original_height, original_width = image.shape[:2]
+        # DepthPro's activation memory grows quickly with source resolution.
+        # A bounded 1024 px long edge keeps inference viable on 6 GB cards,
+        # while metric depth and focal length are scaled back to source pixels.
+        max_inference_edge = 1024
+        inference_image = image
+        inference_height, inference_width = original_height, original_width
+        longest_edge = max(original_height, original_width)
+        if longest_edge > max_inference_edge:
+            resize_scale = max_inference_edge / longest_edge
+            inference_width = max(1, round(original_width * resize_scale))
+            inference_height = max(1, round(original_height * resize_scale))
+            inference_image = cv2.resize(
+                image, (inference_width, inference_height), interpolation=cv2.INTER_AREA
+            )
         # Reset so a failed run can never report the previous request's
         # focal length as if it belonged to this one.
         self.focal_length_px = None
 
         def _run() -> np.ndarray:
             if self.model_type == "depth_anything_v2_metric":
-                return self._infer_depth_anything_metric(image)
-            return self._infer_depthpro(image)
+                return self._infer_depth_anything_metric(inference_image)
+            return self._infer_depthpro(inference_image)
 
         try:
             depth_metric = _run()
         except Exception as e:
+            fallback_reason = str(e)
             logger.warning(f"[M5] Primary depth inference failed ({e}). Retrying on CPU fallback...")
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -199,6 +216,13 @@ class MetricDepthEstimator:
                     self._move_model_to(orig_device)
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
+
+        if depth_metric.shape != (original_height, original_width):
+            depth_metric = cv2.resize(
+                depth_metric, (original_width, original_height), interpolation=cv2.INTER_LINEAR
+            )
+        if self.focal_length_px is not None and inference_width != original_width:
+            self.focal_length_px *= original_width / inference_width
 
         # Scale calibration is OFF by default. It multiplies the whole depth
         # map by a factor derived from an *assumed* focal length (f = width)
@@ -226,6 +250,10 @@ class MetricDepthEstimator:
             "scale_applied": scale_applied,
             "focal_length_px": getattr(self, "focal_length_px", None),
             "method": self.model_type,
+            "device": orig_device,
+            "fallback_device": "cpu" if fallback_reason is not None and orig_device != "cpu" else None,
+            "fallback_reason": fallback_reason,
+            "inference_resolution": [inference_height, inference_width],
             "inference_time_ms": elapsed,
         }
 
