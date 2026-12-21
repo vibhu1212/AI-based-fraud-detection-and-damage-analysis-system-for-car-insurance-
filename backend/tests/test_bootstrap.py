@@ -103,7 +103,7 @@ def test_backend_venv_is_reused_only_when_python_version_matches():
 def test_frontend_bootstrap_repairs_missing_vite_even_when_lock_marker_matches(tmp_path):
     frontend = tmp_path / "frontend"
     node_modules = frontend / "node_modules"
-    vite = node_modules / ".bin" / "vite"
+    vite = node_modules / ".bin" / ("vite.cmd" if os.name == "nt" else "vite")
     frontend.mkdir()
     (frontend / "package.json").write_text("{}", encoding="utf-8")
     lockfile = frontend / "package-lock.json"
