@@ -185,11 +185,19 @@ def ensure_frontend() -> None:
     lockfile = FRONTEND / "package-lock.json"
     if not package.is_file() or not lockfile.is_file():
         raise RuntimeError("Frontend npm package.json/package-lock.json are required")
-    marker = FRONTEND / "node_modules" / ".insurai-package-lock.sha256"
+    node_modules = FRONTEND / "node_modules"
+    marker = node_modules / ".insurai-package-lock.sha256"
+    vite = node_modules / ".bin" / ("vite.cmd" if os.name == "nt" else "vite")
     lock_hash = sha256(lockfile)
-    if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != lock_hash:
+    dependencies_ready = (
+        marker.is_file()
+        and marker.read_text(encoding="utf-8").strip() == lock_hash
+        and vite.is_file()
+    )
+    if not dependencies_ready:
         run(["npm", "ci"], cwd=FRONTEND)
-        marker.parent.mkdir(parents=True, exist_ok=True)
+        if not vite.is_file():
+            raise RuntimeError("npm ci completed but the Vite executable is missing; check npm output and retry")
         marker.write_text(lock_hash + "\n", encoding="utf-8")
     else:
         print("Frontend dependencies match package-lock.json.")

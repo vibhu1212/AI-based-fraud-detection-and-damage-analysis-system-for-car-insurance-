@@ -92,3 +92,28 @@ def test_backend_venv_is_reused_only_when_python_version_matches():
         assert not bootstrap.backend_venv_matches(Path("venv-python"), (3, 12))
     with patch.object(bootstrap.subprocess, "check_output", return_value="3.12\n"):
         assert bootstrap.backend_venv_matches(Path("venv-python"), (3, 12))
+
+
+def test_frontend_bootstrap_repairs_missing_vite_even_when_lock_marker_matches(tmp_path):
+    frontend = tmp_path / "frontend"
+    node_modules = frontend / "node_modules"
+    vite = node_modules / ".bin" / "vite"
+    frontend.mkdir()
+    (frontend / "package.json").write_text("{}", encoding="utf-8")
+    lockfile = frontend / "package-lock.json"
+    lockfile.write_text("{}", encoding="utf-8")
+    node_modules.mkdir()
+    (node_modules / ".insurai-package-lock.sha256").write_text(
+        bootstrap.sha256(lockfile), encoding="utf-8"
+    )
+
+    def install(*args, **kwargs):
+        vite.parent.mkdir(parents=True)
+        vite.write_text("vite shim", encoding="utf-8")
+
+    with patch.object(bootstrap, "FRONTEND", frontend), patch.object(
+        bootstrap, "run", side_effect=install
+    ) as run:
+        bootstrap.ensure_frontend()
+
+    run.assert_called_once_with(["npm", "ci"], cwd=frontend)
