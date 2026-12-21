@@ -131,24 +131,32 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $launcher = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', 'start.bat') -WorkingDirectory $PWD.Path -Wait -PassThru
-          if ($launcher.ExitCode -ne 0) { throw "start.bat exited with code $($launcher.ExitCode)" }
+          $launcher = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', 'start.bat') -WorkingDirectory $PWD.Path -PassThru
+          $ready = $false
+          try {
+            $deadline = (Get-Date).AddSeconds(90)
+            do {
+              $launcher.Refresh()
+              if ($launcher.HasExited -and $launcher.ExitCode -ne 0) {
+                throw "start.bat exited with code $($launcher.ExitCode)"
+              }
+              try {
+                $api = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 2
+                $web = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/' -TimeoutSec 2
+                if ($api.StatusCode -eq 200 -and $web.StatusCode -eq 200) {
+                  $ready = $true
+                  break
+                }
+              } catch {
+                Start-Sleep -Milliseconds 500
+              }
+            } while ((Get-Date) -lt $deadline)
 
-          $deadline = (Get-Date).AddSeconds(30)
-          do {
-            try {
-              $api = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 2
-              $web = Invoke-WebRequest -Uri 'http://127.0.0.1:5173/' -TimeoutSec 2
-              if ($api.StatusCode -eq 200 -and $web.StatusCode -eq 200) { break }
-            } catch {
-              Start-Sleep -Milliseconds 500
+            if (-not $ready) { throw 'start.bat did not leave both the API and frontend available' }
+          } finally {
+            foreach ($port in @(8000, 5173)) {
+              Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty OwningProcess -Unique |
+                ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
             }
-          } while ((Get-Date) -lt $deadline)
-
-          if (-not $api -or -not $web) { throw 'start.bat did not leave both the API and frontend available' }
-
-          foreach ($port in @(8000, 5173)) {
-            Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-              Select-Object -ExpandProperty OwningProcess -Unique |
-              ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
           }
