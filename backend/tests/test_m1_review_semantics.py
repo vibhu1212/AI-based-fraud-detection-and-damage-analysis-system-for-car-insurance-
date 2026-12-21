@@ -26,7 +26,8 @@ def test_m1_reports_uncalibrated_review_index_not_fraud_probability():
     assert result["fraud_probability"] is None
     assert result["score_semantics"] == "uncalibrated_review_index"
     assert result["fraud_type"] == "manual_review_indicators"
-    if (REPO_ROOT / "backend" / "models" / "ngiml_casia2_effnet.pt").is_file():
+    model_path = REPO_ROOT / "backend" / "models" / "ngiml_casia2_effnet.pt"
+    if model_path.is_file() and model_path.stat().st_size > 1024 * 1024:
         assert result["model_runtime"]["model_loaded"] is True
         assert result["manipulation_localization"]["response_mean"] >= 0.0
     else:
@@ -36,7 +37,7 @@ def test_m1_reports_uncalibrated_review_index_not_fraud_probability():
 
 def test_m1_localization_checkpoint_runs_when_lfs_asset_is_present():
     model_path = REPO_ROOT / "backend" / "models" / "ngiml_casia2_effnet.pt"
-    if not model_path.is_file():
+    if not model_path.is_file() or model_path.stat().st_size <= 1024 * 1024:
         pytest.skip("M1 checkpoint is omitted by the source-only CI job")
     detector = FraudDetector()
     result = detector.analyze(np.zeros((128, 192, 3), dtype=np.uint8), image_bytes=None)
@@ -62,3 +63,19 @@ def test_m1_missing_checkpoint_is_reported_as_heuristic_fallback(monkeypatch, tm
     assert status["runtime_mode"] == "heuristic_only"
     assert status["fallback_active"] is True
     assert status["expected_model_path"] == str(missing)
+
+
+def test_m1_lfs_pointer_is_reported_as_missing_model(monkeypatch, tmp_path):
+    pointer = tmp_path / "ngiml_casia2_effnet.pt"
+    pointer.write_text(
+        "version https://git-lfs.github.com/spec/v1\n"
+        "oid sha256:" + "a" * 64 + "\nsize 109791136\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("FRAUD_DETECTOR_MODEL_PATH", str(pointer))
+
+    detector = FraudDetector()
+    status = detector.get_runtime_status()
+    assert detector.model is None
+    assert status["load_error"] == "git_lfs_pointer_only"
+    assert status["fallback_active"] is True

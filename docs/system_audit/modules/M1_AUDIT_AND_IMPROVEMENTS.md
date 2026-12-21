@@ -91,7 +91,8 @@ localization evidence. That fraction contributes to the legacy uncalibrated
 review index with ELA/EXIF indicators. It is **not** a fraud probability,
 vehicle-claim performance is unvalidated, and claim decisions remain human.
 Inference uses `torch.load(..., weights_only=True)`; checkpoint key mismatch
-fails closed to the ELA/EXIF fallback.
+fails closed to the ELA/EXIF fallback. An unhydrated Git LFS pointer is
+detected and reported unavailable before it reaches PyTorch.
 
 Smoke verification on the vendored source and downloaded checkpoint succeeded
 on CPU: checkpoint load completed with zero missing/unexpected/mismatched

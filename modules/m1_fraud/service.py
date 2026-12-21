@@ -89,6 +89,21 @@ class FraudDetector:
             "enabled_by_default": True,
             "score_semantics": "pixel_localization_response_summary_not_probability",
         }
+        if candidate.is_file():
+            try:
+                with candidate.open("rb") as stream:
+                    is_lfs_pointer = stream.read(128).startswith(b"version https://git-lfs.github.com/spec/v1")
+            except OSError:
+                is_lfs_pointer = False
+            if is_lfs_pointer:
+                logger.warning("M1 NGIML path contains a Git LFS pointer, not model bytes: %s", candidate)
+                FraudDetector._cached_model_error = "git_lfs_pointer_only"
+                FraudDetector._cached_model_metadata = {
+                    **metadata, "fallback_active": True, "expected_model_path": str(candidate),
+                }
+                FraudDetector._cached_model_available = False
+                FraudDetector._model_checked = True
+                return None
         if not candidate.is_file():
             logger.warning("M1 NGIML checkpoint missing at %s; using ELA/EXIF indicators", candidate)
             FraudDetector._cached_model_metadata = {**metadata, "fallback_active": True, "expected_model_path": str(candidate)}
