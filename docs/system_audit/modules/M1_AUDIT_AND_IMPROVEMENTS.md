@@ -48,3 +48,37 @@ the checkpoint is absent. The setting does not create or download weights.
 Recovering the exact trained file, verifying its architecture/sidecar and
 checksum, and deciding whether it belongs in LFS remain blocked on locating
 the original artifact. Until then, model-based M1 inference is unavailable.
+
+## Public model replacement review (2026-12-22)
+
+I searched the local filesystem, current Git history, and Git LFS inventory for
+the missing EfficientNet checkpoint and for compatible replacements. No M1
+checkpoint was found. A stock ImageNet EfficientNet-B4 cache file is present,
+but it is not trained for manipulation detection and is not a valid substitute.
+
+Candidate review:
+
+- **CAT-Net v2** is the closest task match found: its authors describe it as
+  image-manipulation detection/localization. The official repository currently
+  states Apache-2.0 for code and CC-BY-4.0 for weights, but its documented
+  runtime is Python 3.6 / PyTorch 1.1, its weight download is a manually
+  maintained Google Drive bundle, and original image/dependency terms still
+  require review. It cannot be dropped into the current EfficientNet two-class
+  loader or claimed as a verified M1 replacement without adapting and testing
+  that stack.
+- **TruFor** also matches image-forgery localization, but its upstream license
+  restricts use to informational and nonprofit purposes. That is not a clear
+  fit for institutional transfer and deployment.
+- The surfaced Hugging Face ViT candidate targets deepfake / AI-generated
+  images and reports results on OpenForensics. It does not establish
+  performance on edited vehicle-claim photos. Its model card also contains
+  inconsistent license statements (page metadata says MIT while the card body
+  says Apache 2.0), so it is not a safe replacement for this project.
+
+Decision: **no public replacement is promoted or wired into M1**. Using a
+domain-mismatched classifier would make the application appear to have a
+working fraud detector while producing unsupported claim evidence. The
+shippable runtime remains the existing advisory ELA/EXIF review indicators;
+the missing trained model is still an explicit handover blocker until its
+original checkpoint is recovered or a task-appropriate model is adapted,
+licensed, and validated on representative vehicle-claim data.
