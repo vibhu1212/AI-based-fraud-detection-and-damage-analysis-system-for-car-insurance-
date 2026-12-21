@@ -58,3 +58,30 @@ def test_non_windows_npm_ci_runs_without_shell():
         bootstrap.run(["npm", "ci"], cwd=cwd)
 
     run.assert_called_once_with(["npm", "ci"], cwd=cwd, check=True)
+
+
+def test_supported_python_versions_do_not_relaunch():
+    for version in ((3, 10), (3, 11), (3, 12)):
+        assert bootstrap.supported_python_command(current_version=version, windows=False) is None
+
+
+def test_python_313_relaunches_with_windows_python_launcher():
+    def output(args, **kwargs):
+        return "3.12\n" if "version_info" in args[-1] else "C:\\Python312\\python.exe\n"
+
+    with patch.object(bootstrap.shutil, "which", side_effect=lambda command: "C:\\Windows\\py.exe" if command == "py" else None), patch.object(
+        bootstrap.subprocess, "check_output", side_effect=output
+    ) as check_output:
+        command = bootstrap.supported_python_command(current_version=(3, 13), windows=True)
+
+    assert command == ["C:\\Python312\\python.exe"]
+    assert check_output.call_count == 2
+
+
+def test_python_313_without_python312_fails_with_actionable_message():
+    import pytest
+
+    with patch.object(bootstrap.shutil, "which", return_value=None), pytest.raises(
+        RuntimeError, match="Install Python 3.12"
+    ):
+        bootstrap.supported_python_command(current_version=(3, 13), windows=True)

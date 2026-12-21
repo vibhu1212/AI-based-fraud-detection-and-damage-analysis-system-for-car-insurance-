@@ -46,8 +46,8 @@ def sha256(path: Path) -> str:
 
 
 def check_prerequisites() -> None:
-    if sys.version_info < (3, 10):
-        raise RuntimeError("Python 3.10 or newer is required")
+    if not ((3, 10) <= sys.version_info[:2] <= (3, 12)):
+        raise RuntimeError("Python 3.10, 3.11, or 3.12 is required; Python 3.13 is not supported by the pinned ML dependencies")
     for command in ("node", "npm"):
         if not shutil.which(command):
             raise RuntimeError(f"{command} is required; install Node.js 18 or newer")
@@ -59,6 +59,49 @@ def check_prerequisites() -> None:
     if node_major < 18:
         raise RuntimeError(f"Node.js 18 or newer is required; found {node_version}")
     print(f"Platform: {platform.system()} {platform.machine()}; Python {platform.python_version()}")
+
+
+def supported_python_command(
+    *,
+    current_version: tuple[int, int] | None = None,
+    windows: bool | None = None,
+) -> list[str] | None:
+    """Find a supported interpreter when bootstrap starts on Python 3.13+."""
+    current_version = current_version or sys.version_info[:2]
+    windows = os.name == "nt" if windows is None else windows
+    if (3, 10) <= current_version <= (3, 12):
+        return None
+    candidates: list[list[str]] = []
+    if windows and shutil.which("py"):
+        candidates.append(["py", "-3.12"])
+    if shutil.which("python3.12"):
+        candidates.append(["python3.12"])
+    for command in candidates:
+        try:
+            version = subprocess.check_output(
+                [*command, "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+            ).strip()
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            continue
+        if version == "3.12":
+            try:
+                executable = subprocess.check_output(
+                    [*command, "-c", "import sys; print(sys.executable)"],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                    timeout=10,
+                ).strip()
+            except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                continue
+            if executable:
+                return [executable]
+    raise RuntimeError(
+        f"Python {platform.python_version()} is outside the supported 3.10–3.12 range. "
+        "Install Python 3.12 and rerun the launcher. On Windows, enable the Python launcher (`py`)."
+    )
 
 
 def ensure_backend(cuda: bool | None = None) -> Path:
@@ -174,6 +217,10 @@ def main() -> int:
             check_ports()
             print("Ports 8000 and 5173 are available.")
             return 0
+        interpreter = supported_python_command()
+        if interpreter is not None:
+            print("Found Python 3.12; restarting setup with the supported interpreter.", flush=True)
+            os.execv(interpreter[0], [*interpreter, str(Path(__file__).resolve()), *sys.argv[1:]])
         check_prerequisites()
         # This check is intentionally first: a fresh clone must not spend time
         # installing a large ML stack before learning that model access is blocked.

@@ -36,7 +36,7 @@ python scripts/bootstrap.py --cuda
 
 The launchers preserve the selected CPU/CUDA build. CPU inference is the default; M5 depth inference may be very slow on CPU. M5 uses Apple DepthPro from Hugging Face, outside the LFS bundle, and may download it on first use. Its institutional license review is still open.
 
-**Minimum software:** Python 3.10+, Node.js 18+, npm, and Git LFS. The five
+**Minimum software:** Python 3.10, 3.11, or 3.12; Node.js 18+, npm, and Git LFS. Python 3.13 is not supported by the currently pinned ML dependencies. If `start.bat` is launched with Python 3.13, it will use Python 3.12 automatically when the Windows Python launcher (`py -3.12`) can find it; otherwise install Python 3.12 and rerun. The five
 required checkpoints total approximately 230 MB. Fresh install, backend tests,
 health endpoints, and frontend build passed on Linux, Windows, and macOS GitHub
 Actions runners (CI run `50660117457`, Python 3.12 and Node 20). GPU/CUDA and

@@ -10,7 +10,7 @@ cd "$PROJECT_DIR"
 export HF_HOME="${HF_HOME:-${HOME}/.cache/huggingface}"
 
 if ! command -v python3 >/dev/null 2>&1; then
-    echo "Python 3.10+ is required." >&2
+    echo "Python 3.10, 3.11, or 3.12 is required (Python 3.13 is not currently supported)." >&2
     exit 1
 fi
 
