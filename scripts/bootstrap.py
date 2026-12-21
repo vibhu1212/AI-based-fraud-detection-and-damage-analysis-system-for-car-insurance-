@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
+REQUIRED_RUNTIME_MODULES = {"timm": "timm==1.0.27"}
 
 
 def run(args: list[str], *, cwd: Path) -> None:
@@ -149,6 +150,15 @@ def ensure_backend(cuda: bool | None = None) -> Path:
         torch_marker.write_text(variant + "\n", encoding="utf-8")
     else:
         print("Backend dependencies match the current requirements file.")
+    # The dependency marker can be stale after manual package removal or an
+    # interrupted pip run. Check the M1 runtime module directly so launch does
+    # not continue with a deceptively healthy API and a silent model fallback.
+    for module, requirement in REQUIRED_RUNTIME_MODULES.items():
+        if not python_module_importable(python, module):
+            print(f"Repairing missing backend runtime dependency: {requirement}", flush=True)
+            run([str(python), "-m", "pip", "install", requirement], cwd=ROOT)
+            if not python_module_importable(python, module):
+                raise RuntimeError(f"Backend dependency {requirement} could not be imported after installation")
     return python
 
 
@@ -164,6 +174,20 @@ def backend_venv_matches(python: Path, expected_version: tuple[int, int]) -> boo
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return False
     return version == f"{expected_version[0]}.{expected_version[1]}"
+
+
+def python_module_importable(python: Path, module: str) -> bool:
+    try:
+        subprocess.run(
+            [str(python), "-c", f"import {module}"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True,
+            timeout=30,
+        )
+        return True
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return False
 
 
 def detect_torch_variant(python: Path) -> str | None:

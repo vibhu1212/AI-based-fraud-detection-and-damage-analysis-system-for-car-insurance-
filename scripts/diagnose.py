@@ -105,7 +105,7 @@ def main() -> int:
         registry_error = None
 
     packages = {name: package_version(name) for name in
-                ("fastapi", "uvicorn", "torch", "ultralytics", "opencv-python-headless", "transformers")}
+                ("fastapi", "uvicorn", "torch", "ultralytics", "opencv-python-headless", "transformers", "timm")}
     required_models_ready = bool(model_checks) and all(
         item["status"] == "verified" for item in model_checks if item["required"]
     )

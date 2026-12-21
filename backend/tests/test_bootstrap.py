@@ -102,6 +102,32 @@ def test_backend_venv_is_reused_only_when_python_version_matches():
         assert bootstrap.backend_venv_matches(Path("venv-python"), (3, 12))
 
 
+def test_existing_backend_environment_repairs_missing_timm(tmp_path):
+    backend = tmp_path / "backend"
+    env_dir = backend / "venv"
+    env_dir.mkdir(parents=True)
+    python = env_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    python.parent.mkdir(parents=True, exist_ok=True)
+    python.write_text("", encoding="utf-8")
+    requirements = backend / "requirements.txt"
+    requirements.write_text("timm==1.0.27\n", encoding="utf-8")
+    (env_dir / ".requirements.sha256").write_text(
+        f"{bootstrap.sha256(requirements)}\ncpu\n", encoding="utf-8"
+    )
+    (env_dir / ".torch_variant").write_text("cpu\n", encoding="utf-8")
+
+    with patch.object(bootstrap, "BACKEND", backend), patch.object(
+        bootstrap, "backend_venv_matches", return_value=True
+    ), patch.object(bootstrap, "detect_torch_variant", return_value="cpu"), patch.object(
+        bootstrap, "python_module_importable", side_effect=[False, True]
+    ), patch.object(bootstrap, "run") as run:
+        assert bootstrap.ensure_backend(cuda=False) == python
+
+    run.assert_called_once_with(
+        [str(python), "-m", "pip", "install", "timm==1.0.27"], cwd=bootstrap.ROOT
+    )
+
+
 def test_frontend_bootstrap_repairs_missing_vite_even_when_lock_marker_matches(tmp_path):
     frontend = tmp_path / "frontend"
     node_modules = frontend / "node_modules"
