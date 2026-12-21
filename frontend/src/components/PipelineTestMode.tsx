@@ -6,6 +6,7 @@ import OverlayInspector from './OverlayInspector'
 export interface PipelineResult {
   status: string
   total_time_ms: number
+  modules_requested?: string[]
   modules_executed: string[]
   modules_skipped: string[]
   modules_failed: string[]
@@ -280,6 +281,7 @@ export default function PipelineTestMode() {
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState<File | null>(null)
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false)
+  const [includeDepth, setIncludeDepth] = useState(false)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -313,7 +315,10 @@ export default function PipelineTestMode() {
     try {
       const fd = new FormData()
       fd.append('files', image)
-      const res = await fetch(`${API_BASE}/pipeline/run`, { method: 'POST', body: fd })
+      const params = includeDepth
+        ? '?modules=M0,M1,M2,M3,M4,M5,M6,M7'
+        : ''
+      const res = await fetch(`${API_BASE}/pipeline/run${params}`, { method: 'POST', body: fd })
       if (!res.ok) {
         let detail = ''
         try {
@@ -331,7 +336,7 @@ export default function PipelineTestMode() {
     } finally {
       setIsRunning(false)
     }
-  }, [image, privacyAcknowledged])
+  }, [image, includeDepth, privacyAcknowledged])
 
   const handleCopy = useCallback(() => {
     if (result) { navigator.clipboard.writeText(JSON.stringify(result, null, 2)); setCopied(true); setTimeout(() => setCopied(false), 2000) }
@@ -382,6 +387,19 @@ export default function PipelineTestMode() {
             {isRunning ? <><span className="loading-spinner" /> Preparing evidence…</> : <>Run assessment</>}
           </button>
         </div>
+        <div style={{ padding: '0 16px 16px', fontSize: 12, color: 'var(--text-muted)' }}>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={includeDepth}
+              onChange={(event) => setIncludeDepth(event.target.checked)}
+              aria-label="Include optional M5 depth estimation"
+            />
+            <span>
+              Include M5 depth estimation (optional). The first run may download a large external model and can take several minutes on CPU. Leave this off for the standard assessment.
+            </span>
+          </label>
+        </div>
         <div style={{ margin: '0 16px 16px', padding: 12, border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, lineHeight: 1.5 }}>
           <strong>Image privacy notice:</strong> the image may contain identifiable faces, number plates, and EXIF data such as capture time or location. This development route sends it to the configured local backend for assessment and does not save the upload. The browser keeps the preview and returned results in memory until cleared or reloaded. M0 redaction can miss personal data; inspect outputs before sharing. Do not use this route for live claims until institutional privacy, security, and retention arrangements are approved.
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 10, cursor: 'pointer' }}>
@@ -420,8 +438,8 @@ export default function PipelineTestMode() {
               <div className="metric-label">Total Time</div>
             </div>
             <div className="metric-card">
-              <div className="metric-value">{result.modules_executed?.length || 0}/8</div>
-              <div className="metric-label">Modules Executed</div>
+              <div className="metric-value">{result.modules_executed?.length || 0}/{result.modules_requested?.length ?? 7}</div>
+              <div className="metric-label">Modules Executed (M5 optional)</div>
             </div>
             <div className="metric-card">
               <div className="metric-value" style={{ color: SEVERITY_COLORS[result.severity?.severity_level || 'none'] || 'var(--text-muted)' }}>
@@ -619,6 +637,13 @@ export default function PipelineTestMode() {
                   subtitle={`Method: ${result.depth_estimation.method} · Source: ${result.depth_estimation.depth_source ?? 'n/a'} · Grade: ${result.depth_estimation.measurement_grade ?? 'UNAVAILABLE'}`}
                 >
                   <M5PipelineSection result={result} />
+                </ModuleCard>
+              )}
+              {!result.depth_estimation && result.modules_skipped.includes('M5') && (
+                <ModuleCard icon="🌐" title="M5 — 3D Damage Depth Estimation" subtitle="deferred for this assessment">
+                  <p style={{ margin: 0, fontSize: 12 }}>
+                    M5 was not run. Enable the optional depth estimation setting before starting the assessment to request it.
+                  </p>
                 </ModuleCard>
               )}
 

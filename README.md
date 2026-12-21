@@ -38,7 +38,7 @@ For NVIDIA CUDA 12.4 on Linux or Windows, choose the CUDA build during setup:
 python scripts/bootstrap.py --cuda
 ```
 
-The launchers preserve the selected CPU/CUDA build. CPU inference is the default; M5 depth inference may be very slow on CPU. M5 uses Apple DepthPro from Hugging Face, outside the LFS bundle, and may download it on first use. Its institutional license review is still open.
+The launchers preserve the selected CPU/CUDA build. CPU inference is the default. The normal assessment defers M5 so a CPU-only/offline run does not unexpectedly download or load the large Apple DepthPro model. The frontend has an explicit M5 opt-in; the first opt-in run may download the external model and take several minutes on CPU. Its institutional license review is still open.
 
 **Minimum software:** Python 3.10, 3.11, or 3.12; Node.js 18+, npm, and Git LFS. Python 3.13 is not supported by the currently pinned ML dependencies. If `start.bat` is launched with Python 3.13, it will use Python 3.12 automatically when the Windows Python launcher (`py -3.12`) can find it; otherwise install Python 3.12 and rerun. The five
 required checkpoints total approximately 230 MB. Fresh install, backend tests,
@@ -52,7 +52,7 @@ download are not verified.
 | Module | Current implementation | Human-review boundary |
 |---|---|---|
 | M0 — Image quality and privacy | Image quality warnings, face/plate detection and redaction | Privacy performance has not been independently revalidated for this release |
-| M1 — Fraud screening | ELA/EXIF heuristics; optional EfficientNet weights are not shipped or enabled | Screening signal only, not a calibrated fraud probability |
+| M1 — Fraud screening | ELA/EXIF heuristics; no trained EfficientNet checkpoint is present in Git, LFS, or the local repository history examined for this handover | Screening signal only, not a calibrated fraud probability; M1 health reports `heuristic_only` until a compatible checkpoint is supplied |
 | M2 — Vehicle identification | YOLO vehicle classifier | Unknown or low-confidence outputs require review |
 | M3 — Part segmentation | YOLO11l-seg candidate part masks | Segmentation is not confirmed part identity |
 | M4 — Damage segmentation | YOLO11x-seg six-class demo checkpoint: crack, dent, glass shatter, lamp broken, scratch, tire flat | Candidate regions require surveyor confirmation; benchmark results are not claim-level accuracy |
@@ -62,7 +62,9 @@ download are not verified.
 
 M0 face/plate redaction is not independently validated and must not be treated as a privacy guarantee or compliance control. The development upload flow explains this limitation and requires an authorization acknowledgement. Claim-photo uploads store originals; institutional retention, privacy notice, access, and deletion policies must be approved before live use. See the [DPDP privacy readiness and data-flow audit](docs/system_audit/DPDP_READINESS_2026-12-20.md).
 
-The backend is FastAPI; the frontend is React, TypeScript, and Vite. The full pipeline endpoint is available at `/api/pipeline/run` in development mode. API documentation is served at `http://127.0.0.1:8000/api/docs` while the backend is running.
+The backend is FastAPI; the frontend is React, TypeScript, and Vite. The default pipeline runs M0–M4 and M6–M7. M5 can be requested explicitly with the frontend option or by passing `?modules=M0,M1,M2,M3,M4,M5,M6,M7` to `/api/pipeline/run` in development mode. API documentation is served at `http://127.0.0.1:8000/api/docs` while the backend is running.
+
+The M1 missing-model warning is not a path bug: the EfficientNet-B4 trained checkpoint is not part of the delivered artifacts. The detector now reports its exact expected path and that the heuristic fallback is active. If the original checkpoint is recovered and verified, set `FRAUD_DETECTOR_MODEL_PATH` in `backend/.env` to its path; the checkpoint must match the repository's EfficientNet-B4 two-class state-dict/JIT format. Until that artifact is supplied, the repository cannot run trained M1 inference and must not describe heuristic results as model predictions.
 
 ## Models
 

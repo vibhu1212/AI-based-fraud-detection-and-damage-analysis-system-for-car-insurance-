@@ -32,3 +32,15 @@ def test_m1_rejects_empty_image():
     detector = FraudDetector()
     with pytest.raises(ValueError, match="Image is empty"):
         detector.analyze(np.empty((0, 0, 3), dtype=np.uint8), image_bytes=None)
+
+
+def test_m1_missing_checkpoint_is_reported_as_heuristic_fallback(monkeypatch, tmp_path):
+    missing = tmp_path / "efficientnet_b4_fraud.pt"
+    monkeypatch.setenv("FRAUD_DETECTOR_MODEL_PATH", str(missing))
+    detector = FraudDetector()
+
+    status = detector.get_runtime_status()
+    assert detector.model is None
+    assert status["runtime_mode"] == "heuristic_only"
+    assert status["fallback_active"] is True
+    assert status["expected_model_path"] == str(missing)

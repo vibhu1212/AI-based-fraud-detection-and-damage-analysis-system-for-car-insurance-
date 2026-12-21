@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     M2_MODEL_PATH: Optional[str] = "./models/yolo11n_vehicle.pt"
     M3_MODEL_PATH: Optional[str] = "./models/yolo11m_parts_seg.pt"
     M4_MODEL_PATH: Optional[str] = "./models/cardd_yolo11x_seg.pt"
+    FRAUD_DETECTOR_MODEL_PATH: Optional[str] = None
 
     # Surveyor Assignment
     SENIOR_SURVEYOR_IDS: str = ""  # Comma-separated list of senior surveyor user IDs

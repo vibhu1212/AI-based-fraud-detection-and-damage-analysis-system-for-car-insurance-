@@ -63,16 +63,24 @@ def test_live_pipeline_services_importable(service_module, attr):
 def test_orchestrator_module_list_unchanged():
     from app.pipeline.orchestrator import PipelineOrchestrator
 
-    assert PipelineOrchestrator.DEFAULT_MODULES == ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
-    assert PipelineOrchestrator.FAST_TRACK_MODULES == ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    expected = ["M0", "M1", "M2", "M3", "M4", "M6", "M7"]
+    assert PipelineOrchestrator.DEFAULT_MODULES == expected
+    assert PipelineOrchestrator.FAST_TRACK_MODULES == expected
 
 
 def test_orchestrator_expands_module_prerequisites_in_pipeline_order():
     from app.pipeline.orchestrator import PipelineOrchestrator
 
-    assert PipelineOrchestrator.expand_module_dependencies(["M6"]) == ["M2", "M3", "M4", "M5", "M6"]
-    assert PipelineOrchestrator.expand_module_dependencies(["m7"]) == ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    assert PipelineOrchestrator.expand_module_dependencies(["M6"]) == ["M2", "M3", "M4", "M6"]
+    assert PipelineOrchestrator.expand_module_dependencies(["m7"]) == ["M0", "M1", "M2", "M3", "M4", "M6", "M7"]
     assert PipelineOrchestrator.expand_module_dependencies(["M1"]) == ["M1"]
+
+
+def test_m5_is_explicitly_opt_in_for_pipeline_dependencies():
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
+    assert "M5" not in PipelineOrchestrator.expand_module_dependencies(["M7"])
+    assert "M5" in PipelineOrchestrator.expand_module_dependencies(["M5"])
 
 
 def test_m0_does_not_treat_scene_coverage_proxy_as_vehicle_detection():

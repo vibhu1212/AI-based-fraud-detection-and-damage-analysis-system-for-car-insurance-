@@ -106,7 +106,7 @@ async def run_pipeline(
     files: List[UploadFile] = File(...),
     modules: Optional[str] = Query(
         None,
-        description="Comma-separated list of module IDs to run (e.g., 'M0,M2,M3,M4,M6,M7'). Default: all."
+        description="Comma-separated module IDs. Default runs M0-M4 and M6-M7; M5 is opt-in because its external depth model is large and can be slow on CPU."
     ),
     m3_model: Optional[str] = Query(
         None,
@@ -124,7 +124,8 @@ async def run_pipeline(
     - Cost estimation
     - Survey report
 
-    Module M5 (3D Depth) is deferred by default unless specified.
+    M5 (3D Depth) is deferred by default. Include M5 in ``modules`` to run
+    it explicitly; its external model may require a large first download.
     """
     from app.pipeline.orchestrator import PipelineOrchestrator
 
@@ -272,6 +273,8 @@ async def pipeline_health():
                 "model_loaded": runtime.get("model_loaded", False),
                 "model_enabled": runtime.get("model_enabled", False),
                 "runtime_mode": runtime.get("runtime_mode", "heuristic_only"),
+                "fallback_active": runtime.get("fallback_active", not runtime.get("model_loaded", False)),
+                "expected_model_path": runtime.get("expected_model_path"),
                 "assessment_semantics": "review indicators; not a calibrated fraud probability",
                 "promotion_status": runtime.get("promotion_status"),
                 "generalization_risk": runtime.get("generalization_risk"),

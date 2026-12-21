@@ -38,13 +38,16 @@ class PipelineOrchestrator:
         "M3": ["M2"],
         "M4": ["M2", "M3"],
         "M5": ["M2", "M3", "M4"],
-        "M6": ["M2", "M3", "M4", "M5"],
-        "M7": ["M0", "M1", "M2", "M3", "M4", "M5", "M6"],
+        # Cost and report stages can operate without the optional, expensive
+        # depth model. M5 runs only when the caller explicitly requests it.
+        "M6": ["M2", "M3", "M4"],
+        "M7": ["M0", "M1", "M2", "M3", "M4", "M6"],
     }
 
-    # The fast track still includes M5 because M6 uses M5's review candidates.
-    DEFAULT_MODULES = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
-    FAST_TRACK_MODULES = ["M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+    # M5 downloads/loads a large external depth model and is opt-in so the
+    # standard claim draft stays usable on CPU-only machines and offline.
+    DEFAULT_MODULES = ["M0", "M1", "M2", "M3", "M4", "M6", "M7"]
+    FAST_TRACK_MODULES = DEFAULT_MODULES
 
     @classmethod
     def expand_module_dependencies(cls, requested: List[str]) -> List[str]:

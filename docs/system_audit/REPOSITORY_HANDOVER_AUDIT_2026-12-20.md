@@ -54,6 +54,21 @@ This report began against checkout `be2ba96729bc5cc4425244865c74ea84b69149ad` (`
 
 Sizes are filesystem observations only. Hashes, architecture versions, exact class maps, training data provenance, and rights must be independently recorded before any model is labelled distributable.
 
+## Runtime recheck — 2026-12-22
+
+The inventory above is a historical observation from the 2026-12-20 audit and
+must not be read as the current deliverable manifest. The current tracked/LFS
+model bundle contains five required checkpoints and an M4 compatibility alias;
+`efficientnet_b4_fraud.pt` is absent from the current filesystem, model
+registry, Git tree/history, and LFS inventory. M1 currently uses ELA/EXIF
+review indicators and reports that fallback through its health status. The
+historical 211,649,125-byte observation needs reconciliation with the owner’s
+original system before M1 trained inference can be restored.
+
+The current standard assessment also defers M5 by default. M5 remains
+available as an explicit opt-in because it can download/load the external
+Apple DepthPro model and exceed the normal CPU request budget on a cold cache.
+
 ## Follow-up implementation
 
 - Added root `model_registry.json` with observed file sizes and computed SHA-256 values for 12 current model files. Each entry records unresolved provenance/license state and has no download URL until institutional access and redistribution rights are confirmed.

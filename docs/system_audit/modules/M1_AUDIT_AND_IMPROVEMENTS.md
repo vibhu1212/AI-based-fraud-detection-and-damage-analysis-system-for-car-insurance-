@@ -1,6 +1,6 @@
 # M1 Audit and Improvements
 
-Updated: 2026-12-20  
+Updated: 2026-12-22
 Status: **Partial; no calibrated fraud assessment can currently be supported**
 
 ## Active implementation and flow
@@ -27,3 +27,24 @@ No independently labeled genuine/manipulated image set was identified. Precision
 ## Remaining work
 
 M1 is **not complete**. Build a frozen, representative labeled set covering genuine, edited, recompressed, screenshot, and metadata-stripped images; establish performance and calibration; review model provenance and redistribution; and keep all results advisory until those gates pass.
+
+## 2026-12-22 handover recheck
+
+The Windows startup log reported that the promoted EfficientNet-B4 file was
+not found. This was checked against the current filesystem, Git history, LFS
+inventory, and active service wiring. The active service is correctly
+cross-linked through `backend/app/services/fraud_detector.py` to
+`modules/m1_fraud/service.py`, but no EfficientNet checkpoint is present in
+the deliverable. `model_registry.json` does not register one, and the only
+M1 implementation currently available is the ELA/EXIF heuristic fallback.
+An older repository inventory in `REPOSITORY_HANDOVER_AUDIT_2026-12-20.md`
+recorded a 211,649,125-byte checkpoint during an earlier filesystem snapshot;
+that file is absent now and was not found in Git/LFS history. Do not treat
+that historical observation as proof that the checkpoint is distributable.
+
+The active loader now accepts `FRAUD_DETECTOR_MODEL_PATH`, and M1 health
+reports `heuristic_only`, the expected path, and `fallback_active: true` when
+the checkpoint is absent. The setting does not create or download weights.
+Recovering the exact trained file, verifying its architecture/sidecar and
+checksum, and deciding whether it belongs in LFS remain blocked on locating
+the original artifact. Until then, model-based M1 inference is unavailable.

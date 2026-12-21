@@ -93,7 +93,8 @@ class FraudDetector:
         return {
             "source_path": str(candidate),
             "source_name": candidate.name,
-            "promoted_model": "backend/models/" in str(candidate),
+            # Path separators differ on Windows; classify from path components.
+            "promoted_model": len(candidate.parts) >= 2 and candidate.parts[-2].casefold() == "models",
             "model_name": sidecar.get("model_name", "efficientnet_b4"),
             "deployment_mode": sidecar.get("deployment_mode", "model_assist"),
             "promotion_status": sidecar.get("promotion_status", "experimental"),
@@ -116,7 +117,16 @@ class FraudDetector:
         backend_dir = repo_root / "backend"
         runs_dir = backend_dir / "runs"
         models_dir = backend_dir / "models"
-        candidates = [models_dir / "efficientnet_b4_fraud.pt"]
+        configured_path = os.getenv("FRAUD_DETECTOR_MODEL_PATH")
+        if not configured_path:
+            try:
+                from app.config import settings
+                configured_path = settings.FRAUD_DETECTOR_MODEL_PATH
+            except Exception:
+                configured_path = None
+        candidates = [
+            Path(configured_path).expanduser() if configured_path else models_dir / "efficientnet_b4_fraud.pt"
+        ]
 
         allow_run_checkpoints = os.getenv("FRAUD_DETECTOR_ALLOW_RUN_CHECKPOINTS", "0") == "1"
         if allow_run_checkpoints:
@@ -184,13 +194,21 @@ class FraudDetector:
                 FraudDetector._cached_model_error = str(exc)
                 logger.warning("Could not load fraud model at %s: %s", candidate, exc)
 
+        expected_path = candidates[0]
         logger.warning(
-            "No promoted EfficientNet-B4 fraud model found. Using ELA/EXIF heuristic fallback. "
-            "Set FRAUD_DETECTOR_ALLOW_RUN_CHECKPOINTS=1 to allow direct loading from backend/runs during experiments."
+            "M1 trained fraud checkpoint is unavailable (checked %s). Using ELA/EXIF review indicators only. "
+            "To enable a verified checkpoint, provide FRAUD_DETECTOR_MODEL_PATH or place "
+            "efficientnet_b4_fraud.pt in backend/models.",
+            expected_path,
         )
         FraudDetector._cached_model = None
         FraudDetector._cached_model_available = False
         FraudDetector._cached_model_metadata = {}
+        FraudDetector._cached_model_metadata = {
+            "expected_model_path": str(expected_path),
+            "model_available": False,
+            "fallback_active": True,
+        }
         FraudDetector._cached_model_error = None
         FraudDetector._inference_transform = None
         FraudDetector._model_checked = True
