@@ -22,11 +22,15 @@ checksums, and starts the backend and frontend:
 ./start.sh
 ```
 
-On Windows, double-click `start.bat` or run it from Command Prompt. The
-bootstrap verifies the five required model files, creates an isolated backend
-environment, installs CPU PyTorch by default, installs backend/frontend
-dependencies, creates `backend/.env` from the example if needed, and runs
-diagnostics. Internet access is needed for package installation.
+On Windows, double-click `start.bat` or run it from Command Prompt. Each launch
+first fast-forwards the current branch from its configured Git upstream and
+pulls the current Git LFS objects, then verifies the five required model files,
+creates an isolated backend environment, installs CPU PyTorch by default,
+installs backend/frontend dependencies, creates `backend/.env` from the example
+if needed, and runs diagnostics. Internet access is needed for Git/LFS sync and
+package installation. Sync stops safely when tracked local edits exist or the
+local branch has diverged. Set `INSURAI_SKIP_SYNC=1` to launch the current local
+revision without contacting Git; required model files must already be present.
 
 For NVIDIA CUDA 12.4 on Linux or Windows, choose the CUDA build during setup:
 

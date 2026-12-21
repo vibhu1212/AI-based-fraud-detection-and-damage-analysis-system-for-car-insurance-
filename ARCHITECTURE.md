@@ -32,6 +32,11 @@ exists for configured background claim tasks; it is not required for local
 image assessment. The development frontend runs under Vite and proxies/requests
 the local API. See [README quick start](README.md).
 
+Both platform launchers fast-forward from the configured Git upstream and
+pull Git LFS objects before setup. They refuse to overwrite tracked local
+changes or reconcile diverged branches; `INSURAI_SKIP_SYNC=1` runs the current
+checkout when offline.
+
 ## M0–M7 data flow and boundaries
 
 | Stage | Runtime responsibility | Output boundary |

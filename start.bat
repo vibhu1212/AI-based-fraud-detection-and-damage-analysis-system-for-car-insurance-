@@ -21,6 +21,8 @@ if errorlevel 1 (
 )
 
 cd /d "%PROJECT_DIR%"
+%BOOTSTRAP_PYTHON% scripts\sync_repository.py
+if errorlevel 1 exit /b 1
 %BOOTSTRAP_PYTHON% scripts\bootstrap.py
 if errorlevel 1 exit /b 1
 %BOOTSTRAP_PYTHON% scripts\bootstrap.py --ports-only
