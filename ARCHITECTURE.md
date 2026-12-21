@@ -16,7 +16,7 @@ This hybrid pipeline combines the **strongest elements** from five distinct arch
 | **Dynamic routing & self-correction** | Pipeline 2 (LangGraph Agents) | Supervisor-based triage, retry loops, fraud escalation paths |
 | **Knowledge-grounded decisions** | Pipeline 3 (RAG-Augmented) | Policy terms, parts catalogs, historical fraud patterns |
 | **Fast/Deep dual-track processing** | Pipeline 4 (Dual-Stream Triage) | Lightweight fast path for 80% of claims, heavy path for complex cases |
-| **M4 damage segmentation retraining** | Damage assessment pipeline | YOLO11l-seg, 7 classes; cycle-2 checkpoint evaluation and backend wiring |
+| **M4 damage segmentation** | Damage assessment pipeline | YOLO11x-seg, six native classes; interim demo checkpoint connected to API/frontend |
 
 ---
 
@@ -58,8 +58,8 @@ flowchart TD
         PART_SEG[🏷️ Part Segmentation Engine\nSegFormer-B5 Fine-tuned\nDoor · Hood · Bumper · Fender · Windshield\nDataset: CarDD + COCO-Vehicles + Custom]
     end
 
-    subgraph M4 ["M4 — Damage Analysis (YOLO11l-seg)"]
-        DAMAGE_SEG[YOLO11l-seg instance segmentation\n7 damage classes · 640 px input]
+    subgraph M4 ["M4 — Damage Analysis (YOLO11s-seg)"]
+        DAMAGE_SEG[YOLO11s-seg instance segmentation\n6 damage classes · 736 px input]
         DAMAGE_POST[Class-name mapping · mask/box extraction\npart attribution · severity mapping]
         DAMAGE_SEG --> DAMAGE_POST
         DAMAGE_POST --> DMG_OUT[Damage detections · polygons · severity]
@@ -196,19 +196,19 @@ flowchart TD
 | **Build Type** | Fine-tuned Benchmark |
 | **Track** | Deep only (Fast Track skips this) |
 
-### M4 — Damage Analysis (YOLO11l-seg)
+### M4 — Damage Analysis (YOLO11x-seg interim demo)
 
 | Attribute | Detail |
 |-----------|--------|
 | **Purpose** | Detect and classify vehicle damage and provide localization for downstream assessment |
 | **Input** | Vehicle image; optional M3 part detections/masks in the pipeline |
 | **Output** | M4 service response containing damage classes, confidence, boxes/masks, severity and part attribution fields |
-| **Model** | Ultralytics YOLO11l-seg, 7 damage classes; current checkpoint `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt` |
-| **Training** | Cycle 2: 150 epochs, best epoch 142, seed 42, initialized from cycle-1 E3; 2,810 balanced training files, 244 validation and 306 frozen test images |
-| **Evaluation** | Test box mAP@50 0.2054, box mAP@50–95 0.1342, precision 0.339, recall 0.270; mask mAP@50 0.1331 |
-| **Integration** | `modules/m4_damage/service.py` selects the cycle-2 checkpoint and hot-reloads by file modification time; consumed by M4 API endpoints and the pipeline |
-| **Limitations** | Ground-truth masks are rectangles derived from boxes; mask metrics do not measure polygon quality. Absolute test performance is modest and `dent` AP@50 regressed vs E3. |
-| **Damage Classes** | broken-part, dent, light-damage, major-damage, paint-damage, scratch, windscreen-damage |
+| **Model** | Ultralytics YOLO11x-seg; active alias `backend/models/m4_interim_demo_yolo11x_seg.pt` |
+| **Training / class set** | Interim demo checkpoint with native classes crack, dent, glass shatter, lamp broken, scratch, tire flat; input size 640 px. OC-017 remains a separate owned-data candidate with a different taxonomy. |
+| **Evaluation** | Native 810-image validation: box P/R/AP50/AP50–95 0.8246/0.6986/0.7494/0.6033; mask P/R/AP50/AP50–95 0.8011/0.7107/0.7390/0.5694. This is not owned-data performance. Serving uses base confidence 0.15, dent floor 0.02, and NMS IoU 0.45; serving P/R have not been measured on a fixed evaluation set. |
+| **Integration** | `modules/m4_damage/service.py` prioritizes the interim alias and returns the native class name plus defined downstream aliases. OC-017 is kept separate as an owned-data candidate. |
+| **Limitations** | Native benchmark scores do not establish generalization or production readiness. The service’s severity mapping and downstream valuation remain subject to calibration and human review. |
+| **Damage Classes** | crack, dent, glass shatter, lamp broken, scratch, tire flat |
 | **Severity Levels** | negligible, minor, moderate, severe |
 
 ### M5 — 3D Depth Estimation (Optional)
@@ -257,7 +257,7 @@ In the active backend application, these are symlinked into the backend services
 * `backend/app/services/fraud_detector.py` -> `modules/m1_fraud_detection/backend/fraud_detector.py`
 * `backend/app/services/vehicle_classifier.py` -> `modules/m2_vehicle_identification/backend/vehicle_classifier.py`
 * `backend/app/services/part_segmenter.py` -> `modules/m3_part_segmentation/backend/part_segmenter.py`
-* `backend/app/services/damage_analyzer_enhanced.py` -> `modules/m4_damage/service.py` (verified 2026-11-10; its `_RETRAIN_BEST_PATH` serves the cycle-2 winner `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt`)
+* `backend/app/services/damage_analyzer_enhanced.py` -> `modules/m4_damage/service.py` (interim M4 demo alias: `backend/models/m4_interim_demo_yolo11x_seg.pt`; OC-017 remains a separate owned-data candidate)
 * `backend/app/services/depth_estimator.py` -> `modules/m5_depth_estimation/backend/depth_estimator.py`
 * `backend/app/services/cost_estimator_v3.py` -> `modules/m6_icve_pricing/backend/cost_estimator_v3.py`
 * `backend/app/services/report_generator_enhanced.py` -> `modules/m7_report_generator/backend/report_generator_enhanced.py`
@@ -275,7 +275,7 @@ Routes claims into **Fast Track** or **Full Track** based on complexity:
 | Track | Latency | Modules Used | Coverage |
 |-------|---------|-------------|----------|
 | **Fast** | < 5 sec | M0 → M2 (Nano) → M4 (lightweight) → M6 (simplified) → M7 (template) | ~80% claims |
-| **Full** | 30-120 sec | M0 → M1 → M2 → M3 → M4 (YOLO11l-seg) → M5 (optional) → M6 (full query) → M7 (VLM) | ~20% claims |
+| **Full** | 30-120 sec | M0 → M1 → M2 → M3 → M4 (YOLO11s-seg) → M5 (optional) → M6 (full query) → M7 (VLM) | ~20% claims |
 
 **Arbitration**: When both tracks run, outputs are compared. If estimates differ by >15%, the Deep output is used.
 
@@ -306,7 +306,7 @@ The core research framework:
 | YOLO11m_plates | YOLO family | Fine-tuned | License plate detection (M0) |
 | YOLOv8n | YOLO family | Fine-tuned Benchmark | Vehicle detection (M2) |
 | SegFormer-B5 | Transformer segmentation | Fine-tuned Benchmark | Part segmentation (M3) |
-| YOLO11l-seg | Instance segmentation | Fine-tuned + cycle-2 retrain | Damage detection — current M4 checkpoint |
+| YOLO11x-seg | Instance segmentation | Interim M4 demo checkpoint | Damage detection — active M4 demo checkpoint |
 | Custom EfficientNet-B4 | EfficientNet | From Scratch | Fraud/forensics (M1) |
 | Custom Depth UNet | UNet variant | From Scratch | Monocular depth estimation (M5) |
 | Instant-NGP + 3DGS | Neural radiance fields | Existing | 3D reconstruction (M5 - fallback) |

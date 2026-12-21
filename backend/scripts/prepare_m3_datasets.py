@@ -20,8 +20,13 @@ BACKEND = ROOT / "backend"
 RAW_DIR = BACKEND / "datasets" / "raw" / "m3"
 PREPARED_DIR = BACKEND / "datasets" / "prepared"
 
-SURVEYOR_ZIP = Path("/home/kartikay/Desktop/car detection/surveyor.zip")
-GOOGLE_ZIP = Path("/home/kartikay/Desktop/car detection/google_vid extraction.yolov11.zip")
+# Dataset archives are external research inputs. Prefer repository-root files
+# for the historical layout, while allowing maintainers to place them anywhere.
+SURVEYOR_ZIP = Path(os.environ.get("M3_SURVEYOR_ZIP", str(ROOT / "surveyor.zip"))).expanduser()
+GOOGLE_ZIP = Path(os.environ.get(
+    "M3_GOOGLE_ZIP",
+    str(ROOT / "google_vid extraction.yolov11.zip"),
+)).expanduser()
 
 UNIFIED_CLASSES = [
     'AC Condenser', 'Alloy Wheel', 'B-Pillar - Between doors', 'CV Axle Joint',

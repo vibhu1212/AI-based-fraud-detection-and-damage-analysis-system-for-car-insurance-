@@ -32,13 +32,15 @@ This document outlines the feature specifications for the **AI Automated Insuran
 - **REST Endpoint:** `POST /api/modules/M3/process` (returns `parts_detected`, `confidence`, `masks_b64`).
 
 ### 2.5 M4: Damage Analysis Engine
-**Status: ✅ Training and evaluation complete; cycle-2 checkpoint is wired into the backend. Production readiness is not established.**
-- **Model:** Ultralytics YOLO11l-seg, fine-tuned for 7 damage classes. Current checkpoint: `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt` (150 epochs; best epoch 142; initialized from the cycle-1 E3 checkpoint).
-- **Damage classes:** `broken-part`, `dent`, `light-damage`, `major-damage`, `paint-damage`, `scratch`, and `windscreen-damage`.
+**Status: An interim six-class demo checkpoint is connected to the M4 API. General-use readiness is not established.**
+- **Model:** Ultralytics YOLO11x-seg at 640 pixels. Active alias: `backend/models/m4_interim_demo_yolo11x_seg.pt`. OC-017 remains a separate owned-data candidate.
+- **Damage classes:** `crack`, `dent`, `glass shatter`, `lamp broken`, `scratch`, and `tire flat`. The service preserves these native class names and provides downstream category aliases where defined.
 - **Inputs:** vehicle image; optionally consumes M3 part detections/masks in the pipeline for part attribution/clipping.
 - **Outputs:** `damages`, `severity`, `total_damages`, `model_used`, `inference_time_ms`, `damage_class_counts`, and `confidence_threshold`; each damage record includes its class, confidence, box/polygon localization, severity, part assignment, and area fields where available.
-- **Evaluation:** frozen 306-image test set; box precision 0.339, recall 0.270, mAP@50 0.2054, mAP@50–95 0.1342; mask mAP@50 0.1331 and mAP@50–95 0.0691. Against cycle-1 E3, box mAP@50 improved 41%; `dent` AP@50 regressed from 0.0268 to 0.0133.
-- **Data limitation:** mask labels are rectangles derived from bounding boxes, so mask metrics do not establish polygon-boundary quality. Absolute performance is modest; see the **M4 Model Statistics** sheet in `AI_Insurance_Weekly_Schedule.xlsx` and the run evaluation artifacts under `backend/runs/damage_seg/`.
+- **Active checkpoint benchmark:** On its native 810-image validation split (1,744 annotations), box precision/recall/AP50/AP50–95 are 82.46%/69.86%/74.94%/60.33%; mask precision/recall/AP50/AP50–95 are 80.11%/71.07%/73.90%/56.94%. These are benchmark metrics, not owned-data performance and not measurements at live API settings (base confidence 0.15, dent floor 0.02, NMS IoU 0.45).
+- **Owned-data candidate:** OC-017 on its frozen 940-image validation set measured box P/R/AP50/AP50–95 of 31.73%/27.93%/21.51%/11.26%, and native-mask AP50/AP50–95 of 12.74%/4.47% on 646 polygon-labeled images. This is a different class taxonomy and evaluation distribution; it is not the active checkpoint’s result.
+- **Historical comparison:** The prior 7-class C2 model scored box/mask mAP@50 0.2054/0.1331 on a separate frozen 306-image test. That result is not directly comparable to the OC-017 validation metrics because model classes and split differ. The separate C2 source holdout was 0.0388/0.0343.
+- **Data limitation:** Native-benchmark performance does not establish generalization to the corrected owned dataset or production readiness. The active app operating point needs a separate fixed-set evaluation before its precision and recall can be stated. See `M4/reports/stage4/M4_ACTIVE_MODEL_REPORT.md` for protocol and limitations.
 - **REST Endpoint:** `POST /api/modules/M4/process` (response contract is implemented in the M4 service/API; see `modules/m4_damage/service.py`).
 
 ### 2.6 M5: 3D Depth Estimation & Internal Deformation Module

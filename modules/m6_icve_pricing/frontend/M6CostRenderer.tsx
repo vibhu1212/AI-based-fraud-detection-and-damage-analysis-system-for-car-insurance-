@@ -7,6 +7,21 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 const pct = (n: number) => `${n.toFixed(1)}%`
 
 export default function M6CostRenderer({ out }: M6CostRendererProps) {
+  if (out.claim_settlement_ready !== true) {
+    return (
+      <div className="m6-renderer" role="status" style={{ padding: 20 }}>
+        <h3 style={{ marginTop: 0 }}>No verified claim valuation available</h3>
+        <p>
+          The current image-only estimate path is disabled because it cannot verify the exact vehicle,
+          repair scope, current workshop prices, or policy deductions. No settlement amount was produced.
+        </p>
+        <p style={{ marginBottom: 0, color: 'var(--text-muted)' }}>
+          {String(out.reason ?? 'Use a surveyor-confirmed, source-linked repair quote and review the applicable policy.')}
+        </p>
+      </div>
+    )
+  }
+
   const summary   = (out.summary ?? {}) as Record<string, unknown>
   const lineItems = (out.line_items ?? []) as Array<Record<string, unknown>>
   const vehicle   = (out.vehicle ?? {}) as Record<string, unknown>

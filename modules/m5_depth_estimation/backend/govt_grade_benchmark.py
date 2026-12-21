@@ -16,7 +16,7 @@ For each model, computes:
   - Side-by-side comparison grids
 
 Usage:
-    cd /home/kartikay/Desktop/car\ detection
+    cd <repository-root>
     python modules/m5_depth_estimation/backend/govt_grade_benchmark.py
 """
 

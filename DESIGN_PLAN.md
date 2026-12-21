@@ -20,7 +20,7 @@ ai-insurance-survey-agent/
 │   ├── m1_fraud_detection/
 │   ├── m2_vehicle_identification/
 │   ├── m3_part_segmentation/
-│   ├── m4_damage/                  # active YOLO11l-seg damage service
+│   ├── m4_damage/                  # active YOLO11s-seg damage service
 │   ├── m5_depth_estimation/
 │   ├── m6_icve_pricing/
 │   └── m7_report_generator/
@@ -197,9 +197,9 @@ class BaseModule(ABC):
 }
 ```
 
-#### M4 implementation status (2026-11-10)
+#### M4 historical C2 implementation status (2026-11-10)
 
-The active M4 implementation is `modules/m4_damage/service.py`, using the
+At that time, the M4 implementation was `modules/m4_damage/service.py`, using the
 Ultralytics YOLO11l-seg cycle-2 checkpoint at
 `backend/runs/damage_seg/m4_yolo11l_seg_c2/weights/best.pt`. It accepts vehicle
 images and emits the existing damage detection response consumed by the M4 API,
@@ -208,10 +208,27 @@ part attribution/clipping. The checkpoint was trained for 150 epochs (best epoch
 142, seed 42) and evaluated on the frozen test set: box mAP@50 0.2054, precision
 0.339, recall 0.270, and mask mAP@50 0.1331. Its masks are rectangles derived from
 bbox labels, which limits mask-boundary interpretation. This records implemented
-behavior; it does not claim production deployment. Detailed comparisons and
+behavior; it does not claim production deployment. On an additional, separate
+103-image Roboflow-source holdout, C2 scored 0.0388 box / 0.0343 mask mAP@50,
+indicating severe domain shift; do not conflate it with the primary frozen test.
+That checkpoint was not ready for general use. Detailed comparisons and
 training progression are in the **M4 Model Statistics** sheet of
 `AI_Insurance_Weekly_Schedule.xlsx` and the run artifacts under
-`backend/runs/damage_seg/`.
+`backend/runs/damage_seg/`; the expanded historical trace is in
+`TIH_Submission_QA_Report.md`.
+
+#### M4 current application model (2026-12-10)
+
+The M4 API prioritizes the interim demo alias
+`backend/models/m4_interim_demo_yolo11x_seg.pt`, a YOLO11x-seg model at 640 px
+with native classes crack, dent, glass shatter, lamp broken, scratch, and tire
+flat. On its native 810-image validation split (1,744 annotations), box
+P/R/AP50/AP50–95 were 82.46%/69.86%/74.94%/60.33%, and mask
+P/R/AP50/AP50–95 were 80.11%/71.07%/73.90%/56.94%. These benchmark results do
+not measure owned-data generalization or the live API operating point (base
+confidence 0.15, dent floor 0.02, IoU 0.45); do not present them as such. OC-017 remains a separate
+owned-data candidate with 21.51% box AP50 and 12.74% native-mask AP50 on its
+distinct validation protocol. See `M4/reports/stage4/M4_ACTIVE_MODEL_REPORT.md`.
 
 ### M6 → M7 (Pricing → Report)
 ```json

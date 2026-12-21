@@ -209,8 +209,11 @@ class DepthEstimator:
                     if len(bbox) < 4:
                         continue
 
-                    # Create simple mask from bbox (TODO: use actual segmentation mask if available)
-                    mask = self._create_bbox_mask(image.shape[:2], bbox)
+                    polygon = dmg.get("polygon")
+                    if polygon and len(polygon) > 0:
+                        mask = self._create_polygon_mask(image.shape[:2], polygon)
+                    else:
+                        mask = self._create_bbox_mask(image.shape[:2], bbox)
 
                     # Calculate metrics
                     metrics = self._volume_calc.calculate_damage_metrics(
@@ -282,6 +285,19 @@ class DepthEstimator:
         
         mask[y1:y2, x1:x2] = 1
         
+        return mask
+
+    def _create_polygon_mask(self, shape: tuple, polygon: list) -> np.ndarray:
+        """Create binary mask from polygon points."""
+        h, w = shape
+        mask = np.zeros((h, w), dtype=np.uint8)
+        try:
+            pts = np.array(polygon, dtype=np.int32)
+            if pts.ndim == 3:
+                pts = pts.reshape(-1, 2)
+            cv2.fillPoly(mask, [pts], (1,))
+        except Exception:
+            pass
         return mask
 
     def _save_depth_vis(self, depth_vis: np.ndarray, session_id: str) -> str:

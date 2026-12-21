@@ -4,7 +4,7 @@ No volume engine fallbacks. Directly reads actual model output arrays.
 Designed for: Internal damage risk estimation from monocular depth maps.
 
 Usage:
-    cd /home/kartikay/Desktop/car\ detection
+    cd <repository-root>
     python modules/m5_depth_estimation/backend/honest_reassessment.py
 """
 

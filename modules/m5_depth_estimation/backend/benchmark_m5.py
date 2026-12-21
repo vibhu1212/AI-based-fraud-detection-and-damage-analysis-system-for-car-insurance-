@@ -27,12 +27,11 @@ import torch
 from pathlib import Path
 from typing import Dict, List, Tuple, Any, Optional
 
-# Add backend directory to sys.path before app imports for IDE linter resolution
-backend_dir = Path(__file__).resolve().parents[3] / "backend"
-if not backend_dir.exists():
-    backend_dir = Path(__file__).resolve().parents[2] / "backend"
-if not backend_dir.exists():
-    backend_dir = Path("/home/kartikay/Desktop/car detection/backend")
+# Add the repository's backend directory to sys.path before app imports.
+repo_root = Path(__file__).resolve().parents[3]
+backend_dir = repo_root / "backend"
+if not backend_dir.is_dir():
+    raise RuntimeError(f"Cannot locate repository backend directory: {backend_dir}")
 
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
@@ -43,8 +42,8 @@ try:
     from app.services.metric_depth_estimator import VehicleScaleEstimator  # type: ignore
     from app.services.metric_volume_engine import MetricVolumeCalculator  # type: ignore
 except ImportError:
-    # Fallback when running from deeper nested path
-    sys.path.insert(0, str(Path("/home/kartikay/Desktop/car detection/backend")))
+    # Preserve the clear repository-relative path on import fallback as well.
+    sys.path.insert(0, str(backend_dir))
     from app.services.part_segmenter import PartSegmenter  # type: ignore
     from app.services.damage_analyzer_enhanced import DamageAnalyzerEnhanced  # type: ignore
     from app.services.metric_depth_estimator import VehicleScaleEstimator  # type: ignore
