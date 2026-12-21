@@ -14,7 +14,7 @@ if errorlevel 1 (
     where py >nul 2>nul
     if errorlevel 1 (
         echo Python 3.10, 3.11, or 3.12 is required. Python 3.13 is not currently supported.
-        echo Install Python 3.12 and enable the Python launcher (py), then rerun start.bat.
+        echo Install Python 3.12 and enable the Python launcher, then rerun start.bat.
         exit /b 1
     )
     set "BOOTSTRAP_PYTHON=py -3.12"
