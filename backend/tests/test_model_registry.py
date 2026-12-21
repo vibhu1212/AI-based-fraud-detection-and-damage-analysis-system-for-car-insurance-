@@ -21,6 +21,7 @@ def test_required_models_have_safe_paths_and_integrity_metadata():
     assert all(model["required"] for model in registry_models), "setup must not advertise unavailable optional checkpoints"
     required = [model for model in registry_models if model["required"]]
     assert {model["filename"] for model in required} == {
+        "ngiml_casia2_effnet.pt",
         "yolo11n_face.pt",
         "yolo11m_plates.pt",
         "yolo26n_finetuned.pt",

@@ -1,6 +1,6 @@
 # Model Registry and Distribution Status
 
-The current registry is [`../../model_registry.json`](../../model_registry.json). It records 12 model files found in the working tree, their byte sizes and SHA-256 digests, and available checkpoint metadata. On 2026-12-20, the repository owner explicitly authorized distribution of the five required project weights. The registry records that authorization. Upstream framework and training-data terms remain separately noted where applicable.
+The current registry is [`../../model_registry.json`](../../model_registry.json). It records model files, byte sizes, SHA-256 digests, and available checkpoint metadata. The five owner-trained required YOLO weights are recorded as authorized by the repository owner on 2026-12-20. M1 also includes the third-party NGIML CASIA2-EffNet localization checkpoint with its upstream attribution and Apache-2.0 license declaration. Upstream framework and training-data terms remain separately noted where applicable.
 
 ## Verify installed files
 
@@ -32,7 +32,7 @@ The installer verifies each required file before atomically placing it in `backe
 
 ## Git LFS distribution status
 
-Git LFS 3.8.1 is configured. The five required local checkpoints (approximately 230 MB) were committed as LFS pointers and uploaded successfully in commit `fd2f6e3`. A clean shallow clone from GitHub fetched all five real payloads. Running `python scripts/setup_models.py` in that clone verified size and SHA-256 for every required model and created the M4 compatibility alias; a subsequent `--audit-only` returned exit code 0. Optional research checkpoints are intentionally not distributed and may be reported as missing without blocking setup.
+Git LFS 3.8.1 is configured. The five owner-trained YOLO checkpoints were committed as LFS pointers and uploaded in commit `fd2f6e3`. The NGIML M1 checkpoint is an additional required LFS object; its LFS upload and clean-clone fetch must be verified for the commit that adds it. The required bundle is now approximately 324 MiB. Setup verifies size and SHA-256 for every required model and creates the M4 compatibility alias. Optional research checkpoints are intentionally not distributed and may be reported as missing without blocking setup.
 
 For a new machine, install Git LFS and initialize it once, then clone normally:
 
@@ -47,9 +47,9 @@ The user-facing setup command also verifies registry integrity. If LFS smudge is
 python scripts/setup_models.py --offline-bundle /path/to/insurai-models.zip
 ```
 
-GitHub accepted the 230 MB LFS upload and a fresh-clone download completed. Long-term LFS availability and quota depend on the repository owner’s GitHub plan and continuing account access; verify quota before broad institutional distribution. No LFS history rewrite was done.
+GitHub accepted the earlier five-model LFS upload and a fresh-clone download completed. The added M1 object still needs a remote push/fetch check. Long-term LFS availability and quota depend on the repository owner’s GitHub plan and continuing account access; verify quota before broad institutional distribution. No LFS history rewrite was done.
 
-Latest clean-clone verification: a shallow clone of `38cb239` fetched all five LFS payloads (about 219 MiB). In that fresh tree, normal `python3 scripts/setup_models.py` verified model sizes and SHA-256 digests and created the M4 compatibility alias; the following `--audit-only` run passed. This verifies model distribution on this Linux host, not a complete dependency bootstrap on a new OS.
+Prior clean-clone verification (before the NGIML addition): a shallow clone of `38cb239` fetched the five YOLO LFS payloads (about 219 MiB). That result does not verify the added M1 object. A fresh clone of the new model commit is required to close this gate.
 
 On a first install, `python scripts/bootstrap.py` creates the isolated backend environment, installs the CPU PyTorch build by default, installs frontend packages, and runs diagnostics. On Linux or Windows with a supported NVIDIA driver, opt into CUDA with `python scripts/bootstrap.py --cuda`; subsequent launcher calls preserve that selected build. macOS uses standard PyTorch wheels. Apple MPS inference has not yet been verified for this project.
 
@@ -78,7 +78,7 @@ The Ultralytics checkpoint metadata also reports training versions, base checkpo
 ## Model inventory caveats
 
 - M0 face/plate files and M2/M3/M4 files are marked required based on active loader paths; runtime behavior may degrade or return unavailable if they are absent.
-- M1 EfficientNet and alternate M3/M4 checkpoints are registered as optional candidates. Their presence in the tree does not make them production-approved.
+- M1 includes the NGIML CASIA2-EffNet-42 image-manipulation localization checkpoint in Git LFS. It is an advisory research model trained on CASIA v2, not a vehicle-claim validated fraud model. The original owner-trained M1 EfficientNet-B4 artifact remains absent.
 - M5 obtains its depth model through the Hugging Face Transformers cache, outside the local checkpoint ZIP. The model ID and revision are pinned; institutionally approved provisioning and license review remain unresolved.
 - Diagnostics reports local registry readiness separately from the M5 Hugging Face cache. A local registry status of `local_ready` does not mean M5 weights are installed or that a first run can work offline.
 - The M4 `m4_interim_demo_yolo11x_seg.pt` path is a local symlink to `cardd_yolo11x_seg.pt`; setup materializes that runtime name.

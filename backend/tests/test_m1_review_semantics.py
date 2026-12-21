@@ -26,6 +26,10 @@ def test_m1_reports_uncalibrated_review_index_not_fraud_probability():
     assert result["fraud_probability"] is None
     assert result["score_semantics"] == "uncalibrated_review_index"
     assert result["fraud_type"] == "manual_review_indicators"
+    assert result["model_runtime"]["model_name"] == "NGIML CASIA2 EfficientNet"
+    assert result["model_runtime"]["fallback_active"] is False
+    assert result["manipulation_localization"]["response_mean"] >= 0.0
+    assert result["decision_factors"]["model_signal"] is not None
 
 
 def test_m1_rejects_empty_image():
@@ -35,7 +39,7 @@ def test_m1_rejects_empty_image():
 
 
 def test_m1_missing_checkpoint_is_reported_as_heuristic_fallback(monkeypatch, tmp_path):
-    missing = tmp_path / "efficientnet_b4_fraud.pt"
+    missing = tmp_path / "ngiml_casia2_effnet.pt"
     monkeypatch.setenv("FRAUD_DETECTOR_MODEL_PATH", str(missing))
     detector = FraudDetector()
 

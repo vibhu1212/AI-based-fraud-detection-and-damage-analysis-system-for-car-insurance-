@@ -26,24 +26,24 @@ export default function M1FraudRenderer({ out, preview }: M1FraudRendererProps) 
   const generalizationRisk = modelRuntime.generalization_risk as string | undefined
   const sourceRun = modelRuntime.source_run as string | undefined
   const heuristicScore = Number(factors.heuristic_score ?? 0)
-  const modelScore = factors.model_score == null ? null : Number(factors.model_score)
+  const modelSignal = factors.model_signal == null ? null : Number(factors.model_signal)
   const metadataRisk = Number(factors.metadata_risk ?? 0)
 
   return (
     <div className="m1-renderer">
       <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span className="status-badge ready"><span className="status-dot" /> Fraud Analysis Complete</span>
+        <span className="status-badge ready"><span className="status-dot" /> Image Authenticity Review</span>
         <span style={{ fontSize: 11, background: 'rgba(124,58,237,0.12)', color: 'var(--accent-purple-light)', padding: '3px 10px', borderRadius: 12, fontWeight: 600 }}>
           {method}
         </span>
         {modelLoaded && (
           <span style={{ fontSize: 11, background: 'rgba(6,182,212,0.12)', color: 'var(--accent-cyan)', padding: '3px 10px', borderRadius: 12, fontWeight: 600 }}>
-            Model Assist Enabled
+            Manipulation Localization Active
           </span>
         )}
         {!modelLoaded && modelAvailable && (
           <span style={{ fontSize: 11, background: 'rgba(245,158,11,0.12)', color: 'var(--accent-orange)', padding: '3px 10px', borderRadius: 12, fontWeight: 600 }}>
-            Promoted Model Installed, Heuristic Active
+            Model unavailable; ELA/EXIF fallback active
           </span>
         )}
         {!exifValid && (
@@ -96,8 +96,8 @@ export default function M1FraudRenderer({ out, preview }: M1FraudRendererProps) 
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{heuristicScore.toFixed(2)}</div>
           </div>
           <div style={{ padding: '12px 14px', background: 'var(--surface-sunken)', borderRadius: 8 }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Uncalibrated model index</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{modelScore == null ? 'N/A' : modelScore.toFixed(2)}</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>High-response pixel fraction</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{modelSignal == null ? 'N/A' : modelSignal.toFixed(2)}</div>
           </div>
           <div style={{ padding: '12px 14px', background: 'var(--surface-sunken)', borderRadius: 8 }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Uncalibrated metadata index</div>

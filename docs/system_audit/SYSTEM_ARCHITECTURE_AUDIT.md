@@ -16,7 +16,7 @@ Date: 2026-12-08
 | Module | Runtime responsibility observed in code | Important boundary |
 |---|---|---|
 | M0 | IQA-like metrics plus PII masking/redaction; pipeline uses redacted image downstream | Quality gate currently records pass/fail but pipeline continues after failure; quality signals need validation against human labels |
-| M1 | EXIF analysis, ELA features/heuristic score, optional EfficientNet classifier | Must remain screening evidence, not a fraud verdict; model is disabled unless metadata/config enables it |
+| M1 | EXIF analysis, ELA features, NGIML CASIA v2 image-forgery localization map summarized into an uncalibrated review index | Advisory manipulation evidence only; no vehicle-claim validation or fraud probability; ELA/EXIF fallback if model load/inference fails |
 | M2 | YOLO classification into broad vehicle categories | Current service is not the make/model/year identifier described in some older docs; unknown labels currently map to `CAR` |
 | M3 | Part segmentation and optional internal-part inference | Active implementation loaded through a Windows-safe service adapter |
 | M4 | Damage segmentation, severity, part attribution | Active implementation loaded through a Windows-safe service adapter |

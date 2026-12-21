@@ -5,7 +5,7 @@ Status: **Partial; no calibrated fraud assessment can currently be supported**
 
 ## Active implementation and flow
 
-The active backend is `modules/m1_fraud/service.py`, exposed through a Windows-safe backend service adapter. It produces an ELA rendering, derives EXIF presence/software indicators, combines handcrafted ELA/metadata heuristics, and may optionally load a locally promoted EfficientNet checkpoint. The M1 renderer used by ModuleTestPanel remains under modules/m1_fraud_detection/frontend. The parallel backend under modules/m1_fraud_detection/backend is not the active import path.
+The active backend is `modules/m1_fraud/service.py`, exposed through a Windows-safe backend service adapter. It produces an ELA rendering, derives EXIF presence/software indicators, combines handcrafted ELA/metadata heuristics, and loads the NGIML CASIA2-EffNet pixel-level manipulation localizer from the required model bundle. The score is an uncalibrated review index. The M1 renderer used by ModuleTestPanel remains under modules/m1_fraud_detection/frontend. The parallel backend under modules/m1_fraud_detection/backend is not the active import path.
 
 ## Issues and changes
 
@@ -14,7 +14,7 @@ The active backend is `modules/m1_fraud/service.py`, exposed through a Windows-s
 - The renderer previously expressed the index as a percentage and used probability/tampering language. It now labels the value as a review index, uses neutral color, and states that the output is not a fraud probability or finding.
 - EXIF values could include timestamps, GPS, camera identifiers, and maker-note data. The active analyzer now returns presence indicators only, and software-tag anomalies use generic wording. Raw values are not included in the response.
 - Missing EXIF, software tags, and ELA patterns remain weak, context-dependent indicators. Legitimate editing, export, messaging-app processing, and stripped metadata are not proof of fraud.
-- The EfficientNet path is optional; sidecar defaults are experimental and no external held-out confusion matrix or calibration evidence has been established. Checkpoint presence is not evidence of fraud-detection performance.
+- The NGIML model was trained on CASIA v2 and has not been evaluated on vehicle-claim images. Its upstream dataset metrics do not establish claim-level performance or calibration.
 
 ## Baseline and verification
 
@@ -75,10 +75,32 @@ Candidate review:
   inconsistent license statements (page metadata says MIT while the card body
   says Apache 2.0), so it is not a safe replacement for this project.
 
-Decision: **no public replacement is promoted or wired into M1**. Using a
-domain-mismatched classifier would make the application appear to have a
-working fraud detector while producing unsupported claim evidence. The
-shippable runtime remains the existing advisory ELA/EXIF review indicators;
-the missing trained model is still an explicit handover blocker until its
-original checkpoint is recovered or a task-appropriate model is adapted,
-licensed, and validated on representative vehicle-claim data.
+## Replacement implemented
+
+The original EfficientNet-B4 binary fraud checkpoint remains unavailable. As a
+task-matched replacement for image manipulation evidence, the runtime now uses
+NGIML `CASIA2-EffNet-42`, an image-level forgery localization checkpoint
+trained on CASIA v2 according to its upstream model card. The checkpoint is
+stored as `backend/models/ngiml_casia2_effnet.pt`, distributed with Git LFS,
+and verified by the model registry SHA-256. The upstream Apache-2.0 license
+text is included with the vendored inference implementation.
+
+The M1 service loads NGIML once and runs it on CPU or CUDA. It reports a
+pixel-response mean, maximum, and fraction above the upstream threshold as
+localization evidence. That fraction contributes to the legacy uncalibrated
+review index with ELA/EXIF indicators. It is **not** a fraud probability,
+vehicle-claim performance is unvalidated, and claim decisions remain human.
+Inference uses `torch.load(..., weights_only=True)`; checkpoint key mismatch
+fails closed to the ELA/EXIF fallback.
+
+Smoke verification on the vendored source and downloaded checkpoint succeeded
+on CPU: checkpoint load completed with zero missing/unexpected/mismatched
+keys; inference on the upstream sample image returned a finite 448×448
+localization map in approximately 0.31 seconds after loading on this Linux
+workspace. This is a runtime smoke check, not an accuracy result. Evaluation
+on the local vehicle dataset can show behavior but cannot establish labels or
+vehicle-domain performance without independently annotated manipulation data.
+
+Other reviewed candidates were not promoted: CAT-Net uses a legacy documented
+runtime; TruFor has restrictive upstream terms; and the surfaced ViT model
+targets deepfake/AI-generated images rather than vehicle-image manipulation.

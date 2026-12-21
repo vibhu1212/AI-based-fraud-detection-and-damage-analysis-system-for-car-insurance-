@@ -24,7 +24,7 @@ checksums, and starts the backend and frontend:
 
 On Windows, double-click `start.bat` or run it from Command Prompt. Each launch
 first fast-forwards the current branch from its configured Git upstream and
-pulls the current Git LFS objects, then verifies the five required model files,
+pulls the current Git LFS objects, then verifies the six required model files,
 creates an isolated backend environment, installs CPU PyTorch by default,
 installs backend/frontend dependencies, creates `backend/.env` from the example
 if needed, and runs diagnostics. Internet access is needed for Git/LFS sync and
@@ -41,7 +41,7 @@ python scripts/bootstrap.py --cuda
 The launchers preserve the selected CPU/CUDA build. CPU inference is the default. The normal assessment defers M5 so a CPU-only/offline run does not unexpectedly download or load the large Apple DepthPro model. The frontend has an explicit M5 opt-in; the first opt-in run may download the external model and take several minutes on CPU. Its institutional license review is still open.
 
 **Minimum software:** Python 3.10, 3.11, or 3.12; Node.js 18+, npm, and Git LFS. Python 3.13 is not supported by the currently pinned ML dependencies. If `start.bat` is launched with Python 3.13, it will use Python 3.12 automatically when the Windows Python launcher (`py -3.12`) can find it; otherwise install Python 3.12 and rerun. The five
-required checkpoints total approximately 230 MB. Fresh install, backend tests,
+required model files total approximately 324 MiB (340 MB). Fresh install, backend tests,
 health endpoints, and frontend build passed on Linux, Windows, and macOS GitHub
 Actions runners (CI run `50660117457`, Python 3.12 and Node 20). GPU/CUDA and
 Apple MPS inference, other OS versions/architectures, and M5 first-use model
@@ -52,7 +52,7 @@ download are not verified.
 | Module | Current implementation | Human-review boundary |
 |---|---|---|
 | M0 — Image quality and privacy | Image quality warnings, face/plate detection and redaction | Privacy performance has not been independently revalidated for this release |
-| M1 — Fraud screening | ELA/EXIF heuristics; no trained EfficientNet checkpoint is present in Git, LFS, or the local repository history examined for this handover | Screening signal only, not a calibrated fraud probability; M1 health reports `heuristic_only` until a compatible checkpoint is supplied |
+| M1 — Fraud screening | ELA/EXIF indicators plus NGIML CASIA2 EfficientNet image-manipulation localization checkpoint, delivered through Git LFS | Advisory localization/review index only; trained on CASIA v2, not validated on vehicle-claim images, and not a fraud probability |
 | M2 — Vehicle identification | YOLO vehicle classifier | Unknown or low-confidence outputs require review |
 | M3 — Part segmentation | YOLO11l-seg candidate part masks | Segmentation is not confirmed part identity |
 | M4 — Damage segmentation | YOLO11x-seg six-class demo checkpoint: crack, dent, glass shatter, lamp broken, scratch, tire flat | Candidate regions require surveyor confirmation; benchmark results are not claim-level accuracy |
@@ -64,7 +64,7 @@ M0 face/plate redaction is not independently validated and must not be treated a
 
 The backend is FastAPI; the frontend is React, TypeScript, and Vite. The default pipeline runs M0–M4 and M6–M7. M5 can be requested explicitly with the frontend option or by passing `?modules=M0,M1,M2,M3,M4,M5,M6,M7` to `/api/pipeline/run` in development mode. API documentation is served at `http://127.0.0.1:8000/api/docs` while the backend is running.
 
-The M1 missing-model warning is not a path bug: the EfficientNet-B4 trained checkpoint is not part of the delivered artifacts. The detector now reports its exact expected path and that the heuristic fallback is active. If the original checkpoint is recovered and verified, set `FRAUD_DETECTOR_MODEL_PATH` in `backend/.env` to its path; the checkpoint must match the repository's EfficientNet-B4 two-class state-dict/JIT format. Until that artifact is supplied, the repository cannot run trained M1 inference and must not describe heuristic results as model predictions.
+M1 now uses the NGIML `CASIA2-EffNet-42` image-manipulation localization checkpoint. Its pixel-level responses contribute an advisory review signal alongside ELA/EXIF indicators. The checkpoint was trained on CASIA v2, and vehicle-claim generalization has not been independently measured; the result is not a fraud probability or finding. M1 falls back to ELA/EXIF indicators if the checkpoint is missing or cannot load.
 
 ## Models
 

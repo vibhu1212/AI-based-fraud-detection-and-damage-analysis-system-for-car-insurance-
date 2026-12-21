@@ -58,7 +58,7 @@ export interface PipelineResult {
     decision_factors: {
       heuristic_score: number
       ela_score: number
-      model_score: number | null
+      model_signal: number | null
       metadata_risk: number
     }
   }
@@ -585,9 +585,9 @@ export default function PipelineTestMode() {
                 </ModuleCard>
               )}
 
-              {/* ── M1: Fraud Detection ── */}
+              {/* ── M1: Image manipulation review ── */}
               {result.fraud_analysis && (
-                <ModuleCard icon="🔍" title="M1 — Fraud Detection" subtitle={result.fraud_analysis.method}>
+                <ModuleCard icon="🔍" title="M1 — Image Manipulation Review" subtitle={result.fraud_analysis.method}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, fontSize: 12 }}>
                     <div>Authenticity review: <Badge color={SEVERITY_COLORS.moderate}>manual review only</Badge></div>
                     <MetricRow label="Heuristic signal (uncalibrated)" value={result.fraud_analysis.fraud_score.toFixed(3)} />
@@ -596,8 +596,8 @@ export default function PipelineTestMode() {
                     <MetricRow label="EXIF" value={result.fraud_analysis.exif_valid ? 'Valid' : 'Missing/Invalid'} />
                     <MetricRow label="Heuristic" value={result.fraud_analysis.decision_factors.heuristic_score.toFixed(3)} />
                     <MetricRow label="ELA" value={result.fraud_analysis.decision_factors.ela_score.toFixed(3)} />
-                    {result.fraud_analysis.decision_factors.model_score != null && (
-                      <MetricRow label="CNN Model" value={result.fraud_analysis.decision_factors.model_score.toFixed(3)} />
+                    {result.fraud_analysis.decision_factors.model_signal != null && (
+                      <MetricRow label="High-response pixel fraction" value={result.fraud_analysis.decision_factors.model_signal.toFixed(3)} />
                     )}
                   </div>
                   {result.fraud_analysis.exif_warnings.length > 0 && (

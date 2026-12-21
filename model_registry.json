@@ -15,6 +15,35 @@
   ],
   "models": [
     {
+      "module": "M1",
+      "filename": "ngiml_casia2_effnet.pt",
+      "size_bytes": 109791136,
+      "sha256": "c2aefbe78b6376381a1d04b79fb0a854b54c317661a22f0e6fecc5a8912a73aa",
+      "required": true,
+      "aliases": [],
+      "download_url": null,
+      "provenance": "Third-party NGIML CASIA2-EffNet-42 checkpoint downloaded from juhenes/ngiml at verified revision 027d6f8. Upstream model card says trained only on CASIA v2; this is an image manipulation localization model, not a vehicle-claim fraud classifier. Vehicle-domain performance is unvalidated.",
+      "license_status": "Apache-2.0 model repository/model-card declaration; institutional review and original dataset terms remain applicable",
+      "license_url": "https://huggingface.co/juhenes/ngiml",
+      "redistribution_authorized": true,
+      "expected_path": "backend/models/ngiml_casia2_effnet.pt",
+      "runtime_framework": "PyTorch + timm; NGIML inference implementation vendored with its Apache-2.0 license",
+      "architecture": "NGIML EfficientNet pixel-level forgery localization",
+      "task": "image_manipulation_localization",
+      "training_dataset": "CASIA v2 (upstream model-card claim)",
+      "training_checkpoint_name": "CASIA2-EffNet-42.pt",
+      "inference_config": {
+        "input_size": 448,
+        "threshold": 0.5,
+        "device": "CUDA when available, otherwise CPU"
+      },
+      "hardware_requirements": {
+        "cpu_inference_possible": true,
+        "gpu_recommended": true,
+        "minimum_memory_not_measured": true
+      }
+    },
+    {
       "module": "M0",
       "filename": "yolo11n_face.pt",
       "size_bytes": 5469715,
