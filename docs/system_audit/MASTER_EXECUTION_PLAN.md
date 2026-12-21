@@ -1,7 +1,7 @@
 # InsurAI System Audit and Improvement Plan
 
 Started: 2026-12-08
-Latest verified update: 2026-12-21 (cross-platform CI passed before the current cleanup changes; cleanup verification is pending)
+Latest verified update: 2026-12-21 (post-cleanup cross-platform CI run `50802445667` passed)
 Scope: full M0–M7 application, backend/frontend integration, model delivery, installation, security, and institutional handover. Refer to `PROGRESS_TRACKER.md` for current evidence and blockers.
 
 ## Execution gates
@@ -21,7 +21,7 @@ Scope: full M0–M7 application, backend/frontend integration, model delivery, i
 | 10 | E2E evaluation | All applicable gates | Realistic scenarios and cross-module consistency documented | Pending |
 | 11 | Security/reproducibility readiness | E2E findings | Secrets, uploads, data handling, setup, and model provenance audited | Partial; credential cleanup and M0 privacy safeguards documented; institutional DPDP notice/retention/security and PII evaluation remain open |
 | 12 | Model distribution and Git LFS | Rights/provenance inventory; repository-owner LFS capacity confirmed | Approved required weights are LFS pointers in Git, LFS payload fetch tested from a clean clone, offline bundle verified, checksums/load tests pass | Required five weights uploaded in `fd2f6e3`; a fresh shallow clone fetched 219.28 MiB; setup and checksum audit passed. Offline bundle tests pass. Framework-load and long-term quota/account ownership review remain open |
-| 13 | Cross-platform fresh install and release handover | Approved model sources, stable module contracts, clean candidate tree | Linux/Windows/macOS clean-install evidence, CI, documented limitations, versioned release and authorized push | CI run `50660117457` passed before cleanup. Current cleanup changes and post-cleanup CI remain in progress; CUDA/MPS, full UI claim flow, release, and transfer remain open |
+| 13 | Cross-platform fresh install and release handover | Approved model sources, stable module contracts, clean candidate tree | Linux/Windows/macOS clean-install evidence, CI, documented limitations, versioned release and authorized push | Post-cleanup CI run `50802445667` passed Linux, Windows, and macOS configured runner checks. CUDA/MPS, full UI claim flow, release, and transfer remain open |
 
 ## Operating rules
 

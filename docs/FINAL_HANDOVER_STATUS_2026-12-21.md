@@ -15,10 +15,12 @@ five required checkpoint payloads. Run `./start.sh` on Linux/macOS or double
 click `start.bat` on Windows; each launcher runs bootstrap, diagnostics, and
 starts the local backend/frontend.
 
-Verified hosted runner matrix: GitHub Actions run `50660117457` on Python 3.12
-and Node 20 passed the Linux source suite, frontend lint/build, model registry,
-and clean Windows/macOS bootstrap, backend test, health endpoint, and frontend
-build jobs. This is not evidence for every operating-system version or GPU.
+Verified hosted runner matrix: GitHub Actions run
+[`50802445667`](https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-/actions/runs/50802445667)
+for cleanup commit `d34e34f` passed all five jobs: Linux backend tests,
+frontend lint/build, model registry/LFS checks, and clean Windows/macOS
+bootstrap, model verification, backend tests, API health checks, and frontend
+builds. This is not evidence for every operating-system version or GPU.
 
 The required model payloads are about 230 MB. The five current production model
 files are face detector, plate detector, vehicle category classifier, vehicle
@@ -54,9 +56,9 @@ because current validation is low and production readiness is not established.
   `/api/health` both returned HTTP 200.
 - `scripts/setup_models.py --audit-only`: present local registered weights and
   generated M4 alias passed size/hash checks.
-- CI run `50660117457` is the last fully green run, before current cleanup
-  changes. Post-cleanup CI must pass before the cleanup commit is called
-  verified.
+- CI run `50802445667` passed after the cleanup commit. Hosted tests cover the
+  configured runners and CPU setup only; they do not establish every hardware
+  combination or full browser upload-to-report behavior.
 
 ## Required receiving-team decisions and unresolved limits
 

@@ -47,13 +47,14 @@ pack. The archive branch is available when earlier tracked research is needed.
 
 ## Verification
 
-- Latest unmodified `main` CI before cleanup: run `50660117457`, all five jobs
-  passed, including clean Windows/macOS bootstrap, backend tests, health smoke,
-  frontend lint/build, and model registry checks.
+- Post-cleanup CI run
+  [`50802445667`](https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-/actions/runs/50802445667)
+  passed all five jobs, including clean Windows/macOS bootstrap, model checks,
+  backend tests, health smoke, frontend lint/build, and registry checks.
 - Local isolated backend suite: `backend/venv/bin/python -m pytest -q
   backend/tests` — **221 passed, 36 warnings** after updating cleanup guards.
 - Runtime service symlink targets were inspected before removing research-only
-  files. Full CI is rerun after cleanup and documentation edits.
+  files. CI passed after the cleanup commit.
 - CI verifies hosted runner configurations only. GPU/MPS inference, M5 cold
   cache, all OS versions/architectures, and real Windows/macOS claim-to-report
   UI scenarios remain open.
