@@ -330,14 +330,14 @@ export default function PipelineTestMode() {
   return (
     <div className="module-test-panel">
       <div className="page-header">
-        <h2>🚀 Assessment Pipeline</h2>
-        <p>M0→M7 pipeline: Quality gate → Fraud check → Vehicle ID → Part segmentation → Damage analysis → Internal damage depth → Pricing → Report</p>
+        <h2>New assessment</h2>
+        <p>Submit one authorized vehicle image to prepare a reviewable M0–M7 evidence draft.</p>
       </div>
 
       {/* ── Image Upload ── */}
       <div className="card">
         <div className="card-header">
-          <h3>📤 Upload Vehicle Image</h3>
+          <h3>Evidence image</h3>
           {image && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{image.name}</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: imagePreview ? '1fr 1fr' : '1fr', gap: 16, padding: 16 }}>
@@ -352,7 +352,7 @@ export default function PipelineTestMode() {
             onKeyDown={(e) => handleKeyDown(e, () => fileInput.current?.click())}
           >
             <div className="upload-icon" style={{ fontSize: 48 }}>📷</div>
-            <h4 style={{ margin: '12px 0 4px' }}>{image ? `✅ ${image.name}` : 'Drop image here or click to upload'}</h4>
+            <h4 style={{ margin: '12px 0 4px' }}>{image ? image.name : 'Drop an image here or choose a file'}</h4>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>Vehicle damage image for full analysis</p>
             <input ref={fileInput} type="file" accept="image/*" style={{ display: 'none' }}
               onChange={(e) => e.target.files?.[0] && handleImageSelect(e.target.files[0])} />
@@ -367,7 +367,7 @@ export default function PipelineTestMode() {
           <button className="btn btn-primary" disabled={isRunning || !image || !privacyAcknowledged}
             onClick={(e) => { if (isRunning || !image || !privacyAcknowledged) { e.preventDefault(); return } runPipeline() }}
             style={{ fontSize: 16, padding: '12px 24px' }}>
-            {isRunning ? <><span className="loading-spinner" /> Running Pipeline...</> : <>▶ Run Complete Pipeline (M0→M7)</>}
+            {isRunning ? <><span className="loading-spinner" /> Preparing evidence…</> : <>Run assessment</>}
           </button>
         </div>
         <div style={{ margin: '0 16px 16px', padding: 12, border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, lineHeight: 1.5 }}>
@@ -554,7 +554,7 @@ export default function PipelineTestMode() {
                       {result.parts.map((p, i) => (
                         <div key={i} style={{ fontSize: 12, padding: '4px 8px', background: 'var(--bg-primary)', borderRadius: 4, border: '1px solid var(--border)' }}>
                           <span style={{ fontWeight: 600 }}>{p.name}</span>
-                          <span style={{ marginLeft: 6, color: 'var(--text-muted)' }}>{(p.confidence * 100).toFixed(0)}%</span>
+                          <span style={{ marginLeft: 6, color: 'var(--text-muted)' }}>score {p.confidence.toFixed(2)}</span>
                         </div>
                       ))}
                     </div>
@@ -576,7 +576,7 @@ export default function PipelineTestMode() {
                           <span><strong>{dmg.damage_class || dmg.damage_type}</strong> on <strong>{dmg.part}</strong></span>
                         </div>
                         <div style={{ display: 'flex', gap: 12, color: 'var(--text-muted)' }}>
-                          <span>model score {(dmg.confidence * 100).toFixed(1)}%</span>
+                          <span>uncalibrated model score {dmg.confidence.toFixed(2)}</span>
                           <span>{dmg.area_percentage?.toFixed(1) ?? '0.0'}% area</span>
                         </div>
                       </div>
@@ -601,8 +601,8 @@ export default function PipelineTestMode() {
                 <ModuleCard icon="💰" title="M6 — Repair Cost Assessment" subtitle={result.cost.estimate_status ?? result.cost.status ?? 'status unavailable'}>
                   {result.cost.claim_settlement_ready === true && result.cost.adjusted_total != null ? (
                     <div style={{ display: 'grid', gap: 12 }}>
-                      <div><strong>Verified estimate: ₹{result.cost.adjusted_total.toLocaleString()}</strong></div>
-                      <p style={{ margin: 0, fontSize: 12 }}>Settlement eligibility still requires policy and surveyor review.</p>
+                      <div><strong>Quote calculation: ₹{result.cost.adjusted_total.toLocaleString()}</strong></div>
+                      <p style={{ margin: 0, fontSize: 12 }}>The quote source is not authenticated. This amount is not a settlement decision and requires policy and surveyor review.</p>
                     </div>
                   ) : (
                     <div role="status" style={{ padding: 12, border: '1px solid var(--warning)', borderRadius: 6, fontSize: 13 }}>
@@ -637,26 +637,11 @@ export default function PipelineTestMode() {
                   <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--warning)' }}>
                     AI-generated draft. A human surveyor must review and approve any claim decision.
                   </p>
-                  {/* Decision Banner */}
-                  {result.report.decision && (
-                    <div style={{
-                      marginBottom: 12, padding: 12, borderRadius: 6,
-                      background: result.report.decision === 'APPROVED' ? 'rgba(34, 197, 94, 0.1)' : result.report.decision === 'REJECTED' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(251, 191, 36, 0.1)',
-                      borderLeft: `4px solid ${result.report.decision === 'APPROVED' ? SEVERITY_COLORS.minor : result.report.decision === 'REJECTED' ? SEVERITY_COLORS.severe : SEVERITY_COLORS.moderate}`,
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <strong style={{ fontSize: 14, color: result.report.decision === 'APPROVED' ? SEVERITY_COLORS.minor : result.report.decision === 'REJECTED' ? SEVERITY_COLORS.severe : SEVERITY_COLORS.moderate }}>
-                          Assessment status: {result.report.decision}
-                        </strong>
-                        {result.report.recommendation && (
-                          <Badge color="var(--warning)">{result.report.recommendation.replace(/_/g, ' ')}</Badge>
-                        )}
-                      </div>
-                      {result.report.decision_reason && (
-                        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>{result.report.decision_reason}</p>
-                      )}
-                    </div>
-                  )}
+                  <div className="review-required-banner" role="status">
+                    <strong>Draft · surveyor review required</strong>
+                    <span>This system does not approve or reject claims.</span>
+                    {result.report.decision_reason && <p><strong>Draft rationale: </strong>{result.report.decision_reason}</p>}
+                  </div>
 
                   <div style={{ marginBottom: 12 }}>
                     <h5 style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>Summary</h5>

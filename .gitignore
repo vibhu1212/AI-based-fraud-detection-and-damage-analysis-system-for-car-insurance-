@@ -14,6 +14,16 @@ build/
 venv/
 env/
 backend/venv/
+
+# Local research, datasets, generated outputs, and developer-installed bundles.
+# These are deliberately excluded from the production handover tree.
+M4/
+datasets/
+runs/
+results/
+output/
+vendor/
+modules/storage/
 backend/venv_m4/
 
 # Secrets — local env files must never enter git (M4/Roboflow keys live here)

@@ -9,10 +9,7 @@ import M6CostRenderer from '../../../modules/m6_icve_pricing/frontend/M6CostRend
 interface ModuleInfo {
   id: string
   name: string
-  icon: string
   description: string
-  buildType: string
-  track: string
 }
 
 interface Props {
@@ -113,11 +110,11 @@ export default function ModuleTestPanel({ module }: Props) {
   return (
     <div className="module-test-panel">
       <div className="page-header">
-        <h2>{module.icon} {module.id}: {module.name}</h2>
+        <h2>{module.id} · {module.name}</h2>
         <p>
-          {module.description} · Build: {module.buildType} · Track: {module.track}
+          {module.description}
           &nbsp;&nbsp;
-          {online === null ? '⏳ Checking backend...' : online ? '🟢 Backend Live' : '🔴 Backend Offline'}
+          {online === null ? 'Checking backend…' : online ? 'Backend live' : 'Backend offline'}
         </p>
       </div>
 

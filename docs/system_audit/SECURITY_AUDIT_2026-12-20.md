@@ -14,9 +14,8 @@
 
 ## Portability findings and changes
 
-- Removed hardcoded `/home/kartikay/...` paths from `backend/scripts/prepare_m3_datasets.py` and the M5 research benchmark scripts.
-- M3 dataset archives now default to repository-root filenames and support `M3_SURVEYOR_ZIP` and `M3_GOOGLE_ZIP` overrides. The source archives remain external research inputs; none were bundled.
-- M5 benchmark backend discovery now uses a path derived from `__file__` and fails clearly if the repository layout is not found.
+- Earlier work removed hardcoded `/home/kartikay/...` paths from M3/M5 research utilities. Those non-runtime training/benchmark scripts were later removed from production `main` in the 2026-12-21 cleanup and remain recoverable on the research archive branch.
+- Runtime paths for the shipped application resolve relative to the repository root. Source research archives are not bundled in the production repository.
 - Remaining scan scope: the source/config/docs roots were searched for common Linux/macOS/Windows home paths, excluding Git data, generated results, binaries, and M4 research. No matches remained in that scope after the changes.
 
 ## Verification and limitations

@@ -13,10 +13,9 @@ from pathlib import Path
 import pytest
 
 # Only production source roots are scanned. ``docs`` (the change record),
-# ``backend/tests`` (these tests assert absence on purpose), ``.sisyphus`` /
-# ``.jules`` (agent metadata, not project source) and third-party or
-# regenerated trees are skipped.
-SCAN_ROOTS = ["backend/app", "backend/scripts", "modules", "frontend/src", "api", "pipeline"]
+# ``backend/tests`` (these tests assert absence on purpose), and generated
+# trees are skipped.
+SCAN_ROOTS = ["backend/app", "modules", "frontend/src", "api", "pipeline", "scripts"]
 SCAN_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".json", ".sh", ".bat", ".yaml", ".yml"}
 # Repo-root level files worth scanning (start.sh, start.bat, README.md, ...).
 SCAN_ROOT_FILES = ["start.sh", "start.bat", "README.md", "ARCHITECTURE.md"]
@@ -24,12 +23,15 @@ SCAN_ROOT_FILES = ["start.sh", "start.bat", "README.md", "ARCHITECTURE.md"]
 # Directories skipped when hunting dangling symlinks (third-party / regen).
 EXCLUDE_DIRS = {".git", "node_modules", "venv", "__pycache__", "hf_cache", ".pytest_cache"}
 
-# Paths removed in Phase 1 — see docs/deletion_manifest.csv.
+# Obsolete development directories that must not be reintroduced by source.
 REMOVED_PATHS = [
     "classification_experiment",
     "ClassificationExperiment",
     "yolo11l-seg-finetuned",
     "run_retraining_pipeline.sh",
+    "backend/datasets/",
+    "backend/scripts/train_",
+    "M4/datasets/",
 ]
 
 # Runtime source/configuration that must survive cleanup. Data and trained
@@ -42,6 +44,8 @@ MUST_EXIST = [
     "frontend/package-lock.json",
     "model_registry.json",
     "scripts/setup_models.py",
+    "scripts/bootstrap.py",
+    "scripts/diagnose.py",
     "modules/m0_quality/service.py",
     "modules/m1_fraud/service.py",
     "modules/m2_vehicle/service.py",
@@ -119,11 +123,21 @@ def test_no_dangling_symlinks(repo_root):
     assert not dangling, "dangling symlinks:\n" + "\n".join(dangling)
 
 
-def test_deletion_manifest_exists_and_is_non_empty(repo_root):
-    manifest = repo_root / "docs/deletion_manifest.csv"
+def test_production_cleanup_manifest_exists_and_is_non_empty(repo_root):
+    manifest = repo_root / "docs/system_audit/CLEANUP_MANIFEST_2026-12-21.txt"
     assert manifest.is_file()
     lines = manifest.read_text(encoding="utf-8").strip().splitlines()
-    assert len(lines) > 10, "manifest should list every deleted path"
+    assert len(lines) >= 150, "manifest should list every deleted path"
+
+
+def test_training_and_dataset_tools_are_not_in_production_index(repo_root):
+    for pathspec in ("backend/scripts", "backend/datasets", "M4/datasets"):
+        out = subprocess.run(
+            ["git", "ls-files", "--", pathspec],
+            cwd=repo_root, capture_output=True, text=True, timeout=30,
+        )
+        assert out.returncode == 0, out.stderr
+        assert not out.stdout.strip(), f"development content is still tracked under {pathspec}"
 
 
 def test_git_tracked_files_still_parse(repo_root):
@@ -137,8 +151,7 @@ def test_git_tracked_files_still_parse(repo_root):
 
 
 def test_known_secret_locations_are_documented(repo_root):
-    """C-10: two files hold plaintext credentials. The cleanup must not lose
-    track of that — the owner still has to rotate them."""
-    register = (repo_root / "docs/issue_register.md").read_text(encoding="utf-8")
-    assert "C-10" in register
+    """Credential history remains explicitly tracked in the handover audit."""
+    register = (repo_root / "docs/system_audit/SECURITY_AUDIT_2026-12-20.md").read_text(encoding="utf-8")
     assert "kaggle.json" in register
+    assert "OpenRouter" in register

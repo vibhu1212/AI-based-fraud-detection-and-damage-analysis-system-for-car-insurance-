@@ -60,7 +60,7 @@ The baseline full test suite had 116 passed and 4 failures, all asserting supers
 
 - **Calibration is blocked by missing labels.** Need human annotations for image usability/recapture and stratification by image type, device, lighting, damage scale, and compression before tuning thresholds or reporting error rates.
 - **PII redaction is not verified.** Detector availability and overlap behavior now have regression coverage, but known face/plate samples, privacy recall/false-negative review, and representative held-out evaluation are still required.
-- **Frontend must label warnings and null scores correctly.** Existing component hides `quality_score` if null; it does not yet display `quality_review_index`, which is appropriate until redesigned.
+- **Frontend presentation:** Current assessment UI labels image-quality output as a warning/review signal and does not present the uncalibrated index as a validated score. Full browser workflow and accessibility automation remain open.
 - **Pipeline policy needs confirmation in integration:** recapture recommendations should not destroy or silently block claim evidence.
 
 M0 is therefore **not declared complete**. The technical-quality intake subcomponent is corrected and locally tested; privacy and empirical calibration are outstanding. Work can proceed to independent modules while those externally owned or data-dependent issues are tracked.

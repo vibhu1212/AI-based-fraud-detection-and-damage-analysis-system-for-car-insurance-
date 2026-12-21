@@ -1,3 +1,0 @@
-# Constraints applied to EVERY install in the M4 environment.
-# numpy is ABI-critical: opencv/torch/scipy were all built against 1.26.x here.
-numpy==1.26.4

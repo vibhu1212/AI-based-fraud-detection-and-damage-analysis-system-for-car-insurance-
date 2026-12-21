@@ -7,7 +7,6 @@ retrain cannot silently change them.
 
 from __future__ import annotations
 
-import ast
 import json
 from pathlib import Path
 
@@ -36,45 +35,6 @@ def test_m4_legacy_damage_aliases_are_unique(repo_root):
 
     assert list(DAMAGE_CLASSES) == EXPECTED_DAMAGE_CLASSES
     assert len(DAMAGE_CLASSES) == 8
-
-
-def test_coco_converter_agrees_with_m4_class_list(repo_root):
-    """The legacy converter's source taxonomy stays explicit and stable."""
-    src = _read(repo_root / "backend/scripts/convert_coco_to_yolo_seg.py")
-    # This converter writes the original seven-class dataset view. The service
-    # also retains surface-damage as a legacy alias; the interim demo uses its
-    # checkpoint-native six-class names and does not consume this converter.
-    for name in EXPECTED_DAMAGE_CLASSES[:7]:
-        assert name in src, f"convert_coco_to_yolo_seg.py does not emit {name}"
-    assert "nc: 7" in src
-
-
-def test_m3_unified_class_list_has_40_entries(repo_root):
-    """O4 of the paper: 40 IRDAI-aligned part classes. Read the literal with
-    ``ast`` so the test does not execute the training script.
-
-    Scope note (T-01, 2026-10-02): this pins the *legacy* builder
-    ``prepare_m3_datasets.py`` and the paper's O4 wording as they stand today.
-    The dataset actually trained on is built by ``prepare_m3_roboflow.py``,
-    whose label space is the 35 part classes — see
-    ``test_m3_dataset_contract.py``. Paper wording is revised in a later pass,
-    after v3 training completes.
-    """
-    src = _read(repo_root / "backend/scripts/prepare_m3_datasets.py")
-    tree = ast.parse(src)
-    unified = None
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "UNIFIED_CLASSES":
-                    unified = ast.literal_eval(node.value)
-    assert unified is not None, "UNIFIED_CLASSES not found"
-    assert len(unified) == 40, f"expected 40 IRDAI part classes, got {len(unified)}"
-    assert len(set(unified)) == 40, "duplicate class names in UNIFIED_CLASSES"
-    # The five damage labels that live inside the part taxonomy must survive
-    # harmonisation (owner rule: IRDAI classes are never dropped).
-    for damage_label in ["Damage Crack", "Damage Dent", "Damage Missing", "Damage Scratch", "Damage Shatter"]:
-        assert damage_label in unified, f"{damage_label} must not be removed"
 
 
 def test_m0_masking_thresholds_match_documented_values(repo_root):

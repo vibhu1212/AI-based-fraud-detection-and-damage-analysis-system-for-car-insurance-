@@ -92,16 +92,16 @@ export default function M1FraudRenderer({ out, preview }: M1FraudRendererProps) 
       <div style={{ padding: '20px', borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
           <div style={{ padding: '12px 14px', background: 'var(--surface-sunken)', borderRadius: 8 }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Heuristic Score</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{(heuristicScore * 100).toFixed(0)}%</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Uncalibrated heuristic index</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{heuristicScore.toFixed(2)}</div>
           </div>
           <div style={{ padding: '12px 14px', background: 'var(--surface-sunken)', borderRadius: 8 }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Model Score</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{modelScore == null ? 'N/A' : `${(modelScore * 100).toFixed(0)}%`}</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Uncalibrated model index</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{modelScore == null ? 'N/A' : modelScore.toFixed(2)}</div>
           </div>
           <div style={{ padding: '12px 14px', background: 'var(--surface-sunken)', borderRadius: 8 }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Metadata indicator index</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{(metadataRisk * 100).toFixed(0)}%</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Uncalibrated metadata index</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>{metadataRisk.toFixed(2)}</div>
           </div>
         </div>
         {generalizationRisk === 'high' && (

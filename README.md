@@ -4,16 +4,29 @@
 
 ## Quick start
 
-Install Git LFS once, then clone and set up the repository:
+Install Git LFS once, then make a shallow clone and launch the application. The
+shallow clone avoids downloading the repository's older development history;
+Git LFS still fetches the required model payloads automatically.
 
 ```bash
 git lfs install
-git clone https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-.git
+git clone --depth 1 https://github.com/vibhu1212/AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-.git
 cd AI-based-fraud-detection-and-damage-analysis-system-for-car-insurance-
-python scripts/bootstrap.py
 ```
 
-The bootstrap verifies the five required model files, creates an isolated backend environment, installs CPU PyTorch by default, installs backend/frontend dependencies, creates `backend/.env` from the example if needed, and runs diagnostics. It needs internet access for package installation. Start both services with `./start.sh` on Linux/macOS or `start.bat` on Windows.
+Launch with one command; the launcher bootstraps dependencies, validates model
+checksums, and starts the backend and frontend:
+
+```bash
+# Linux or macOS
+./start.sh
+```
+
+On Windows, double-click `start.bat` or run it from Command Prompt. The
+bootstrap verifies the five required model files, creates an isolated backend
+environment, installs CPU PyTorch by default, installs backend/frontend
+dependencies, creates `backend/.env` from the example if needed, and runs
+diagnostics. Internet access is needed for package installation.
 
 For NVIDIA CUDA 12.4 on Linux or Windows, choose the CUDA build during setup:
 
@@ -23,7 +36,12 @@ python scripts/bootstrap.py --cuda
 
 The launchers preserve the selected CPU/CUDA build. CPU inference is the default; M5 depth inference may be very slow on CPU. M5 uses Apple DepthPro from Hugging Face, outside the LFS bundle, and may download it on first use. Its institutional license review is still open.
 
-**Minimum software:** Python 3.10+, Node.js 18+, npm, and Git LFS. The five required checkpoints total approximately 230 MB. This fresh installation and service flow has been tested on Linux x86_64 only. Windows, macOS, Apple MPS, and an empty-cache M5 download have not yet been verified.
+**Minimum software:** Python 3.10+, Node.js 18+, npm, and Git LFS. The five
+required checkpoints total approximately 230 MB. Fresh install, backend tests,
+health endpoints, and frontend build passed on Linux, Windows, and macOS GitHub
+Actions runners (CI run `50660117457`, Python 3.12 and Node 20). GPU/CUDA and
+Apple MPS inference, other OS versions/architectures, and M5 first-use model
+download are not verified.
 
 ## What the modules do
 
@@ -71,7 +89,9 @@ npm run lint
 npm run build
 ```
 
-GitHub Actions runs backend tests, frontend lint/build, and registry/LFS checks. Some backend tests skip when optional research checkpoints or datasets are absent. CI is source-only and intentionally does not download the LFS payloads.
+GitHub Actions runs source backend tests, frontend lint/build, registry/LFS
+checks, and clean Windows/macOS installation tests that fetch the required LFS
+payloads.
 
 Run diagnostics with:
 
@@ -84,14 +104,17 @@ python scripts/diagnose.py --check-health
 
 `backend/.env.example` lists configuration keys. The bootstrap copies it to the ignored `backend/.env` only when that file does not exist. Review all values before use. Production startup requires a unique JWT secret and explicit CORS origins. Redis is optional for the synchronous pipeline and required only for configured background tasks.
 
-Docker deployment, Windows/macOS runtime testing, institutional ownership transfer, a stable release, and production deployment have not yet been completed.
+Docker deployment, institutional ownership transfer, a stable release, and
+production deployment have not yet been completed.
 
 ## Project documentation
 
+- [Final handover status and open gates](docs/FINAL_HANDOVER_STATUS_2026-12-21.md)
 - [Architecture](ARCHITECTURE.md)
 - [Master execution plan](docs/system_audit/MASTER_EXECUTION_PLAN.md)
 - [Progress tracker and test evidence](docs/system_audit/PROGRESS_TRACKER.md)
 - [Repository handover audit](docs/system_audit/REPOSITORY_HANDOVER_AUDIT_2026-12-20.md)
 - [Model registry and distribution](docs/system_audit/MODEL_DISTRIBUTION.md)
+- [Cleanup report](docs/system_audit/CLEANUP_REPORT_2026-12-21.md)
 
 The repository does not yet declare a root project license. Do not infer an open-source project license from the public GitHub repository or the owner’s permission to distribute the trained weights; institutional ownership and licensing still need to be recorded.
