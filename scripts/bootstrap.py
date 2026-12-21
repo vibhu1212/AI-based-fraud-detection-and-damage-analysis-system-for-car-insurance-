@@ -14,6 +14,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 import venv
 from pathlib import Path
 
@@ -199,7 +200,28 @@ def ensure_frontend() -> None:
     if not dependencies_ready:
         # Vite is a devDependency. npm can omit it when NODE_ENV=production or
         # an npm config sets omit=dev, so explicitly include dev dependencies.
-        run(["npm", "ci", "--include=dev"], cwd=FRONTEND)
+        command = [
+            "npm",
+            "ci",
+            "--include=dev",
+            "--fetch-retries=5",
+            "--fetch-retry-mintimeout=20000",
+            "--fetch-retry-maxtimeout=120000",
+            "--fetch-timeout=300000",
+        ]
+        for attempt in range(1, 4):
+            try:
+                run(command, cwd=FRONTEND)
+                break
+            except subprocess.CalledProcessError:
+                if attempt == 3:
+                    raise RuntimeError(
+                        "Frontend dependency installation failed after 3 attempts. "
+                        "Check internet access to the npm registry, close any InsurAI frontend windows, and rerun start.bat."
+                    )
+                delay = 5 * attempt
+                print(f"npm ci failed; retrying in {delay} seconds ({attempt}/3).", flush=True)
+                time.sleep(delay)
         if not vite.is_file() or not vite_entrypoint.is_file():
             raise RuntimeError("npm ci completed but the Vite executable is missing; check npm output and retry")
         marker.write_text(lock_hash + "\n", encoding="utf-8")
@@ -251,6 +273,10 @@ def main() -> int:
             print("Found Python 3.12; restarting setup with the supported interpreter.", flush=True)
             os.execv(interpreter[0], [*interpreter, str(Path(__file__).resolve()), *sys.argv[1:]])
         check_prerequisites()
+        if not args.check_only:
+            # Avoid npm ci trying to replace node_modules while an earlier
+            # InsurAI frontend or backend process is still using the project.
+            check_ports()
         # This check is intentionally first: a fresh clone must not spend time
         # installing a large ML stack before learning that model access is blocked.
         model_args = [sys.executable, str(ROOT / "scripts" / "setup_models.py")]

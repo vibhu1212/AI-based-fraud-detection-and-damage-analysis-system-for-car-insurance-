@@ -43,7 +43,7 @@ def test_windows_npm_ci_uses_cmd_shell():
     with patch.object(bootstrap.os, "name", "nt"), patch.object(
         bootstrap.subprocess, "run"
     ) as run:
-        bootstrap.run(["npm", "ci", "--include=dev"], cwd=cwd)
+        bootstrap.run(["npm", "ci", "--include=dev", "--fetch-retries=5"], cwd=cwd)
 
     command = run.call_args.args[0]
     assert command == [
@@ -51,7 +51,7 @@ def test_windows_npm_ci_uses_cmd_shell():
         "/d",
         "/s",
         "/c",
-        "npm ci --include=dev",
+        "npm ci --include=dev --fetch-retries=5",
     ]
     assert run.call_args.kwargs["check"] is True
 
@@ -61,9 +61,11 @@ def test_non_windows_npm_ci_runs_without_shell():
     with patch.object(bootstrap.os, "name", "posix"), patch.object(
         bootstrap.subprocess, "run"
     ) as run:
-        bootstrap.run(["npm", "ci", "--include=dev"], cwd=cwd)
+        bootstrap.run(["npm", "ci", "--include=dev", "--fetch-retries=5"], cwd=cwd)
 
-    run.assert_called_once_with(["npm", "ci", "--include=dev"], cwd=cwd, check=True)
+    run.assert_called_once_with(
+        ["npm", "ci", "--include=dev", "--fetch-retries=5"], cwd=cwd, check=True
+    )
 
 
 def test_supported_python_versions_do_not_relaunch():
@@ -114,6 +116,8 @@ def test_frontend_bootstrap_repairs_missing_vite_even_when_lock_marker_matches(t
     )
 
     def install(*args, **kwargs):
+        if run.call_count == 1:
+            raise bootstrap.subprocess.CalledProcessError(1, args[0])
         vite.parent.mkdir(parents=True)
         vite.write_text("vite shim", encoding="utf-8")
         vite_entrypoint = node_modules / "vite" / "bin" / "vite.js"
@@ -122,7 +126,17 @@ def test_frontend_bootstrap_repairs_missing_vite_even_when_lock_marker_matches(t
 
     with patch.object(bootstrap, "FRONTEND", frontend), patch.object(
         bootstrap, "run", side_effect=install
-    ) as run:
+    ) as run, patch.object(bootstrap.time, "sleep") as sleep:
         bootstrap.ensure_frontend()
 
-    run.assert_called_once_with(["npm", "ci", "--include=dev"], cwd=frontend)
+    assert run.call_count == 2
+    assert run.call_args.args[0] == [
+        "npm",
+        "ci",
+        "--include=dev",
+        "--fetch-retries=5",
+        "--fetch-retry-mintimeout=20000",
+        "--fetch-retry-maxtimeout=120000",
+        "--fetch-timeout=300000",
+    ]
+    sleep.assert_called_once_with(5)
