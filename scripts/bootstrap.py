@@ -29,7 +29,7 @@ def run(args: list[str], *, cwd: Path) -> None:
     # shell for any other installer subprocess.
     if os.name == "nt" and args[:2] == ["npm", "ci"]:
         subprocess.run(
-            [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", "npm ci"],
+            [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", subprocess.list2cmdline(args)],
             cwd=cwd,
             check=True,
         )
@@ -188,15 +188,19 @@ def ensure_frontend() -> None:
     node_modules = FRONTEND / "node_modules"
     marker = node_modules / ".insurai-package-lock.sha256"
     vite = node_modules / ".bin" / ("vite.cmd" if os.name == "nt" else "vite")
+    vite_entrypoint = node_modules / "vite" / "bin" / "vite.js"
     lock_hash = sha256(lockfile)
     dependencies_ready = (
         marker.is_file()
         and marker.read_text(encoding="utf-8").strip() == lock_hash
         and vite.is_file()
+        and vite_entrypoint.is_file()
     )
     if not dependencies_ready:
-        run(["npm", "ci"], cwd=FRONTEND)
-        if not vite.is_file():
+        # Vite is a devDependency. npm can omit it when NODE_ENV=production or
+        # an npm config sets omit=dev, so explicitly include dev dependencies.
+        run(["npm", "ci", "--include=dev"], cwd=FRONTEND)
+        if not vite.is_file() or not vite_entrypoint.is_file():
             raise RuntimeError("npm ci completed but the Vite executable is missing; check npm output and retry")
         marker.write_text(lock_hash + "\n", encoding="utf-8")
     else:

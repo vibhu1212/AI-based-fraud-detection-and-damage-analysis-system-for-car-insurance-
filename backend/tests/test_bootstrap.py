@@ -43,10 +43,16 @@ def test_windows_npm_ci_uses_cmd_shell():
     with patch.object(bootstrap.os, "name", "nt"), patch.object(
         bootstrap.subprocess, "run"
     ) as run:
-        bootstrap.run(["npm", "ci"], cwd=cwd)
+        bootstrap.run(["npm", "ci", "--include=dev"], cwd=cwd)
 
     command = run.call_args.args[0]
-    assert command == [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", "npm ci"]
+    assert command == [
+        os.environ.get("COMSPEC", "cmd.exe"),
+        "/d",
+        "/s",
+        "/c",
+        "npm ci --include=dev",
+    ]
     assert run.call_args.kwargs["check"] is True
 
 
@@ -55,9 +61,9 @@ def test_non_windows_npm_ci_runs_without_shell():
     with patch.object(bootstrap.os, "name", "posix"), patch.object(
         bootstrap.subprocess, "run"
     ) as run:
-        bootstrap.run(["npm", "ci"], cwd=cwd)
+        bootstrap.run(["npm", "ci", "--include=dev"], cwd=cwd)
 
-    run.assert_called_once_with(["npm", "ci"], cwd=cwd, check=True)
+    run.assert_called_once_with(["npm", "ci", "--include=dev"], cwd=cwd, check=True)
 
 
 def test_supported_python_versions_do_not_relaunch():
@@ -110,10 +116,13 @@ def test_frontend_bootstrap_repairs_missing_vite_even_when_lock_marker_matches(t
     def install(*args, **kwargs):
         vite.parent.mkdir(parents=True)
         vite.write_text("vite shim", encoding="utf-8")
+        vite_entrypoint = node_modules / "vite" / "bin" / "vite.js"
+        vite_entrypoint.parent.mkdir(parents=True)
+        vite_entrypoint.write_text("vite entrypoint", encoding="utf-8")
 
     with patch.object(bootstrap, "FRONTEND", frontend), patch.object(
         bootstrap, "run", side_effect=install
     ) as run:
         bootstrap.ensure_frontend()
 
-    run.assert_called_once_with(["npm", "ci"], cwd=frontend)
+    run.assert_called_once_with(["npm", "ci", "--include=dev"], cwd=frontend)
