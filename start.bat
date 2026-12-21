@@ -27,7 +27,12 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 
 echo Starting backend at http://127.0.0.1:8000 ...
-start "InsurAI Backend" /D "%BACKEND_DIR%" "%VENV_PYTHON%" -m uvicorn app.main:app --port 8000 --host 127.0.0.1
+start "InsurAI Backend" /D "%BACKEND_DIR%" cmd /k ""%VENV_PYTHON%" -m uvicorn app.main:app --port 8000 --host 127.0.0.1"
+"%VENV_PYTHON%" "%PROJECT_DIR%scripts\wait_for_backend.py" --timeout 60
+if errorlevel 1 (
+    echo Backend startup failed. Read the InsurAI Backend window for the Python traceback.
+    exit /b 1
+)
 
 echo Starting frontend at http://127.0.0.1:5173 ...
 start "InsurAI Frontend" /D "%FRONTEND_DIR%" cmd /k npm run dev -- --host 127.0.0.1 --port 5173

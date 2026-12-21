@@ -80,7 +80,7 @@ jobs:
       - name: Validate registry and utility syntax
         run: |
           python -m json.tool model_registry.json > /dev/null
-          python -m py_compile scripts/bootstrap.py scripts/diagnose.py scripts/setup_models.py scripts/smoke_backend.py
+          python -m py_compile scripts/bootstrap.py scripts/diagnose.py scripts/setup_models.py scripts/smoke_backend.py scripts/wait_for_backend.py
           git check-attr filter -- backend/models/yolo11n_face.pt backend/models/cardd_yolo11x_seg.pt
 
   cross-platform-fresh-install:
