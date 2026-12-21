@@ -26,6 +26,20 @@ def test_m1_reports_uncalibrated_review_index_not_fraud_probability():
     assert result["fraud_probability"] is None
     assert result["score_semantics"] == "uncalibrated_review_index"
     assert result["fraud_type"] == "manual_review_indicators"
+    if (REPO_ROOT / "backend" / "models" / "ngiml_casia2_effnet.pt").is_file():
+        assert result["model_runtime"]["model_loaded"] is True
+        assert result["manipulation_localization"]["response_mean"] >= 0.0
+    else:
+        assert result["model_runtime"]["fallback_active"] is True
+        assert result["method"] == "ela_heuristic"
+
+
+def test_m1_localization_checkpoint_runs_when_lfs_asset_is_present():
+    model_path = REPO_ROOT / "backend" / "models" / "ngiml_casia2_effnet.pt"
+    if not model_path.is_file():
+        pytest.skip("M1 checkpoint is omitted by the source-only CI job")
+    detector = FraudDetector()
+    result = detector.analyze(np.zeros((128, 192, 3), dtype=np.uint8), image_bytes=None)
     assert result["model_runtime"]["model_name"] == "NGIML CASIA2 EfficientNet"
     assert result["model_runtime"]["fallback_active"] is False
     assert result["manipulation_localization"]["response_mean"] >= 0.0
