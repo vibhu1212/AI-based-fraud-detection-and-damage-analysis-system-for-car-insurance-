@@ -106,6 +106,13 @@ python scripts/diagnose.py
 python scripts/diagnose.py --check-health
 ```
 
+If an assessment exceeds the API timeout or another run is still active, the
+backend can return a compact `error` or `busy` response without module result
+arrays. The frontend now shows that message as a pipeline error instead of
+trying to render it as a completed assessment. On a CPU-only computer, leave
+the optional M5 setting off for the standard pipeline; M5 remains an explicit,
+potentially slow depth-model run.
+
 ## Configuration and deployment
 
 `backend/.env.example` lists configuration keys. The bootstrap copies it to the ignored `backend/.env` only when that file does not exist. Review all values before use. Production startup requires a unique JWT secret and explicit CORS origins. Redis is optional for the synchronous pipeline and required only for configured background tasks.

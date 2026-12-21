@@ -5,6 +5,7 @@ import OverlayInspector from './OverlayInspector'
 
 export interface PipelineResult {
   status: string
+  message?: string
   total_time_ms: number
   modules_requested?: string[]
   modules_executed: string[]
@@ -232,6 +233,35 @@ export interface PipelineResult {
 
 const API_BASE = '/api'
 
+function parsePipelineResponse(payload: unknown): PipelineResult {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('The backend returned an invalid assessment response. Check the backend log and retry.')
+  }
+
+  const body = payload as Record<string, unknown>
+  const status = typeof body.status === 'string' ? body.status : 'unknown'
+  const message = typeof body.message === 'string' ? body.message : ''
+  if (status === 'error' || status === 'busy') {
+    throw new Error(message || (status === 'busy'
+      ? 'Another assessment is still running. Wait for it to finish, then retry.'
+      : 'The assessment did not complete. Check the backend log and retry.'))
+  }
+  if (!Array.isArray(body.modules_executed)) {
+    throw new Error(message || 'The backend response is incomplete. Check the backend log and retry.')
+  }
+
+  return {
+    ...body,
+    status,
+    total_time_ms: typeof body.total_time_ms === 'number' ? body.total_time_ms : 0,
+    modules_requested: Array.isArray(body.modules_requested) ? body.modules_requested as string[] : [],
+    modules_executed: body.modules_executed as string[],
+    modules_skipped: Array.isArray(body.modules_skipped) ? body.modules_skipped as string[] : [],
+    modules_failed: Array.isArray(body.modules_failed) ? body.modules_failed as string[] : [],
+    errors: Array.isArray(body.errors) ? body.errors as string[] : [],
+  } as PipelineResult
+}
+
 const SEVERITY_COLORS: Record<string, string> = {
   severe: 'var(--error)',
   moderate: 'var(--warning)',
@@ -327,7 +357,8 @@ export default function PipelineTestMode() {
         } catch { /* Keep the HTTP status when the response is not JSON. */ }
         throw new Error(detail || `HTTP ${res.status}: ${res.statusText}`)
       }
-      setResult(await res.json())
+      const payload: unknown = await res.json()
+      setResult(parsePipelineResponse(payload))
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Pipeline execution failed'
       setError(message === 'Failed to fetch'
